@@ -963,30 +963,16 @@
         <div style="font-size:11px;font-weight:700;margin-bottom:8px;color:var(--accent);font-family:var(--font-display);">➕ Создать таймер</div>
         <div class="form-row">
             <div class="form-group"><label>Название</label><input type="text" id="newTimerName" required placeholder="Мероприятие..."></div>
-            <div class="form-group"><label>Время (ЧЧ:ММ)</label><input type="time" id="newTimerTime" required value="20:00"></div>
+            <div class="form-group"><label>Дата и время начала</label><input type="datetime-local" id="newTimerStart" required></div>
         </div>
-        <div class="form-row">
-            <div class="form-group"><label>День недели</label>
-                <select id="newTimerDayOfWeek">
-                    <option value="0">Воскресенье</option>
-                    <option value="1">Понедельник</option>
-                    <option value="2">Вторник</option>
-                    <option value="3">Среда</option>
-                    <option value="4">Четверг</option>
-                    <option value="5">Пятница</option>
-                    <option value="6">Суббота</option>
-                </select>
-            </div>
-            <div class="form-group"><label>Тип</label>
-                <select id="newTimerType">
-                    <option value="weekly">Еженедельно</option>
-                    <option value="biweekly">Каждые 2 недели</option>
-                </select>
-            </div>
-        </div>
-        <div class="form-group" id="newTimerBaseDateGroup" style="display:none;">
-            <label>Базовая дата (для двухнедельного)</label>
-            <input type="date" id="newTimerBaseDate" value="2026-11-22">
+        <div class="form-group">
+            <label>Повтор</label>
+            <select id="newTimerRecurrence">
+                <option value="none">Однократно</option>
+                <option value="daily">Каждый день</option>
+                <option value="weekly">Каждую неделю</option>
+                <option value="biweekly">Каждые 2 недели</option>
+            </select>
         </div>
         <button type="button" class="submit-btn dkp-btn" onclick="createEventTimer()">➕ Создать таймер</button>
     </div>
@@ -1073,29 +1059,14 @@
         <input type="hidden" id="editTimerId">
         <div class="timer-edit-form">
             <div class="form-group"><label>Название</label><input type="text" id="editTimerName" required></div>
-            <div class="form-row-2">
-                <div class="form-group"><label>Время (ЧЧ:ММ)</label><input type="time" id="editTimerTime" required></div>
-                <div class="form-group"><label>День недели</label>
-                    <select id="editTimerDayOfWeek">
-                        <option value="0">Воскресенье</option>
-                        <option value="1">Понедельник</option>
-                        <option value="2">Вторник</option>
-                        <option value="3">Среда</option>
-                        <option value="4">Четверг</option>
-                        <option value="5">Пятница</option>
-                        <option value="6">Суббота</option>
-                    </select>
-                </div>
-            </div>
-            <div class="form-group"><label>Тип</label>
-                <select id="editTimerType" onchange="toggleEditTimerBiweekly()">
-                    <option value="weekly">Еженедельно</option>
+            <div class="form-group"><label>Дата и время начала</label><input type="datetime-local" id="editTimerStart" required></div>
+            <div class="form-group"><label>Повтор</label>
+                <select id="editTimerRecurrence">
+                    <option value="none">Однократно</option>
+                    <option value="daily">Каждый день</option>
+                    <option value="weekly">Каждую неделю</option>
                     <option value="biweekly">Каждые 2 недели</option>
                 </select>
-            </div>
-            <div class="biweekly-row" id="editTimerBiweeklyRow" style="display:none;">
-                <label>📅 Базовая дата:</label>
-                <input type="date" id="editTimerBaseDate">
             </div>
             <div class="biweekly-row">
                 <label>✅ Активен:</label>
