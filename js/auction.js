@@ -19,6 +19,7 @@ function toggleAuctionTypeFields() {
     if (type === 'skill') loadSkillsForAuction();
 }
 
+// Патч 7: добавлено поле заточки aucEnh
 async function loadAuctionSectionsDynamic() {
     if (!allItems.length) {
         const res = await api({ action: 'getItems' });
@@ -32,7 +33,9 @@ async function loadAuctionSectionsDynamic() {
 
     let html = '<label>Категория</label><select id="aucSection" onchange="fillAuctionItems()"><option value="">— раздел —</option>';
     for (const s of sections) html += '<option value="' + escapeHtml(s) + '">' + escapeHtml(s) + '</option>';
-    html += '</select><div id="aucItemWrap" class="form-group"></div>';
+    html += '</select>';
+    html += '<div id="aucItemWrap" class="form-group"></div>';
+    html += '<label>Заточка (+)</label><input type="number" id="aucEnh" min="0" max="20" value="0">';
     container.innerHTML = html;
 }
 
@@ -153,15 +156,12 @@ async function loadActiveAuctions() {
 
     if (!active.length) {
         l.innerHTML = '<div class="empty-state">Активных аукционов нет</div>';
-        if (auctionCountdownInterval) clearInterval(auctionCountdownInterval);
         return;
     }
 
-    // Активные — первыми (по времени окончания)
     active.sort(function(a, b) { return new Date(a.endTime) - new Date(b.endTime); });
     renderAuctionList(l, active, now);
 
-    // Таймер раз в секунду обновляет оставшееся время без запросов к серверу
     auctionCountdownInterval = setInterval(function() {
         const nowTick = Date.now();
         const els = document.querySelectorAll('[data-auction-end]');
@@ -225,7 +225,6 @@ function renderAuctionList(l, list, now) {
     }
     l.innerHTML = html;
 
-    // Подгрузим свободные DKP для каждого лота одним запросом данных
     if (myDkpData) {
         for (const a of list) {
             const el = document.getElementById('freeDkp_' + a.id);
@@ -263,7 +262,6 @@ async function placeBid(auctionId) {
         loadMyDkp();
     } else {
         showToast(res.message || 'Ошибка', 'error');
-        // подскажем актуальный минимум
         if (/Минимальная ставка/.test(res.message || '')) input.focus();
     }
 }
