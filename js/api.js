@@ -1,22 +1,25 @@
 // ============================================================
-// 🌐 API-СЛОЙ: все запросы идут отсюда
+// 🌐 API (v18): единая точка запросов к Apps Script
 // ============================================================
 
-// Токен кладём в sessionStorage по умолчанию; при «Запомнить меня» — в localStorage.
-// Пароль после входа нигде не хранится — только токен сессии.
+const TOKEN_KEY = 'rf_token';
 
 function getToken() {
-    return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || '';
+    return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || null;
 }
 
+// remember=true — хранить в localStorage (переживает закрытие браузера),
+// иначе — в sessionStorage (только вкладка)
 function saveToken(token, remember) {
-    if (remember) {
-        localStorage.setItem(TOKEN_KEY, token);
-        sessionStorage.removeItem(TOKEN_KEY);
-    } else {
-        sessionStorage.setItem(TOKEN_KEY, token);
-        localStorage.removeItem(TOKEN_KEY);
-    }
+    try {
+        if (remember) {
+            localStorage.setItem(TOKEN_KEY, token);
+            sessionStorage.removeItem(TOKEN_KEY);
+        } else {
+            sessionStorage.setItem(TOKEN_KEY, token);
+            localStorage.removeItem(TOKEN_KEY);
+        }
+    } catch (e) { /* приватный режим — сессия только на текущую вкладку */ }
 }
 
 function clearToken() {
@@ -24,41 +27,43 @@ function clearToken() {
     sessionStorage.removeItem(TOKEN_KEY);
 }
 
-// Единая точка запросов к бэкенду
+// Все запросы идут POST'ом на SCRIPT_URL, токен подмешивается в тело.
+// Возвращает всегда объект { success, message, ... } — исключения перехватываются,
+// чтобы ни один обработчик не остался без ответа.
 async function api(payload) {
-    payload = payload || {};
-    payload.token = getToken(); // сервер сам определяет, кто звонит
-    let res;
+    if (!SCRIPT_URL || SCRIPT_URL.indexOf('ВАШ_') !== -1) {
+        return { success: false, message: 'Не настроен SCRIPT_URL в config.js' };
+    }
     try {
-        const r = await fetch(SCRIPT_URL, {
+        const body = Object.assign({}, payload, { token: getToken() || '' });
+        const resp = await fetch(SCRIPT_URL, {
             method: 'POST',
-            body: JSON.stringify(payload),
+            // text/plain — чтобы Apps Script не требовал предварительный CORS-запрос
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(body),
             redirect: 'follow'
         });
-        res = await r.json();
-    } catch (e) {
-        console.error('API error:', e);
-        return { success: false, message: 'Нет связи с сервером' };
-    }
-    // Сессия истекла или отозвана — аккуратно возвращаем на экран входа
-    if (res.success === false && /Требуется вход|Недостаточно прав/.test(res.message) && payload.action !== 'login') {
-        if (!getToken()) { /* не вошли — просто отдаём ошибку вызывающему */ }
-        else if (res.message === 'Требуется вход в систему') {
-            clearToken();
-            currentUser = null;
-            currentRole = null;
-            showAuthScreen();
-            showToast('Сессия истекла, войдите заново', 'system');
+        const text = await resp.text();
+        let data;
+        try { data = JSON.parse(text); }
+        catch (e) {
+            return { success: false, message: 'Сервер вернул не JSON. Проверьте развёртывание Apps Script.' };
         }
+        return data;
+    } catch (e) {
+        return { success: false, message: 'Нет связи с сервером: ' + e.message };
     }
-    return res;
 }
 
-// Параллельные независимые запросы — экономит квоты Apps Script
+// Параллельные запросы: [{ action: '...', ...зависимые поля, _key: 'имя' }, ...]
+// Возвращает { имя: результат, ... }
 async function apiAll(requests) {
-    const promises = requests.map(function(r) { return api(r); });
-    const results = await Promise.all(promises);
-    const out = {};
-    for (let i = 0; i < results.length; i++) out[requests[i]._key || ('r' + i)] = results[i];
-    return out;
+    const results = {};
+    await Promise.all(requests.map(async function(r) {
+        const key = r._key;
+        const p = Object.assign({}, r);
+        delete p._key;
+        results[key] = await api(p);
+    }));
+    return results;
 }
