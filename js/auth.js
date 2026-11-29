@@ -1,5 +1,5 @@
 // ============================================================
-// 🔐 АВТОРИЗАЦИЯ
+// 🔐 АВТОРИЗАЦИЯ (ЭТАП 2 — БЕЗОПАСНАЯ ВЕРСИЯ)
 // ============================================================
 
 function showAuthScreen() {
@@ -44,6 +44,8 @@ async function handleAuth(e, action) {
         btn = document.getElementById('regBtn');
         payload.nickname = document.getElementById('regNick').value;
         payload.password = document.getElementById('regPass').value;
+        // ✅ ИСПРАВЛЕНО (ЭТАП 2): ключ берётся из поля ввода, но теперь он проверяется на сервере
+        // через защищённое хранилище PropertiesService, а не через константу в коде
         payload.roleKey = document.getElementById('regKey').value;
     } else if (action === 'guest') {
         btn = document.getElementById('guestBtn');
@@ -64,6 +66,7 @@ async function handleAuth(e, action) {
                 if (msg) { msg.className = 'message success'; msg.innerText = res.message; }
                 if (action === 'login' || action === 'registerGuest' || action === 'register') {
                     currentUser = payload.nickname;
+                    // ✅ РОЛЬ ПРИХОДИТ ТОЛЬКО С СЕРВЕРА
                     currentRole = res.role;
                     setTimeout(showMainScreen, 500);
                 }
@@ -84,10 +87,8 @@ function showMainScreen() {
     document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
     const main = document.getElementById('mainScreen');
     if (main) main.classList.add('active');
-    
     const pn = document.getElementById('playerNick');
     if (pn) pn.innerText = currentUser;
-    
     const rb = document.getElementById('roleBadge');
     if (rb) {
         if (currentRole === 'Гость') {
@@ -101,22 +102,18 @@ function showMainScreen() {
             else rb.classList.add('role-player');
         }
     }
-    
     const tabAdmin = document.getElementById('tabAdmin');
     if (tabAdmin) tabAdmin.classList.toggle('hidden', !(currentRole === 'Админ' || currentRole === 'Модератор'));
     const tabAdminUsers = document.getElementById('tabAdminUsers');
     if (tabAdminUsers) tabAdminUsers.classList.toggle('hidden', currentRole !== 'Админ');
-    
     const isGuest = currentRole === 'Гость';
     const guestBanner = document.getElementById('guestBanner');
     if (guestBanner) guestBanner.classList.toggle('hidden', !isGuest);
-    
     localStorage.setItem('rf_session', JSON.stringify({
         user: currentUser,
         role: currentRole,
         timestamp: Date.now()
     }));
-    
     loadSiteFeatures();
     loadPlayerData();
     loadPlayerSkills();
@@ -131,7 +128,6 @@ function showMainScreen() {
     loadUserEmail();
     loadMyGuild();
     startNotificationPolling();
-    
     const homeBtn = document.querySelector('#mainTabs .tab-btn[data-tab="home"]');
     switchMainTab('home', { target: homeBtn });
     setTimeout(loadEventTimers, 1000);
@@ -158,7 +154,6 @@ function logout() {
     if (auctionEndInterval) { clearInterval(auctionEndInterval); auctionEndInterval = null; }
     localStorage.removeItem('rf_saved_login');
     localStorage.removeItem('rf_saved_password');
-    
     document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
     const ps = document.getElementById('publicScreen');
     if (ps) ps.classList.add('active');
@@ -168,7 +163,6 @@ function logout() {
     if (plp) plp.style.display = 'block';
     const gb = document.getElementById('guestBanner');
     if (gb) gb.classList.add('hidden');
-    
     loadPublicTops();
     loadTodayActivity();
     loadWeeklyActivity();
@@ -198,29 +192,61 @@ function closeUpgradeModal() {
     document.getElementById('upgradeModal').classList.add('hidden');
 }
 
+// ============================================================
+// ✅ ИСПРАВЛЕНО (ЭТАП 2) — БЕЗОПАСНЫЙ АПГРЕЙД
+// ============================================================
+// Раньше: гость мог ввести ADMIN_KEY и стать админом (ключ был виден в коде)
+// Теперь: гость становится только ИГРОКОМ. Админом можно стать только:
+//   1) Через регистрацию с секретным ключом (ключ есть только у владельца сервера)
+//   2) Через админ-панель (защищено Этапом 1 — серверная проверка роли)
 async function upgradeToPlayer() {
-    const key = document.getElementById('upgradeKey').value;
     const msg = document.getElementById('upgradeMessage');
+    const btn = document.querySelector('#upgradeModal .submit-btn');
+    
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="loader"></span> ...';
+    }
+    
     try {
-        const newRole = key === ADMIN_KEY ? 'Админ' : (key === MOD_KEY ? 'Модератор' : 'Игрок');
+        // ✅ НОВОЕ: вызываем специальный endpoint, который НЕ требует ключа
+        // и просто апгрейдит гостя до игрока
         const r = await fetch(SCRIPT_URL, {
             method: 'POST',
-            body: JSON.stringify({ action: 'setUserRole', nickname: currentUser, newRole: newRole }),
+            body: JSON.stringify({ 
+                action: 'upgradeToPlayer', 
+                nickname: currentUser 
+            }),
             redirect: 'follow'
         });
         const res = await r.json();
+        
         if (msg) {
             if (res.success) {
                 msg.className = 'message success';
-                msg.innerText = '✅ Вы теперь ' + newRole + '!';
-                currentRole = newRole;
-                setTimeout(function() { closeUpgradeModal(); forceReload(); }, 1500);
+                msg.innerText = '✅ ' + res.message;
+                currentRole = res.role;  // Обновляем роль из ответа сервера
+                setTimeout(function() { 
+                    closeUpgradeModal(); 
+                    forceReload(); 
+                }, 1500);
             } else {
                 msg.className = 'message error';
                 msg.innerText = '❌ ' + res.message;
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = 'Стать игроком';
+                }
             }
         }
     } catch (e) {
-        if (msg) { msg.className = 'message error'; msg.innerText = '❌ Ошибка'; }
+        if (msg) { 
+            msg.className = 'message error'; 
+            msg.innerText = '❌ Ошибка связи'; 
+        }
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = 'Стать игроком';
+        }
     }
 }
