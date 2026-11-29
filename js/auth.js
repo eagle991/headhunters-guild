@@ -56,7 +56,7 @@ async function handleAuth(e, action) {
             nickname: document.getElementById('regNick').value,
             password: document.getElementById('regPass').value
         };
-        remember = true; // после регистрации сессию сохраняем
+        remember = true;
     } else if (action === 'guest') {
         payload = {
             action: 'registerGuest',
@@ -74,12 +74,10 @@ async function handleAuth(e, action) {
     const res = await api(payload);
     if (!res.success) { showAuthMessage(res.message || 'Ошибка', true); return; }
 
-    // Сохраняем ТОЛЬКО токен — пароль уходит и не запоминается
     saveToken(res.token, remember);
     currentUser = res.profile.nickname;
     currentRole = res.profile.role;
 
-    // Поле пароля очищаем сразу
     ['loginPass', 'regPass', 'guestPass'].forEach(function(id) {
         const el = document.getElementById(id);
         if (el) el.value = '';
@@ -88,7 +86,6 @@ async function handleAuth(e, action) {
     await enterApp();
 }
 
-// Восстановление сессии при загрузке страницы
 async function restoreSession() {
     if (!getToken()) { showAuthScreen(); return; }
     const res = await api({ action: 'getSessionInfo' });
@@ -104,12 +101,10 @@ async function restoreSession() {
     }
 }
 
-// Вход в приложение: подгрузка всего необходимого
 async function enterApp() {
     showAppScreen();
     renderHeaderUser();
 
-    // Начальные данные: параллельно, чтобы не жечь лимиты Apps Script
     const data = await apiAll([
         { action: 'getAnnouncements', _key: 'ann' },
         { action: 'getPublicTops', type: 'bm', _key: 'tops' },
@@ -119,7 +114,7 @@ async function enterApp() {
     ]);
 
     if (data.ann.success) renderAnnouncements(data.ann.announcements || []);
-    if (data.tops.success) renderPublicTops(data.tops.top || []);
+    if (data.tops.success) loadPublicTops('bm');
     if (data.timers.success) { eventTimersData = data.timers.timers || []; renderEventTimers(); }
     if (data.timerSettings.success) {
         timerSettings = Object.assign({}, timerSettings, data.timerSettings.settings);
@@ -140,7 +135,6 @@ function renderHeaderUser() {
     const badge = document.getElementById('userDkpBadge');
     if (badge && myDkpData) badge.innerText = '💰 ' + fmtNum(myDkpData.balance) + ' DKP';
 
-    // Гостю показываем плашку с предложением зарегистрироваться
     const guestBar = document.getElementById('guestBanner');
     if (guestBar) guestBar.style.display = isGuest() ? 'block' : 'none';
 }
@@ -158,9 +152,7 @@ async function handleLogout() {
     showAuthScreen();
 }
 
-// Пароль восстановлению не подлежит без админа — подскажем это в интерфейсе
 async function requestPasswordReset(targetNick) {
-    // упрощение: гость/игрок пишет админу через почту; админ меняет роль/статус в админке
     const res = await api({ action: 'sendMail', to: 'admin', subject: 'Сброс пароля', body: 'Прошу сбросить пароль для ' + targetNick });
     return res;
 }
