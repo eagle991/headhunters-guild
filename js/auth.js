@@ -114,7 +114,7 @@ async function enterApp() {
     ]);
 
     if (data.ann.success) renderAnnouncements(data.ann.announcements || []);
-    if (data.tops.success) loadPublicTops('bm');
+    if (data.tops.success) loadPublicTops('bm'); // патч 5
     if (data.timers.success) { eventTimersData = data.timers.timers || []; renderEventTimers(); }
     if (data.timerSettings.success) {
         timerSettings = Object.assign({}, timerSettings, data.timerSettings.settings);
@@ -122,7 +122,7 @@ async function enterApp() {
     }
     if (data.player.success) myPlayerData = data.player.data;
 
-    updateGuildIndicator();
+    updateGuildIndicator(); // патч 6: функция объявлена в app.js
     loadNotifications();
     startNotificationPolling();
     switchMainTab('home');
