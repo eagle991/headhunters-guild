@@ -15,7 +15,6 @@ async function loadPublicTops(type, listId) {
     const top = res.top || [];
     if (!top.length) { l.innerHTML = '<div class="empty-state">Нет данных</div>'; return; }
 
-    const icons = { bm: '💪', level: '⭐', dkp: '💰', inactive: '⚠️', equipment: '🏅', guilds: '🏰' };
     let html = '';
     for (let i = 0; i < top.length; i++) {
         const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '#' + (i + 1);
@@ -75,7 +74,6 @@ function openConfirmModal(text, onYes) {
     openModal('confirmModal');
     const yes = document.getElementById('confirmModalYes');
     if (yes) {
-        // Убираем старый обработчик заменой узла
         const clone = yes.cloneNode(true);
         yes.parentNode.replaceChild(clone, yes);
         clone.onclick = function() {
@@ -113,6 +111,16 @@ async function refreshAll() {
     if (active) switchMainTab(active.getAttribute('data-tab'));
 }
 
+// ---------- Индикатор гильдии в шапке (патч 6) ----------
+
+async function updateGuildIndicator() {
+    try {
+        await loadMyGuild();
+    } catch (e) {
+        // не критично: гильдейский индикатор просто не обновится
+    }
+}
+
 // ---------- Глобальные обработчики ----------
 
 document.addEventListener('keydown', function(e) {
@@ -121,7 +129,6 @@ document.addEventListener('keydown', function(e) {
     }
 });
 
-// Закрытие модалок кликом по затемнению
 document.addEventListener('click', function(e) {
     if (e.target && e.target.classList && e.target.classList.contains('modal-overlay')) {
         e.target.classList.add('hidden');
