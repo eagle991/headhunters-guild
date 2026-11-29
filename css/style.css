@@ -956,19 +956,19 @@ body[data-theme="dark"] input:checked + .toggle-slider:before { background-color
 
 .event-timers-container {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
 .event-timer-card {
   background: var(--bg-panel);
-  border: 2px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px;
   position: relative;
   overflow: hidden;
-  transition: all 0.3s;
+  transition: all 0.2s;
 }
 
 .event-timer-card::before {
@@ -977,13 +977,13 @@ body[data-theme="dark"] input:checked + .toggle-slider:before { background-color
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 2px;
   background: var(--accent);
 }
 
 .event-timer-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
 }
 
 .event-timer-card.status-active {
@@ -992,17 +992,12 @@ body[data-theme="dark"] input:checked + .toggle-slider:before { background-color
 }
 .event-timer-card.status-active::before {
   background: var(--success);
-  animation: pulseBar 1.5s ease-in-out infinite;
-}
-@keyframes pulseBar {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
 }
 
 .event-timer-card.status-passed {
   border-color: var(--danger);
   background: var(--danger-soft);
-  opacity: 0.75;
+  opacity: 0.7;
 }
 .event-timer-card.status-passed::before {
   background: var(--danger);
@@ -1020,30 +1015,30 @@ body[data-theme="dark"] input:checked + .toggle-slider:before { background-color
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 10px;
-  gap: 8px;
+  margin-bottom: 6px;
+  gap: 4px;
 }
 
 .event-timer-name {
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-main);
   flex: 1;
-  line-height: 1.3;
+  line-height: 1.2;
 }
 
 .event-timer-status-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  font-size: 9px;
+  gap: 2px;
+  padding: 2px 5px;
+  font-size: 8px;
   font-weight: 700;
   font-family: var(--font-display);
   border-radius: var(--radius-sm);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.3px;
   white-space: nowrap;
 }
 
@@ -1051,11 +1046,6 @@ body[data-theme="dark"] input:checked + .toggle-slider:before { background-color
   background: var(--success);
   color: #fff;
   border: 1px solid var(--success);
-  animation: pulseBadge 1.5s ease-in-out infinite;
-}
-@keyframes pulseBadge {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
-  50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
 }
 
 .event-timer-status-badge.passed {
@@ -1073,21 +1063,21 @@ body[data-theme="dark"] input:checked + .toggle-slider:before { background-color
 .event-timer-schedule {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: 4px;
+  margin-bottom: 6px;
   font-family: var(--font-display);
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text-dim);
 }
 
 .event-timer-schedule .schedule-icon {
-  font-size: 14px;
+  font-size: 11px;
 }
 
 .event-timer-schedule .schedule-time {
   font-weight: 700;
   color: var(--text-main);
-  font-size: 13px;
+  font-size: 11px;
 }
 
 .event-timer-schedule .schedule-day {
@@ -1096,8 +1086,8 @@ body[data-theme="dark"] input:checked + .toggle-slider:before { background-color
 }
 
 .event-timer-schedule .schedule-biweekly {
-  font-size: 9px;
-  padding: 1px 6px;
+  font-size: 8px;
+  padding: 1px 4px;
   background: var(--warning-soft);
   color: var(--warning);
   border: 1px solid var(--warning);
@@ -1109,36 +1099,31 @@ body[data-theme="dark"] input:checked + .toggle-slider:before { background-color
   background: var(--bg-soft);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 10px;
+  padding: 6px;
   text-align: center;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .event-timer-countdown .countdown-label {
-  font-size: 9px;
+  font-size: 8px;
   color: var(--text-dim);
   text-transform: uppercase;
   font-family: var(--font-display);
   font-weight: 700;
-  letter-spacing: 1px;
-  margin-bottom: 4px;
+  letter-spacing: 0.5px;
+  margin-bottom: 2px;
 }
 
 .event-timer-countdown .countdown-value {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 16px;
   font-weight: 900;
-  letter-spacing: 2px;
+  letter-spacing: 1px;
   color: var(--accent);
 }
 
 .event-timer-card.status-active .countdown-value {
   color: var(--success);
-  animation: pulseCountdown 1s ease-in-out infinite;
-}
-@keyframes pulseCountdown {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.7; }
 }
 
 .event-timer-card.status-passed .countdown-value {
@@ -1146,9 +1131,9 @@ body[data-theme="dark"] input:checked + .toggle-slider:before { background-color
 }
 
 .event-timer-countdown .countdown-next {
-  font-size: 10px;
+  font-size: 9px;
   color: var(--text-dim);
-  margin-top: 4px;
+  margin-top: 2px;
   font-family: var(--font-display);
 }
 
@@ -1156,9 +1141,9 @@ body[data-theme="dark"] input:checked + .toggle-slider:before { background-color
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 9px;
+  font-size: 8px;
   color: var(--text-dim);
-  padding-top: 6px;
+  padding-top: 4px;
   border-top: 1px dashed var(--border);
 }
 
