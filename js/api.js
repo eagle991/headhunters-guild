@@ -1,115 +1,80 @@
 // ============================================================
 // 🔒 БЕЗОПАСНЫЙ API-WRAPPER (ЭТАП 4)
 // ============================================================
-// Этот файл заменяет все прямые вызовы fetch в проекте.
-// Главные фишки:
-//   1. НИКОГДА не отправляет role/roleKey на сервер
-//   2. Автоматически подставляет nickname из currentUser
-//   3. Централизованная обработка ошибок
-//   4. Защита от двойных кликов (debounce)
-//   5. Красивые уведомления вместо alert()
+// 1. НИКОГДА не отправляет role на сервер (сервер сам проверяет роль)
+// 2. roleKey разрешён ТОЛЬКО для регистрации
+// 3. Всегда подставляет requestedBy = currentUser (автор запроса)
+// 4. Перехватывает ВСЕ fetch к SCRIPT_URL — защищает даже старый код
+// 5. Debounce от двойных кликов + централизованные ошибки
 // ============================================================
 
 const API = {
-    // Счётчик активных запросов (для индикатора загрузки)
     _activeRequests: 0,
-    
-    // Кэш последних запросов (для debounce)
     _lastCallTime: {},
-    _debounceMs: 500,
-    
+    _debounceMs: 600,
+
+    // Действия, где roleKey разрешён (первичная регистрация админа/мода)
+    _roleKeyAllowed: ['register'],
+
     /**
      * Универсальный вызов API.
-     * 
-     * @param {string} action - Имя действия (например, 'banUser', 'placeBid')
-     * @param {object} payload - Дополнительные данные (без nickname и role!)
-     * @param {object} options - Опции:
-     *   - debounce: true/false (защита от двойных кликов)
-     *   - silent: true/false (не показывать ошибки)
-     *   - loading: true/false (показывать индикатор)
-     * @returns {Promise<object>} - Ответ сервера
-     * 
-     * @example
-     * const res = await API.call('banUser', { targetNick: 'EAGLE991' }, { debounce: true });
-     * if (res.success) { ... }
+     * @param {string} action  — имя действия ('banUser', 'placeBid', ...)
+     * @param {object} payload — данные БЕЗ role/roleKey
+     * @param {object} options — { debounce, silent, loading }
      */
-    async call(action, payload = {}, options = {}) {
-        const opts = Object.assign({ debounce: false, silent: false, loading: false }, options);
-        
+    async call(action, payload, options) {
+        payload = payload || {};
+        const opts = Object.assign({ debounce: false, silent: false, loading: false }, options || {});
+
         // 1. Защита от двойных кликов
         if (opts.debounce) {
+            const key = action + ':' + JSON.stringify(payload);
             const now = Date.now();
-            const lastTime = this._lastCallTime[action] || 0;
-            if (now - lastTime < this._debounceMs) {
-                console.warn('[API] Debounce: ' + action);
-                return { success: false, message: 'Подождите...' };
+            if (now - (this._lastCallTime[key] || 0) < this._debounceMs) {
+                console.warn('[API] Debounce:', action);
+                return { success: false, message: 'Подождите...', debounced: true };
             }
-            this._lastCallTime[action] = now;
+            this._lastCallTime[key] = now;
         }
-        
+
         // 2. Индикатор загрузки
         if (opts.loading) {
             this._activeRequests++;
             this._showLoading(true);
         }
-        
-        // 3. Формируем БЕЗОПАСНЫЙ payload
-        // ⚠️ ВАЖНО: НИКОГДА не отправляем role или roleKey!
-        // Сервер сам определяет роль по nickname через getUserRole()
-        const safePayload = Object.assign({}, payload);
-        
-        // Автоматически добавляем nickname, если он не указан
-        if (!safePayload.nickname && currentUser) {
-            safePayload.nickname = currentUser;
-        }
-        
-        // Принудительно удаляем role/roleKey, если кто-то случайно их добавил
-        delete safePayload.role;
-        delete safePayload.roleKey;
-        
-        // Добавляем action
-        safePayload.action = action;
-        
-        // 4. Отправляем запрос
+
+        // 3. Безопасный payload
+        const safePayload = this.sanitize(action, payload);
+
+        // 4. Запрос
         try {
             const response = await fetch(SCRIPT_URL, {
                 method: 'POST',
                 body: JSON.stringify(safePayload),
                 redirect: 'follow'
             });
-            
             const result = await response.json();
-            
-            // 5. Если сервер вернул обновлённую роль — обновляем локально
-            if (result.role && result.role !== currentRole) {
+
+            // 5. Сервер вернул актуальную роль — обновляем
+            if (result && result.role && typeof currentRole !== 'undefined' && result.role !== currentRole) {
                 currentRole = result.role;
-                // Обновляем сессию в localStorage
-                if (currentUser) {
+                if (typeof currentUser !== 'undefined' && currentUser) {
                     localStorage.setItem('rf_session', JSON.stringify({
-                        user: currentUser,
-                        role: currentRole,
-                        timestamp: Date.now()
+                        user: currentUser, role: currentRole, timestamp: Date.now()
                     }));
                 }
-                // Обновляем UI (если есть функция)
-                if (typeof updateHeaderUI === 'function') {
-                    updateHeaderUI();
-                }
             }
-            
-            // 6. Обработка ошибок
-            if (!result.success && !opts.silent) {
+
+            // 6. Ошибки
+            if (result && !result.success && !opts.silent && !result.debounced) {
                 console.error('[API Error: ' + action + ']', result.message);
-                this._showError(result.message || 'Ошибка сервера');
+                this.error(result.message || 'Ошибка сервера');
             }
-            
             return result;
-            
+
         } catch (error) {
             console.error('[API Network Error: ' + action + ']', error);
-            if (!opts.silent) {
-                this._showError('⚠️ Нет соединения с сервером');
-            }
+            if (!opts.silent) this.error('⚠️ Нет соединения с сервером');
             return { success: false, message: 'Ошибка сети' };
         } finally {
             if (opts.loading) {
@@ -121,68 +86,115 @@ const API = {
             }
         }
     },
-    
+
     /**
-     * Показывает красивое уведомление об ошибке.
-     * Заменяет alert() на тост.
+     * Чистит payload: убирает role/roleKey, добавляет requestedBy и nickname.
      */
-    _showError(message) {
-        // Если есть система тостов — используем её
-        if (typeof showToast === 'function') {
-            showToast({ type: 'error', message: '❌ ' + message });
-        } else {
-            // Fallback: используем alert (но это нежелательно)
-            // В будущем можно заменить на свою модалку
-            console.warn('[API] Alert fallback:', message);
-            alert('❌ ' + message);
+    sanitize(action, payload) {
+        const safe = Object.assign({}, payload);
+        safe.action = action;
+
+        // Роль НИКОГДА не уходит на сервер
+        delete safe.role;
+
+        // roleKey — только для регистрации
+        if (this._roleKeyAllowed.indexOf(action) === -1) {
+            delete safe.roleKey;
         }
+
+        const user = (typeof currentUser !== 'undefined') ? currentUser : null;
+
+        // Автор запроса (сервер проверяет права по нему)
+        if (user && !safe.requestedBy) safe.requestedBy = user;
+
+        // nickname подставляем только если его нет (может быть целью!)
+        if (user && !safe.nickname) safe.nickname = user;
+
+        // Убираем undefined, чтобы не мусорить
+        Object.keys(safe).forEach(function(k) {
+            if (safe[k] === undefined) delete safe[k];
+        });
+
+        return safe;
     },
-    
-    /**
-     * Показывает/скрывает индикатор загрузки.
-     */
+
+    /** Вызов с подтверждением + debounce */
+    async confirm(action, payload, confirmMessage) {
+        if (!confirm(confirmMessage)) return { success: false, message: 'Отменено', cancelled: true };
+        return await this.call(action, payload, { debounce: true });
+    },
+
+    /** Тихий вызов (фоновые загрузки, без тостов) */
+    async silent(action, payload) {
+        return await this.call(action, payload, { silent: true });
+    },
+
+    /** Вызов с индикатором загрузки */
+    async withLoading(action, payload) {
+        return await this.call(action, payload, { loading: true });
+    },
+
+    /** Показ ошибки: использует существующую систему тостов, иначе alert */
+    error(message) {
+        try {
+            if (typeof showToast === 'function') {
+                showToast({ type: 'error', message: '❌ ' + message });
+                return;
+            }
+        } catch (e) {}
+        alert('❌ ' + message);
+    },
+
+    /** Показ успеха */
+    success(message) {
+        try {
+            if (typeof showToast === 'function') {
+                showToast({ type: 'purchase', message: '✅ ' + message });
+                return;
+            }
+        } catch (e) {}
+        alert('✅ ' + message);
+    },
+
     _showLoading(show) {
-        // Если есть глобальный спиннер — используем его
         const loader = document.getElementById('globalLoader');
-        if (loader) {
-            loader.style.display = show ? 'block' : 'none';
+        if (loader) loader.style.display = show ? 'block' : 'none';
+    }
+};
+
+// ============================================================
+// 🛡️ ГЛОБАЛЬНЫЙ ПЕРЕХВАТЧИК FETCH
+// ============================================================
+// Защищает ВСЕ запросы к SCRIPT_URL, включая старый код в модулях,
+// которые ещё не переписаны на API.call.
+// thanks: role больше никогда не покинет браузер.
+// ============================================================
+(function installFetchGuard() {
+    if (typeof window === 'undefined' || !window.fetch) return;
+    if (window.__apiFetchGuardInstalled) return;
+    window.__apiFetchGuardInstalled = true;
+
+    const originalFetch = window.fetch.bind(window);
+
+    window.fetch = function(input, init) {
+        try {
+            const url = (typeof input === 'string') ? input : (input && input.url) || '';
+            const isOurApi = url.indexOf('script.google.com/macros') !== -1;
+
+            if (isOurApi && init && typeof init.body === 'string') {
+                const data = JSON.parse(init.body);
+                if (data && data.action) {
+                    const cleaned = API.sanitize(data.action, data);
+                    init = Object.assign({}, init, { body: JSON.stringify(cleaned) });
+                }
+            }
+        } catch (e) {
+            // Если тело не JSON — пропускаем как есть
         }
-    }
-};
+        return originalFetch(input, init);
+    };
 
-// ============================================================
-// 🎯 УДОБНЫЕ ШОРТКАТЫ ДЛЯ ЧАСТЫХ ДЕЙСТВИЙ
-// ============================================================
+    console.log('%c🛡️ Fetch Guard активен: role/roleKey не уходят на сервер', 'color: #10b981; font-size: 11px;');
+})();
 
-/**
- * Безопасное действие с подтверждением.
- * Сначала показывает модалку подтверждения, потом выполняет действие.
- * 
- * @example
- * await API.confirm('banUser', { targetNick: 'EAGLE991' }, 'Забанить EAGLE991?');
- */
-API.confirm = async function(action, payload, confirmMessage) {
-    if (!confirm(confirmMessage)) {
-        return { success: false, message: 'Отменено' };
-    }
-    return await this.call(action, payload, { debounce: true });
-};
-
-/**
- * Загрузка данных без обработки ошибок (для фоновых запросов).
- */
-API.silent = async function(action, payload = {}) {
-    return await this.call(action, payload, { silent: true });
-};
-
-/**
- * Загрузка данных с индикатором.
- */
-API.withLoading = async function(action, payload = {}) {
-    return await this.call(action, payload, { loading: true });
-};
-
-// ============================================================
-// 🎉 ГОТОВО
-// ============================================================
 console.log('%c✅ API wrapper загружен (ЭТАП 4)', 'color: #10b981; font-size: 12px;');
