@@ -178,7 +178,15 @@ async function createAuction() {
             redirect: 'follow'
         });
         const res = await r.json();
-        if (res.success) { alert('✅ ' + res.message); switchAuctionTab('active', { target: document.getElementById('tabAuctionActive') }); }
+        if (res.success) {
+            alert('✅ ' + res.message);
+            sendDiscordNotification(
+                '🔨 Новый аукцион',
+                '**' + currentUser + '** создал аукцион на **' + iname + '**\nСтартовая цена: ' + sp + ' DKP',
+                0x2563eb
+            );
+            switchAuctionTab('active', { target: document.getElementById('tabAuctionActive') });
+        }
         else alert('❌ ' + res.message);
     } catch (e) { alert('❌ Ошибка'); }
 }
@@ -390,6 +398,11 @@ async function placeBid(id, mb) {
         const res = await r.json();
         if (res.success) {
             alert('✅ ' + res.message);
+            sendDiscordNotification(
+                '🔨 Новая ставка',
+                '**' + currentUser + '** сделал ставку **' + a + ' DKP** на аукционе',
+                0xf59e0b
+            );
             closeBidModal();
             loadActiveAuctions();
             loadMyDkp();
