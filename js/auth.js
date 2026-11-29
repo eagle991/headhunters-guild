@@ -8,6 +8,12 @@ function showAuthScreen() {
     if (a) a.classList.add('active');
 }
 
+function showAppScreen() {
+    document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+    const a = document.getElementById('appScreen');
+    if (a) a.classList.add('active');
+}
+
 function switchAuthTab(t, e) {
     document.querySelectorAll('#authScreen .tab-btn').forEach(function(b) { b.classList.remove('active'); });
     if (e && e.target) e.target.classList.add('active');
@@ -24,210 +30,137 @@ function switchAuthTab(t, e) {
     else if (t === 'guest' && gf) gf.classList.remove('hidden');
 }
 
+function showAuthMessage(text, isError) {
+    const m = document.getElementById('authMessage');
+    if (!m) return;
+    m.innerText = text;
+    m.className = 'message ' + (isError ? 'error' : 'success');
+    m.style.display = 'block';
+}
+
 async function handleAuth(e, action) {
     e.preventDefault();
-    const msg = document.getElementById('authMessage');
-    let btn, payload = { action: action };
-    
+    let payload = {};
+    let remember = false;
+
     if (action === 'login') {
-        btn = document.getElementById('loginBtn');
-        payload.nickname = document.getElementById('loginNick').value;
-        payload.password = document.getElementById('loginPass').value;
-        if (document.getElementById('rememberMe').checked) {
-            localStorage.setItem('rf_saved_login', payload.nickname);
-            localStorage.setItem('rf_saved_password', payload.password);
-        } else {
-            localStorage.removeItem('rf_saved_login');
-            localStorage.removeItem('rf_saved_password');
-        }
+        payload = {
+            action: 'login',
+            nickname: document.getElementById('loginNick').value,
+            password: document.getElementById('loginPass').value
+        };
+        remember = document.getElementById('rememberMe').checked;
     } else if (action === 'register') {
-        btn = document.getElementById('regBtn');
-        payload.nickname = document.getElementById('regNick').value;
-        payload.password = document.getElementById('regPass').value;
-        payload.roleKey = document.getElementById('regKey').value;
+        payload = {
+            action: 'register',
+            nickname: document.getElementById('regNick').value,
+            password: document.getElementById('regPass').value
+        };
+        remember = true; // после регистрации сессию сохраняем
     } else if (action === 'guest') {
-        btn = document.getElementById('guestBtn');
-        payload.action = 'registerGuest';
-        payload.nickname = document.getElementById('guestNick').value;
-        payload.password = document.getElementById('guestPass').value;
+        payload = {
+            action: 'registerGuest',
+            nickname: document.getElementById('guestNick').value,
+            password: document.getElementById('guestPass').value
+        };
+        remember = true;
     }
-    
-    if (btn) {
-        btn.disabled = true;
-        const ot = btn.innerText;
-        btn.innerHTML = '<span class="loader"></span> ...';
-        if (msg) { msg.className = 'message'; msg.style.display = 'none'; }
-        try {
-            const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload), redirect: 'follow' });
-            const res = await r.json();
-            if (res.success) {
-                if (msg) { msg.className = 'message success'; msg.innerText = res.message; }
-                if (action === 'login' || action === 'registerGuest' || action === 'register') {
-                    currentUser = payload.nickname;
-                    currentRole = res.role;
-                    if (action === 'register' || action === 'registerGuest') {
-                        sendDiscordNotification(
-                            '👤 Новый пользователь',
-                            '**' + payload.nickname + '** зарегистрировался (роль: ' + res.role + ')',
-                            0x10b981
-                        );
-                    }
-                    setTimeout(showMainScreen, 500);
-                }
-            } else {
-                if (msg) { msg.className = 'message error'; msg.innerText = res.message; }
-            }
-        } catch (err) {
-            if (msg) { msg.className = 'message error'; msg.innerText = 'Ошибка связи.'; }
-        } finally {
-            btn.disabled = false;
-            btn.innerText = ot;
-            if (msg) msg.style.display = 'block';
-        }
+
+    if (!payload.nickname || (action !== 'guest' && !payload.password)) {
+        showAuthMessage('Заполните все поля', true);
+        return;
+    }
+
+    const res = await api(payload);
+    if (!res.success) { showAuthMessage(res.message || 'Ошибка', true); return; }
+
+    // Сохраняем ТОЛЬКО токен — пароль уходит и не запоминается
+    saveToken(res.token, remember);
+    currentUser = res.profile.nickname;
+    currentRole = res.profile.role;
+
+    // Поле пароля очищаем сразу
+    ['loginPass', 'regPass', 'guestPass'].forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+
+    await enterApp();
+}
+
+// Восстановление сессии при загрузке страницы
+async function restoreSession() {
+    if (!getToken()) { showAuthScreen(); return; }
+    const res = await api({ action: 'getSessionInfo' });
+    if (res.success && res.profile) {
+        currentUser = res.profile.nickname;
+        currentRole = res.profile.role;
+        await enterApp();
+    } else {
+        clearToken();
+        currentUser = null;
+        currentRole = null;
+        showAuthScreen();
     }
 }
 
-function showMainScreen() {
-    document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
-    const main = document.getElementById('mainScreen');
-    if (main) main.classList.add('active');
-    
-    const pn = document.getElementById('playerNick');
-    if (pn) pn.innerText = currentUser;
-    
-    const rb = document.getElementById('roleBadge');
-    if (rb) {
-        if (currentRole === 'Гость') {
-            rb.innerText = '👁 Гость';
-            rb.className = 'role-badge role-guest';
-        } else {
-            rb.innerText = currentRole;
-            rb.className = 'role-badge';
-            if (currentRole === 'Админ') rb.classList.add('role-admin');
-            else if (currentRole === 'Модератор') rb.classList.add('role-mod');
-            else rb.classList.add('role-player');
-        }
+// Вход в приложение: подгрузка всего необходимого
+async function enterApp() {
+    showAppScreen();
+    renderHeaderUser();
+
+    // Начальные данные: параллельно, чтобы не жечь лимиты Apps Script
+    const data = await apiAll([
+        { action: 'getAnnouncements', _key: 'ann' },
+        { action: 'getPublicTops', type: 'bm', _key: 'tops' },
+        { action: 'getEventTimers', _key: 'timers' },
+        { action: 'getTimerSettings', _key: 'timerSettings' },
+        { action: 'getPlayerData', _key: 'player' }
+    ]);
+
+    if (data.ann.success) renderAnnouncements(data.ann.announcements || []);
+    if (data.tops.success) renderPublicTops(data.tops.top || []);
+    if (data.timers.success) { eventTimersData = data.timers.timers || []; renderEventTimers(); }
+    if (data.timerSettings.success) {
+        timerSettings = Object.assign({}, timerSettings, data.timerSettings.settings);
+        applyTimerSettingsToStyles();
     }
-    
-    const tabAdmin = document.getElementById('tabAdmin');
-    if (tabAdmin) tabAdmin.classList.toggle('hidden', !(currentRole === 'Админ' || currentRole === 'Модератор'));
-    const tabAdminUsers = document.getElementById('tabAdminUsers');
-    if (tabAdminUsers) tabAdminUsers.classList.toggle('hidden', currentRole !== 'Админ');
-    
-    const isGuest = currentRole === 'Гость';
-    const guestBanner = document.getElementById('guestBanner');
-    if (guestBanner) guestBanner.classList.toggle('hidden', !isGuest);
-    
-    localStorage.setItem('rf_session', JSON.stringify({
-        user: currentUser,
-        role: currentRole,
-        timestamp: Date.now()
-    }));
-    
-    loadSiteFeatures();
-    loadPlayerData();
-    loadPlayerSkills();
-    loadPlayerItems();
-    loadMyDkp();
-    loadPublicTops();
-    loadTodayActivity();
-    loadWeeklyActivity();
-    loadEventStats();
-    loadRecentWinners();
-    loadMyLootHistory();
-    loadUserEmail();
-    loadMyGuild();
+    if (data.player.success) myPlayerData = data.player.data;
+
+    updateGuildIndicator();
+    loadNotifications();
     startNotificationPolling();
-    
-    const homeBtn = document.querySelector('#mainTabs .tab-btn[data-tab="home"]');
-    switchMainTab('home', { target: homeBtn });
-    setTimeout(loadEventTimers, 1000);
+    switchMainTab('home');
 }
 
-function logout() {
-    stopNotificationPolling();
-    stopEventTimersUpdate();
-    lastNotificationCount = 0;
-    knownNotificationIds.clear();
-    localStorage.removeItem('rf_session');
+function renderHeaderUser() {
+    const el = document.getElementById('headerUser');
+    if (!el) return;
+    el.innerHTML = 'Позывной: ' + escapeHtml(currentUser) + getRoleBadge(currentRole);
+    const badge = document.getElementById('userDkpBadge');
+    if (badge && myDkpData) badge.innerText = '💰 ' + fmtNum(myDkpData.balance) + ' DKP';
+
+    // Гостю показываем плашку с предложением зарегистрироваться
+    const guestBar = document.getElementById('guestBanner');
+    if (guestBar) guestBar.style.display = isGuest() ? 'block' : 'none';
+}
+
+async function handleLogout() {
+    await api({ action: 'logout' });
+    clearToken();
     currentUser = null;
     currentRole = null;
-    myPlayerData = null;
-    myPlayerSkills = null;
-    myPlayerItems = null;
     myDkpData = null;
-    playerItemSelections = {};
-    currentEquipmentSection = null;
-    uploadedScreenshots = [];
-    recognizedNicks = [];
-    if (countdownInterval) clearInterval(countdownInterval);
-    if (bidCooldownInterval) { clearInterval(bidCooldownInterval); bidCooldownInterval = null; }
-    if (auctionEndInterval) { clearInterval(auctionEndInterval); auctionEndInterval = null; }
-    localStorage.removeItem('rf_saved_login');
-    localStorage.removeItem('rf_saved_password');
-    
-    document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
-    const ps = document.getElementById('publicScreen');
-    if (ps) ps.classList.add('active');
-    const am = document.getElementById('authMessage');
-    if (am) am.style.display = 'none';
-    const plp = document.getElementById('publicLoginPrompt');
-    if (plp) plp.style.display = 'block';
-    const gb = document.getElementById('guestBanner');
-    if (gb) gb.classList.add('hidden');
-    
-    loadPublicTops();
-    loadTodayActivity();
-    loadWeeklyActivity();
-    loadEventStats();
-    loadRecentWinners();
+    myPlayerData = null;
+    knownNotificationIds = new Set();
+    lastNotificationCount = 0;
+    if (notificationPollingInterval) clearInterval(notificationPollingInterval);
+    showAuthScreen();
 }
 
-function clearSavedCredentials() {
-    if (confirm('Очистить сохранённые данные?')) {
-        localStorage.removeItem('rf_saved_login');
-        localStorage.removeItem('rf_saved_password');
-        const ln = document.getElementById('loginNick'); if (ln) ln.value = '';
-        const lp = document.getElementById('loginPass'); if (lp) lp.value = '';
-        const rm = document.getElementById('rememberMe'); if (rm) rm.checked = false;
-        const i = document.getElementById('savedIndicator'); if (i) i.style.display = 'none';
-        alert('✅ Очищено!');
-    }
-}
-
-function showUpgradeToPlayerModal() {
-    const nick = document.getElementById('upgradeNick');
-    if (nick) nick.innerText = currentUser;
-    document.getElementById('upgradeModal').classList.remove('hidden');
-}
-
-function closeUpgradeModal() {
-    document.getElementById('upgradeModal').classList.add('hidden');
-}
-
-async function upgradeToPlayer() {
-    const key = document.getElementById('upgradeKey').value;
-    const msg = document.getElementById('upgradeMessage');
-    try {
-        const newRole = key === ADMIN_KEY ? 'Админ' : (key === MOD_KEY ? 'Модератор' : 'Игрок');
-        const r = await fetch(SCRIPT_URL, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'setUserRole', nickname: currentUser, newRole: newRole }),
-            redirect: 'follow'
-        });
-        const res = await r.json();
-        if (msg) {
-            if (res.success) {
-                msg.className = 'message success';
-                msg.innerText = '✅ Вы теперь ' + newRole + '!';
-                currentRole = newRole;
-                setTimeout(function() { closeUpgradeModal(); forceReload(); }, 1500);
-            } else {
-                msg.className = 'message error';
-                msg.innerText = '❌ ' + res.message;
-            }
-        }
-    } catch (e) {
-        if (msg) { msg.className = 'message error'; msg.innerText = '❌ Ошибка'; }
-    }
+// Пароль восстановлению не подлежит без админа — подскажем это в интерфейсе
+async function requestPasswordReset(targetNick) {
+    // упрощение: гость/игрок пишет админу через почту; админ меняет роль/статус в админке
+    const res = await api({ action: 'sendMail', to: 'admin', subject: 'Сброс пароля', body: 'Прошу сбросить пароль для ' + targetNick });
+    return res;
 }
