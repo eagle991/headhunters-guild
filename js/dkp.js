@@ -410,42 +410,37 @@ async function runGuildOcr() {
     pb.classList.remove('hidden');
     pbr.style.width = '0%';
     guildRecognizedNicks = [];
-    if (typeof Tesseract === 'undefined') { pt.innerText = '⚠️ Tesseract не загружен'; nb.classList.remove('hidden'); return; }
-    pt.innerText = 'Загрузка OCR...';
+
+    pt.innerText = 'GLM распознавание...';
     pbr.style.width = '10%';
-    let worker;
-    try {
-        worker = await Tesseract.createWorker('rus+eng', 1, {
-            logger: function(m) {
-                if (m.status === 'recognizing text' && m.progress) {
-                    pbr.style.width = (10 + Math.round(m.progress * 80)) + '%';
-                    pt.innerText = Math.round(m.progress * 100) + '%';
-                }
-            }
-        });
-    } catch (e) { pt.innerText = '❌ OCR ошибка'; return; }
+
     let guildMembersList = [];
     try {
         const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getGuildMembersList', guildId: window._myGuild.id }), redirect: 'follow' });
         const res = await r.json();
         if (res.success) guildMembersList = res.members.map(m => m.name);
     } catch (e) {}
-    const allText = [];
-    for (let i = 0; i < guildUploadedScreenshots.length; i++) {
-        const s = guildUploadedScreenshots[i];
-        if (s.status !== 'done') continue;
-        pt.innerText = 'Скрин ' + (i + 1) + '/' + guildUploadedScreenshots.length;
+
+    const allNicks = [];
+    const screens = guildUploadedScreenshots.filter(s => s.status === 'done' && s.base64);
+    for (let i = 0; i < screens.length; i++) {
+        const s = screens[i];
+        pt.innerText = 'Скрин ' + (i + 1) + '/' + screens.length;
+        pbr.style.width = (10 + ((i + 1) / screens.length) * 70) + '%';
         try {
-            const processed = await preprocessImage(s.base64);
-            const result = await worker.recognize(processed);
-            if (result && result.data && result.data.text) allText.push(result.data.text);
-        } catch (e) {}
+            const prompt = `Ты анализируешь скриншот из игры RF Online (рейд/группа). Извлеки все ники игроков. Верни ТОЛЬКО JSON:
+{"nicks": ["ник1", "ник2", ...]}
+Ники обычно 2-16 символов. Игнорируй UI-текст.`;
+            const result = await callGlmVision(s.base64, prompt);
+            if (result.success && result.data && Array.isArray(result.data.nicks)) {
+                result.data.nicks.forEach(n => { if (n && n.length >= 2 && n.length <= 16) allNicks.push(n); });
+            }
+        } catch (e) { console.error(e); }
     }
-    try { await worker.terminate(); } catch (e) {}
-    const fullText = allText.join('\n');
-    const recognizedWords = extractNicksFromText(fullText);
+
+    const unique = [...new Set(allNicks.map(n => n.trim()).filter(Boolean))];
     const matched = [];
-    for (const word of recognizedWords) {
+    for (const word of unique) {
         const wl = word.toLowerCase();
         for (const member of guildMembersList) {
             if (member.toLowerCase() === wl) { matched.push(member); break; }
@@ -490,6 +485,11 @@ async function submitGuildDkpSubmission() {
             if (res.success) {
                 msg.className = 'message success';
                 msg.innerText = '✅ ' + res.message;
+                sendDiscordNotification(
+                    '🏰 Гильдейская заявка DKP',
+                    '**' + currentUser + '** отправил заявку от гильдии **' + (window._myGuild ? window._myGuild.name : '') + '** на **' + en + '** (+' + ed + ' DKP)\nУчастников: ' + guildRecognizedNicks.length,
+                    0x6b4aa8
+                );
                 setTimeout(function() { closeGuildSubmitDkpModal(); guildUploadedScreenshots = []; guildRecognizedNicks = []; }, 1500);
             } else { msg.className = 'message error'; msg.innerText = '❌ ' + res.message; }
         }
