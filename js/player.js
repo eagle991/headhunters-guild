@@ -21,7 +21,6 @@ async function loadPlayerData() {
     const d = res.data || {};
     myPlayerData = d;
 
-    // Заполняем форму
     const set = function(id, val) { const el = document.getElementById(id); if (el) el.value = val || ''; };
     set('bm', d.bm); set('level', d.level); set('attack', d.attack); set('defense', d.defense);
     set('accuracy', d.accuracy); set('evasion', d.evasion); set('collections', d.collections);
@@ -33,6 +32,7 @@ async function loadPlayerData() {
         if (am) am.classList.remove('hidden');
         if (ag) ag.classList.add('hidden');
         if (inv) { inv.classList.remove('hidden'); renderMmorpgInventory(); }
+        renderApprovedStatsGrid(); // патч 8б
         if (ce) ce.classList.add('hidden');
         if (csb) csb.classList.add('hidden');
     } else if (d.status === 'pending') {
@@ -53,9 +53,8 @@ async function loadPlayerData() {
         if (csb) csb.classList.remove('hidden');
     }
 
-    // Параллельно грузим остальное
     const data = await apiAll([
-        { action: 'claimDailyBonusStatus', _key: 'bonus' }, 
+        { action: 'getDailyBonusStatus', _key: 'bonus' }, // патч 8а
         { action: 'getAchievements', _key: 'ach' },
         { action: 'getCosmetics', _key: 'cos' },
         { action: 'getFriends', _key: 'fr' },
@@ -121,6 +120,19 @@ function renderMmorpgInventory() {
         html += '<div class="empty-state">Экипировка не заполнена</div>';
     }
     inv.innerHTML = html;
+}
+
+// ---------- Карточка одобренных статов (патч 8б) ----------
+
+function renderApprovedStatsGrid() {
+    const ag = document.getElementById('approvedDataGrid');
+    if (!ag || !myPlayerData) return;
+    ag.innerHTML =
+        '<div class="dashboard-card"><div class="dashboard-value dkp">' + fmtNum(myPlayerData.bm) + '</div><div class="dashboard-label">БМ</div></div>' +
+        '<div class="dashboard-card"><div class="dashboard-value">' + (myPlayerData.level || 0) + '</div><div class="dashboard-label">Уровень</div></div>' +
+        '<div class="dashboard-card"><div class="dashboard-value success">' + fmtNum(myPlayerData.attack) + '</div><div class="dashboard-label">Атака</div></div>' +
+        '<div class="dashboard-card"><div class="dashboard-value">' + fmtNum(myPlayerData.defense) + '</div><div class="dashboard-label">Защита</div></div>';
+    ag.classList.remove('hidden');
 }
 
 // ---------- Ежедневный бонус ----------
