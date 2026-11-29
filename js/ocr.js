@@ -150,21 +150,32 @@ async function callGlmVision(base64, prompt, maxRetries = 3) {
             });
 
             if (!response.ok) {
-                const errText = await response.text();
-                if (response.status === 429 && attempt < maxRetries) {
-                    await sleep(2000 * attempt);
+                const errText = await response.text().catch(() => '');
+                const errMsg = 'HTTP ' + response.status + (errText ? ': ' + errText.slice(0, 150) : '');
+                console.error('[GLM] Attempt ' + attempt + ' failed:', errMsg);
+                if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+                    const delay = 1500 * Math.pow(2, attempt - 1) + Math.random() * 500;
+                    console.log('[GLM] Retry in ' + Math.round(delay) + 'ms');
+                    await sleep(delay);
                     continue;
                 }
-                throw new Error('HTTP ' + response.status + ': ' + errText.slice(0, 200));
+                throw new Error(errMsg);
             }
 
             const data = await response.json();
             const content = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-            if (!content) throw new Error('Пустой ответ от GLM');
+            if (!content) {
+                console.error('[GLM] Empty content in response:', data);
+                throw new Error('Пустой ответ от GLM');
+            }
 
             const parsed = parseGlmJson(content);
+            if (Object.keys(parsed).length === 0) {
+                console.warn('[GLM] Parsed empty object from:', content.slice(0, 200));
+            }
             return { success: true, data: parsed };
         } catch (e) {
+            console.error('[GLM] Attempt ' + attempt + ' error:', e.message);
             if (attempt === maxRetries) return { success: false, error: e.message };
             await sleep(1500 * attempt);
         }
@@ -181,9 +192,10 @@ function parseGlmJson(text) {
     const match = clean.match(/\{[\s\S]*\}/);
     if (match) clean = match[0];
     try {
-        return JSON.parse(clean);
+        const parsed = JSON.parse(clean);
+        return (parsed && typeof parsed === 'object') ? parsed : {};
     } catch (e) {
-        console.warn('GLM JSON parse failed:', clean);
+        console.warn('[GLM] JSON parse failed. Raw:', clean.slice(0, 300));
         return {};
     }
 }
@@ -371,7 +383,10 @@ function addEmptyNickField() { recognizedNicks.push(''); renderRecognizedNicks()
 // ============================================================
 
 async function sendDiscordNotification(title, description, color = 0x2563eb, imageUrl = null) {
-    if (!DISCORD_WEBHOOK_URL) return;
+    if (!DISCORD_WEBHOOK_URL) {
+        console.warn('[Discord] Webhook URL not configured');
+        return;
+    }
     try {
         const embed = {
             title: title,
@@ -380,13 +395,19 @@ async function sendDiscordNotification(title, description, color = 0x2563eb, ima
             timestamp: new Date().toISOString()
         };
         if (imageUrl) embed.image = { url: imageUrl };
-        await fetch(DISCORD_WEBHOOK_URL, {
+        const response = await fetch(DISCORD_WEBHOOK_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ embeds: [embed] })
         });
+        if (!response.ok) {
+            const err = await response.text().catch(() => '');
+            console.error('[Discord] Webhook failed:', response.status, err.slice(0, 150));
+        } else {
+            console.log('[Discord] Notification sent:', title);
+        }
     } catch (e) {
-        console.error('Discord webhook error:', e);
+        console.error('[Discord] Webhook error:', e.message);
     }
 }
 
