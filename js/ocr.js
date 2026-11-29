@@ -124,55 +124,33 @@ async function recognizeCharacterStatsGlm(base64, type) {
 // ============================================================
 
 async function callGlmVision(base64, prompt, maxRetries = 3) {
-    const imageUrl = base64.startsWith('data:') ? base64 : 'data:image/jpeg;base64,' + base64;
-
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
         try {
-            const response = await fetch(GLM_API_URL, {
+            const response = await fetch(SCRIPT_URL, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + GLM_API_KEY
-                },
                 body: JSON.stringify({
-                    model: GLM_MODEL,
-                    messages: [{
-                        role: 'user',
-                        content: [
-                            { type: 'image_url', image_url: { url: imageUrl } },
-                            { type: 'text', text: prompt }
-                        ]
-                    }],
-                    temperature: 0.1,
-                    max_tokens: 512,
-                    response_format: { type: 'json_object' }
-                })
+                    action: 'glmVision',
+                    imageBase64: base64,
+                    prompt: prompt
+                }),
+                redirect: 'follow'
             });
 
             if (!response.ok) {
-                const errText = await response.text().catch(() => '');
-                const errMsg = 'HTTP ' + response.status + (errText ? ': ' + errText.slice(0, 150) : '');
-                console.error('[GLM] Attempt ' + attempt + ' failed:', errMsg);
-                if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
-                    const delay = 1500 * Math.pow(2, attempt - 1) + Math.random() * 500;
-                    console.log('[GLM] Retry in ' + Math.round(delay) + 'ms');
-                    await sleep(delay);
+                throw new Error('HTTP ' + response.status);
+            }
+
+            const res = await response.json();
+            if (!res.success) {
+                console.error('[GLM] Backend error:', res.message);
+                if (attempt < maxRetries) {
+                    await sleep(1500 * attempt);
                     continue;
                 }
-                throw new Error(errMsg);
+                return { success: false, error: res.message };
             }
 
-            const data = await response.json();
-            const content = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-            if (!content) {
-                console.error('[GLM] Empty content in response:', data);
-                throw new Error('Пустой ответ от GLM');
-            }
-
-            const parsed = parseGlmJson(content);
-            if (Object.keys(parsed).length === 0) {
-                console.warn('[GLM] Parsed empty object from:', content.slice(0, 200));
-            }
+            const parsed = parseGlmJson(res.content);
             return { success: true, data: parsed };
         } catch (e) {
             console.error('[GLM] Attempt ' + attempt + ' error:', e.message);
