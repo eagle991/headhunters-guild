@@ -3,7 +3,7 @@
 // ============================================================
 
 function escapeHtml(str) {
-    if (!str) return '';
+    if (str === null || str === undefined) return '';
     return String(str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -13,7 +13,7 @@ function escapeHtml(str) {
 }
 
 function escapeForOnclick(str) {
-    if (!str) return '';
+    if (str === null || str === undefined) return '';
     return String(str)
         .replace(/\\/g, '\\\\')
         .replace(/'/g, "\\'")
@@ -22,29 +22,32 @@ function escapeForOnclick(str) {
         .replace(/\r/g, '');
 }
 
-function getIconBorderColor(c) {
-    const colors = {
-        'Белый': '#94a3b8',
-        'Зеленый': 'var(--success)',
-        'Синий': 'var(--accent)',
-        'Фиолетовый': '#6b4aa8',
-        'Желтый': 'var(--gold)',
-        'Красный': 'var(--danger)'
-    };
-    return colors[c] || 'var(--border)';
-}
+// ---- Цвета редкости ----
 
-function getColorClass(c) {
-    const cls = {
-        'Белый': 'color-white',
-        'Зеленый': 'color-green',
-        'Синий': 'color-blue',
-        'Фиолетовый': 'color-purple',
-        'Желтый': 'color-yellow',
-        'Красный': 'color-red'
-    };
-    return cls[c] || 'color-white';
-}
+const RARITY_COLORS = {
+    'Белый': '#94a3b8',
+    'Зеленый': 'var(--success)',
+    'Синий': 'var(--accent)',
+    'Фиолетовый': '#6b4aa8',
+    'Желтый': 'var(--gold)',
+    'Красный': 'var(--danger)'
+};
+
+function getIconBorderColor(c) { return RARITY_COLORS[c] || 'var(--border)'; }
+
+const RARITY_CLASSES = {
+    'Белый': 'color-white', 'Зеленый': 'color-green', 'Синий': 'color-blue',
+    'Фиолетовый': 'color-purple', 'Желтый': 'color-yellow', 'Красный': 'color-red'
+};
+
+function getColorClass(c) { return RARITY_CLASSES[c] || 'color-white'; }
+
+const COLOR_EMOJIS = {
+    'Белый': '⚪', 'Зеленый': '🟢', 'Синий': '🔵',
+    'Фиолетовый': '🟣', 'Желтый': '🟡', 'Красный': '🔴'
+};
+
+function getColorEmoji(c) { return COLOR_EMOJIS[c] || '⚪'; }
 
 function getRoleBadge(r) {
     if (r === 'Админ') return ' <span style="color:var(--danger);font-size:9px;font-weight:700;">[АДМИН]</span>';
@@ -53,411 +56,116 @@ function getRoleBadge(r) {
     return '';
 }
 
+// ---- Форматирование ----
+
+function fmtNum(n) { return Number(n || 0).toLocaleString('ru-RU'); }
+function fmtDate(d) { try { return new Date(d).toLocaleString('ru-RU'); } catch (e) { return '—'; } }
+function fmtDateOnly(d) { try { return new Date(d).toLocaleDateString('ru-RU'); } catch (e) { return '—'; } }
+
 function getSelectionInfo(selObj, section, fallbackBase) {
     if (!selObj || !selObj[section]) return null;
     const v = selObj[section];
     let id, enh;
-    if (typeof v === 'object' && v.id !== undefined) {
-        id = Number(v.id);
-        enh = Number(v.enh) || 0;
-    } else {
-        id = Number(v);
-        enh = 0;
-    }
-    if (fallbackBase && enh === 0 && allItems[id]) {
-        enh = Number(allItems[id].enhancement) || 0;
-    }
-    return { id: id, enh: enh };
+    if (typeof v === 'object' && v.id !== undefined) { id = Number(v.id); enh = Number(v.enh) || 0; }
+    else { id = Number(v); enh = 0; }
+    const item = allItems.find(function(x) { return Number(x.id) === id; });
+    return { id: id, enh: enh, name: item ? item.name : (fallbackBase || '—'), item: item };
 }
 
-// ============================================================
-// 🌓 ТЕМА
-// ============================================================
+// ---- Toast-уведомления (замена alert) ----
 
-function toggleTheme() {
-    const current = document.body.getAttribute('data-theme') || 'light';
-    const next = current === 'light' ? 'dark' : 'light';
-    document.body.setAttribute('data-theme', next);
-    localStorage.setItem('rf_theme', next);
-    updateThemeButton(next);
-}
-
-function updateThemeButton(theme) {
-    const btn = document.getElementById('themeToggleBtn');
-    if (!btn) return;
-    const icon = btn.querySelector('.theme-icon');
-    const label = btn.querySelector('.theme-label');
-    if (theme === 'dark') {
-        if (icon) icon.innerText = '☀️';
-        if (label) label.innerText = 'Светлая';
-    } else {
-        if (icon) icon.innerText = '🌙';
-        if (label) label.innerText = 'Темная';
+function showToast(message, type) {
+    let container = document.getElementById('toastContainer');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toastContainer';
+        container.style.cssText = 'position:fixed;top:70px;right:12px;z-index:99999;display:flex;flex-direction:column;gap:6px;max-width:300px;';
+        document.body.appendChild(container);
     }
+    const t = document.createElement('div');
+    const colors = { success: 'var(--success)', error: 'var(--danger)', system: 'var(--accent)' };
+    t.style.cssText = 'background:var(--bg-panel);border:1px solid ' + (colors[type] || 'var(--border)') +
+        ';border-left:3px solid ' + (colors[type] || 'var(--accent)') + ';border-radius:var(--radius-md);padding:8px 12px;' +
+        'font-size:11px;color:var(--text-main);box-shadow:var(--shadow-md);animation:toastIn 0.25s ease;';
+    t.innerText = message;
+    container.appendChild(t);
+    setTimeout(function() {
+        t.style.opacity = '0';
+        t.style.transition = 'opacity 0.3s';
+        setTimeout(function() { t.remove(); }, 300);
+    }, 4000);
 }
 
-function forceReload() {
-    if (currentUser && currentRole) {
-        localStorage.setItem('rf_session', JSON.stringify({
-            user: currentUser,
-            role: currentRole,
-            timestamp: Date.now()
-        }));
-    }
-    const u = new URL(window.location.href);
-    u.searchParams.set('_t', Date.now());
-    window.location.href = u.toString();
-}
-
-// ============================================================
-// 🖼️ ФОН САЙТА + ИКОНКИ ПРОФЕССИЙ
-// ============================================================
-
-async function loadSiteBackground() {
+function playNotificationSound(type) {
     try {
-        const r = await fetch(SCRIPT_URL, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'getSiteBackground' }),
-            redirect: 'follow'
-        });
-        const res = await r.json();
-        if (res.success && res.backgroundImage) {
-            document.body.style.setProperty('--site-bg-image', 'url(' + res.backgroundImage + ')');
-            document.body.classList.add('has-bg-image');
-            const p = document.getElementById('bgPreview');
-            if (p) {
-                p.style.backgroundImage = 'url(' + res.backgroundImage + ')';
-                p.style.borderStyle = 'solid';
-                p.style.borderColor = 'var(--success)';
-                p.innerText = '';
-            }
-        } else {
-            document.body.style.removeProperty('--site-bg-image');
-            document.body.classList.remove('has-bg-image');
-        }
-    } catch (e) { console.error(e); }
-}
-
-async function loadAllProfessionIcons() {
-    try {
-        const r = await fetch(SCRIPT_URL, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'getAllProfessionIcons' }),
-            redirect: 'follow'
-        });
-        const res = await r.json();
-        if (res.success) allProfessionIcons = res.icons || {};
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const freq = type === 'success' ? 660 : type === 'auction' ? 880 : 520;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = freq;
+        osc.type = 'sine';
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.3);
     } catch (e) {}
 }
 
-function getProfessionIconHtml(profession, size) {
-    if (!size) size = 'small';
-    const iconData = allProfessionIcons[profession];
-    const def = {
-        'Демолишер': '🔨', 'Арбитр': '⚖', 'Каратель': '⚔', 'Фантом': '👻',
-        'Дредноут': '🛡', 'Сайфер': '🎯', 'Техник': '🔧', 'Инфорсер': '💥'
+function showBrowserNotification(n) {
+    if (!('Notification' in window)) return;
+    if (Notification.permission !== 'granted') return;
+    try { new Notification(n.title || 'Уведомление', { body: n.message || '' }); } catch (e) {}
+}
+
+// ---- Ленивая загрузка иконок ----
+
+async function loadLazyIcons() {
+    const placeholders = document.querySelectorAll('.icon-placeholder');
+    if (!placeholders.length) return;
+    const map = {};
+    allItems.forEach(function(i) { if (i.iconId) map[String(i.id)] = i.iconId; });
+    allSkills.forEach(function(s) { if (s.iconId) map['s_' + s.id] = s.iconId; });
+    for (const ph of placeholders) {
+        const id = ph.getAttribute('data-id');
+        if (id && map[id]) {
+            ph.outerHTML = '<img src="' + map[id] + '" style="width:100%;height:100%;object-fit:cover;">';
+        } else {
+            ph.outerHTML = '<span class="icon-placeholder" style="font-size:8px;">✦</span>';
+        }
+    }
+}
+
+// ---- Универсальный парсер изображения в base64 с ресайзом ----
+
+function fileToDataUrl(file, maxSize) {
+    return new Promise(function(resolve, reject) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+                let w = img.width, h = img.height;
+                const scale = Math.min(1, (maxSize || 1000) / Math.max(w, h));
+                w = Math.round(w * scale); h = Math.round(h * scale);
+                const canvas = document.createElement('canvas');
+                canvas.width = w; canvas.height = h;
+                canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL('image/jpeg', 0.85));
+            };
+            img.onerror = reject;
+            img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+}
+
+function debounce(fn, ms) {
+    let timer = null;
+    return function() {
+        const args = arguments, self = this;
+        clearTimeout(timer);
+        timer = setTimeout(function() { fn.apply(self, args); }, ms);
     };
-    const emoji = def[profession] || '⚔';
-    if (size === 'large') {
-        if (iconData) return '<div class="profession-icon-large"><img src="' + iconData + '" alt="' + escapeHtml(profession) + '"></div>';
-        return '<div class="profession-icon-large">' + emoji + '</div>';
-    }
-    if (iconData) return '<div class="profession-icon" title="' + escapeHtml(profession) + '"><img src="' + iconData + '" alt="' + escapeHtml(profession) + '"></div>';
-    return '<div class="profession-icon" title="' + escapeHtml(profession) + '">' + emoji + '</div>';
 }
-
-// ✅ ИСПРАВЛЕННАЯ ФУНКЦИЯ — ЕДИНСТВЕННАЯ В ПРОЕКТЕ
-async function loadAndDisplayIcon(type, id, containerId, color) {
-    try {
-        let action = '';
-        let payload = {};
-        
-        if (type === 'skill') {
-            action = 'getSkillIcon';
-            payload = { action: action, skillName: id };
-        } else if (type === 'item') {
-            action = 'getItemIcon';
-            payload = { action: action, itemId: Number(id) };
-        } else if (type === 'event') {
-            action = 'getEventIcon';
-            payload = { action: action, eventId: id };
-        } else {
-            return;
-        }
-        
-        const r = await fetch(SCRIPT_URL, {
-            method: 'POST',
-            body: JSON.stringify(payload),
-            redirect: 'follow'
-        });
-        const res = await r.json();
-        const c = document.getElementById(containerId);
-        
-        if (!c) {
-            console.warn('Контейнер не найден:', containerId);
-            return;
-        }
-        
-        if (res.success && res.iconData) {
-            c.innerHTML = '<img src="' + res.iconData + '" style="width:100%;height:100%;object-fit:cover;border-radius:3px;">';
-            c.style.border = '2px solid ' + (color ? getIconBorderColor(color) : 'var(--border)');
-        } else {
-            c.innerHTML = '<span class="icon-placeholder" style="font-size:7px;">Нет</span>';
-            c.style.border = '2px solid ' + (color ? getIconBorderColor(color) : 'var(--border)');
-        }
-    } catch (e) {
-        console.error('Ошибка загрузки иконки:', type, id, e);
-    }
-}
-
-async function loadAllPlayersBioColors() {
-    try {
-        const r = await fetch(SCRIPT_URL, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'getAllPlayersBioColors' }),
-            redirect: 'follow'
-        });
-        const res = await r.json();
-        if (res.success) allPlayersBioColors = res.colors || {};
-    } catch (e) {}
-}
-
-function renderPlayerNickWithBioColor(n, r, clickable, showGuild) {
-    const bc = allPlayersBioColors[n] || null;
-    const border = bc ? getIconBorderColor(bc) : 'var(--border)';
-    let html = '<span class="nick-with-color" style="border-color:' + border + ';' + (clickable ? 'cursor:pointer;' : '') + '"' + (clickable ? ' onclick="viewPlayerCabinet(\'' + escapeForOnclick(n) + '\')"' : '') + '>' + escapeHtml(n) + '</span>';
-    if (showGuild && window._playerGuilds && window._playerGuilds[n]) {
-        const g = window._playerGuilds[n];
-        if (g.emblemData) {
-            html += '<img src="' + g.emblemData + '" class="guild-emblem-badge" title="' + escapeHtml(g.guildName) + '">';
-        } else if (g.guildIcon) {
-            html += '<span class="guild-badge" title="' + escapeHtml(g.guildName) + '">' + g.guildIcon + ' ' + escapeHtml(g.guildName) + '</span>';
-        }
-    }
-    if (r) html += getRoleBadge(r);
-    return html;
-}
-
-// ============================================================
-// 📊 ТОПЫ С 6 ТАБАМИ
-// ============================================================
-
-function switchTopTab(type, listId, btnElement) {
-    const header = btnElement.parentElement;
-    const buttons = header.querySelectorAll('.top-tab-btn');
-    for (let i = 0; i < buttons.length; i++) buttons[i].classList.remove('active');
-    btnElement.classList.add('active');
-    currentTopType[listId] = type;
-    loadTopByType(type, listId);
-}
-
-async function loadTopByType(type, listId) {
-    const container = document.getElementById(listId);
-    if (!container) return;
-    container.innerHTML = '<div class="top-tabs-loading"><span class="loader"></span> Загрузка...</div>';
-    try {
-        let html = '';
-        if (type === 'bm' || type === 'level') {
-            const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getAllPlayers' }), redirect: 'follow' });
-            const res = await r.json();
-            if (res.success && res.players && res.players.length > 0) {
-                const p = res.players;
-                const sorted = type === 'bm'
-                    ? p.slice().sort(function(a, b) { return Number(b.bm) - Number(a.bm); }).slice(0, 10)
-                    : p.slice().sort(function(a, b) { return Number(b.level) - Number(a.level); }).slice(0, 10);
-                html = '<div class="top-list">';
-                for (let i = 0; i < sorted.length; i++) {
-                    const x = sorted[i];
-                    const rk = i + 1;
-                    const rc = rk <= 3 ? 'rank-' + rk : '';
-                    const value = type === 'bm' ? Number(x.bm).toLocaleString('ru-RU') : 'Ур. ' + x.level;
-                    html += '<div class="top-item ' + rc + '"><div class="top-rank ' + rc + '">#' + rk + '</div><div class="top-nick">' + renderPlayerNickWithBioColor(x.nickname, x.role, true, true) + '</div><div class="top-value">' + value + '</div></div>';
-                }
-                html += '</div>';
-            } else html = '<div class="empty-state">Нет данных</div>';
-        } else if (type === 'dkp') {
-            const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getAllDKP' }), redirect: 'follow' });
-            const res = await r.json();
-            if (res.success && res.players && res.players.length > 0) {
-                const top = res.players.slice(0, 10);
-                html = '<div class="top-list">';
-                for (let i = 0; i < top.length; i++) {
-                    const x = top[i];
-                    const rk = i + 1;
-                    const rc = rk <= 3 ? 'rank-' + rk : '';
-                    html += '<div class="top-item ' + rc + '"><div class="top-rank ' + rc + '">#' + rk + '</div><div class="top-nick">' + renderPlayerNickWithBioColor(x.nickname, null, true, true) + '</div><div class="top-value dkp">' + Number(x.balance).toLocaleString('ru-RU') + ' 💰</div></div>';
-                }
-                html += '</div>';
-            } else html = '<div class="empty-state">Нет данных</div>';
-        } else if (type === 'absentees') {
-            const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getTopAbsentees' }), redirect: 'follow' });
-            const res = await r.json();
-            if (res.success && res.players && res.players.length > 0) {
-                html = '<div class="top-list">';
-                for (let i = 0; i < res.players.length; i++) {
-                    const p = res.players[i];
-                    const rk = i + 1;
-                    const rc = rk <= 3 ? 'rank-' + rk : '';
-                    let rateColor = 'var(--danger)';
-                    if (p.attendanceRate >= 70) rateColor = 'var(--success)';
-                    else if (p.attendanceRate >= 40) rateColor = 'var(--warning)';
-                    html += '<div class="top-item ' + rc + '"><div class="top-rank ' + rc + '">#' + rk + '</div><div class="top-nick">' + renderPlayerNickWithBioColor(p.nickname, null, true, true) + ' ' + getProfessionIconHtml(p.profession) + '</div><div style="text-align:right;"><div class="top-value" style="color:' + rateColor + ';font-size:12px;">' + p.attendanceRate + '%</div><div style="font-size:8px;color:var(--text-dim);">' + p.attended + '/' + p.total + '</div></div></div>';
-                }
-                html += '</div>';
-            } else html = '<div class="empty-state">Нет данных</div>';
-        } else if (type === 'equipTop') {
-            const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getEquipmentTop' }), redirect: 'follow' });
-            const res = await r.json();
-            if (res.success && res.top && res.top.length > 0) {
-                html = '<div class="top-list">';
-                for (let i = 0; i < res.top.length; i++) {
-                    const p = res.top[i];
-                    const rk = i + 1;
-                    const rc = rk <= 3 ? 'rank-' + rk : '';
-                    html += '<div class="top-item ' + rc + '"><div class="top-rank ' + rc + '">#' + rk + '</div><div class="top-nick">' + renderPlayerNickWithBioColor(p.nickname, null, true, true) + '</div><div class="top-value" style="color:var(--dkp);">⚔ ' + p.score + '</div></div>';
-                }
-                html += '</div>';
-            } else html = '<div class="empty-state">Нет данных</div>';
-        } else if (type === 'guilds') {
-            const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getTopGuilds' }), redirect: 'follow' });
-            const res = await r.json();
-            if (res.success && res.guilds && res.guilds.length > 0) {
-                html = '<div class="top-list">';
-                for (let i = 0; i < res.guilds.length; i++) {
-                    const g = res.guilds[i];
-                    const rk = i + 1;
-                    const rc = rk <= 3 ? 'rank-' + rk : '';
-                    const iconHtml = g.emblemData
-                        ? '<img src="' + g.emblemData + '" style="width:24px;height:24px;border-radius:3px;border:1px solid var(--accent);object-fit:cover;margin-right:4px;vertical-align:middle;">'
-                        : '<span style="font-size:16px;margin-right:4px;">' + g.icon + '</span>';
-                    html += '<div class="top-item ' + rc + '"><div class="top-rank ' + rc + '">#' + rk + '</div><div class="top-nick">' + iconHtml + '<span style="cursor:pointer;" onclick="showGuildInfo(\'' + escapeForOnclick(g.id) + '\')">' + escapeHtml(g.name) + '</span></div><div class="top-value" style="color:var(--dkp);">' + g.totalRating.toLocaleString('ru-RU') + '</div><div style="font-size:9px;color:var(--text-dim);min-width:60px;text-align:right;">👥 ' + g.membersCount + '</div></div>';
-                }
-                html += '</div>';
-            } else html = '<div class="empty-state">Нет гильдий</div>';
-        }
-        container.innerHTML = html;
-    } catch (e) {
-        container.innerHTML = '<div class="empty-state">❌ Ошибка</div>';
-        console.error('Top load error:', e);
-    }
-}
-
-async function loadPublicTops() {
-    if (!currentUser) return;
-    const pubContainer = document.getElementById('publicTopContainer');
-    if (pubContainer) pubContainer.style.display = 'block';
-    const pubPrompt = document.getElementById('publicLoginPrompt');
-    if (pubPrompt) pubPrompt.style.display = 'none';
-    await loadTopByType(currentTopType['publicTopList'] || 'bm', 'publicTopList');
-    await loadTopByType(currentTopType['mainTopList'] || 'bm', 'mainTopList');
-}
-
-// ============================================================
-// ⚙️ УПРАВЛЕНИЕ ФУНКЦИЯМИ САЙТА
-// ============================================================
-
-async function loadSiteFeatures() {
-    try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getSiteFeatures' }), redirect: 'follow' });
-        const res = await r.json();
-        if (res.success) {
-            siteFeatures = {};
-            for (let i = 0; i < res.features.length; i++) {
-                siteFeatures[res.features[i].name] = res.features[i].enabled;
-            }
-        }
-    } catch (e) { console.error(e); }
-}
-
-function isFeatureEnabled(name) {
-    return siteFeatures[name] === true;
-}
-
-async function toggleFeature(name, enabled) {
-    if (!confirm((enabled ? 'Включить' : 'Выключить') + ' "' + name + '"?')) {
-        loadAdminFeatures();
-        return;
-    }
-    try {
-        const r = await fetch(SCRIPT_URL, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'toggleSiteFeature', featureName: name, enabled: enabled }),
-            redirect: 'follow'
-        });
-        const res = await r.json();
-        if (res.success) {
-            siteFeatures[name] = enabled;
-            loadAdminFeatures();
-            alert(res.message);
-        } else {
-            alert('❌ ' + res.message);
-            loadAdminFeatures();
-        }
-    } catch (e) {
-        alert('❌ Ошибка');
-        loadAdminFeatures();
-    }
-}
-
-async function loadAdminFeatures() {
-    const l = document.getElementById('featuresList');
-    if (!l) return;
-    await loadSiteFeatures();
-    const desc = {
-        'achievements': '🏆 Система достижений',
-        'levels': '📊 Уровни и опыт',
-        'personalStats': '📈 Личная статистика',
-        'announcements': '📢 Объявления админа',
-        'actionLog': '📝 Лог действий',
-        'cosmeticsShop': '🛍️ Магазин косметики',
-        'friends': '👥 Система друзей',
-        'dailyBonus': '🎁 Ежедневные бонусы',
-        'dataExport': '📤 Экспорт данных',
-        'twinks': '🔗 Привязка твинков',
-        'skillRarity': '🎨 Редкость навыков',
-        'missingLists': '📋 Списки "у кого нет"',
-        'equipTop': '🏅 Топ по экипировке',
-        'auctionRating': '🎯 Рейтинг перед аукционом',
-        'auction5min': '⏰ Уведомления за 5 мин',
-        'penalties': '⚠️ Штрафы за пропуски'
-    };
-    let html = '';
-    for (const n in desc) {
-        const en = isFeatureEnabled(n);
-        html += '<div class="feature-toggle"><div style="flex:1;"><div class="feature-name">' + desc[n] + '</div><div class="feature-desc">Код: ' + n + '</div></div><div style="display:flex;align-items:center;gap:6px;"><span class="feature-status ' + (en ? 'on' : 'off') + '">' + (en ? '✅ ВКЛ' : '⚠️ ВЫКЛ') + '</span><button class="btn-edit" style="width:auto;margin-top:0;padding:3px 8px;" onclick="toggleFeature(\'' + escapeForOnclick(n) + '\', ' + (!en) + ')">' + (en ? 'Выключить' : 'Включить') + '</button></div></div>';
-    }
-    l.innerHTML = html;
-}
-
-// ============================================================
-// 🔄 ПРОВЕРКА ОБНОВЛЕНИЙ
-// ============================================================
-
-let lastKnownVersion = null;
-
-async function checkForUpdates() {
-    try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getVersion' }), redirect: 'follow' });
-        const res = await r.json();
-        if (res.success && res.version) {
-            if (lastKnownVersion === null) {
-                lastKnownVersion = res.version;
-            } else if (lastKnownVersion !== res.version) {
-                if (currentUser && currentRole) {
-                    localStorage.setItem('rf_session', JSON.stringify({
-                        user: currentUser,
-                        role: currentRole,
-                        timestamp: Date.now()
-                    }));
-                }
-                if (confirm('🔄 Доступна новая версия!\n\nOK — обновить.')) forceReload();
-                lastKnownVersion = res.version;
-            }
-        }
-    } catch (e) {}
-}
-
-// Инициализация
-loadSiteBackground();
-loadAllProfessionIcons();
-loadAllPlayersBioColors();
