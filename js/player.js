@@ -55,7 +55,7 @@ async function loadPlayerData() {
 
     // Параллельно грузим остальное
     const data = await apiAll([
-        { action: 'claimDailyBonusStatus', _key: 'bonus' },
+        { action: 'claimDailyBonusStatus', _key: 'bonus' }, 
         { action: 'getAchievements', _key: 'ach' },
         { action: 'getCosmetics', _key: 'cos' },
         { action: 'getFriends', _key: 'fr' },
