@@ -65,6 +65,13 @@ async function handleAuth(e, action) {
                 if (action === 'login' || action === 'registerGuest' || action === 'register') {
                     currentUser = payload.nickname;
                     currentRole = res.role;
+                    if (action === 'register' || action === 'registerGuest') {
+                        sendDiscordNotification(
+                            '👤 Новый пользователь',
+                            '**' + payload.nickname + '** зарегистрировался (роль: ' + res.role + ')',
+                            0x10b981
+                        );
+                    }
                     setTimeout(showMainScreen, 500);
                 }
             } else {
