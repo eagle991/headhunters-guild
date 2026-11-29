@@ -47,11 +47,12 @@ async function loadMyGuild() {
     }
 }
 
+// Патч 11: убрано дублирование названия гильдии
 function renderGuildInvites(invites) {
     let html = '';
     for (const inv of invites) {
         html += '<div class="friend-item" style="justify-content:space-between;">' +
-            '<span>🏰 ' + escapeHtml(inv.guildName) + ' · от ' + escapeHtml(inv.guildName) + '</span>' +
+            '<span>🏰 ' + escapeHtml(inv.guildName) + '</span>' +
             '<span class="action-buttons">' +
             '<button class="btn-edit" onclick="handleAcceptInvite(\'' + escapeForOnclick(inv.inviteId) + '\')">✓</button>' +
             '<button class="btn-remove" onclick="handleDeclineInvite(\'' + escapeForOnclick(inv.inviteId) + '\')">✕</button>' +
@@ -113,7 +114,6 @@ async function showGuildInfo(guildId) {
         '<div class="guild-info"><div class="guild-name">' + escapeHtml(g.name) + '</div>' +
         '<div class="guild-leader">👑 ' + escapeHtml(g.leader) + ' · 👥 ' + members.length + '</div></div></div>';
 
-    // Заявки на вступление — только для офицеров этой гильдии
     const pending = res.pendingApplications || [];
     if (myRole && (myRole === 'leader' || myRole === 'officer') && pending.length) {
         html += '<div class="panel-title" style="margin-top:8px;">📨 Заявки на вступление</div>';
