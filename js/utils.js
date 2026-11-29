@@ -1,10 +1,12 @@
 // ============================================================
-// 🛠️ УТИЛИТЫ
+// 🧰 УТИЛИТЫ (v18): экранирование, форматирование, цвета, роли,
+//    toast-уведомления, звук, работа с файлами
 // ============================================================
 
+// ---------- Экранирование (XSS-защита) ----------
+
 function escapeHtml(str) {
-    if (str === null || str === undefined) return '';
-    return String(str)
+    return String(str === null || str === undefined ? '' : str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -12,160 +14,169 @@ function escapeHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
+// Для вставки значения в onclick='...' внутри одинарных кавычек
 function escapeForOnclick(str) {
-    if (str === null || str === undefined) return '';
-    return String(str)
+    return String(str === null || str === undefined ? '' : str)
         .replace(/\\/g, '\\\\')
         .replace(/'/g, "\\'")
-        .replace(/"/g, '\\"')
-        .replace(/\n/g, '\\n')
-        .replace(/\r/g, '');
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
 }
 
-// ---- Цвета редкости ----
+// ---------- Числа и даты ----------
 
-const RARITY_COLORS = {
-    'Белый': '#94a3b8',
-    'Зеленый': 'var(--success)',
-    'Синий': 'var(--accent)',
-    'Фиолетовый': '#6b4aa8',
-    'Желтый': 'var(--gold)',
-    'Красный': 'var(--danger)'
-};
-
-function getIconBorderColor(c) { return RARITY_COLORS[c] || 'var(--border)'; }
-
-const RARITY_CLASSES = {
-    'Белый': 'color-white', 'Зеленый': 'color-green', 'Синий': 'color-blue',
-    'Фиолетовый': 'color-purple', 'Желтый': 'color-yellow', 'Красный': 'color-red'
-};
-
-function getColorClass(c) { return RARITY_CLASSES[c] || 'color-white'; }
-
-const COLOR_EMOJIS = {
-    'Белый': '⚪', 'Зеленый': '🟢', 'Синий': '🔵',
-    'Фиолетовый': '🟣', 'Желтый': '🟡', 'Красный': '🔴'
-};
-
-function getColorEmoji(c) { return COLOR_EMOJIS[c] || '⚪'; }
-
-function getRoleBadge(r) {
-    if (r === 'Админ') return ' <span style="color:var(--danger);font-size:9px;font-weight:700;">[АДМИН]</span>';
-    if (r === 'Модератор') return ' <span style="color:var(--warning);font-size:9px;font-weight:700;">[МОД]</span>';
-    if (r === 'Гость') return ' <span style="color:var(--text-dim);font-size:9px;font-weight:700;">[ГОСТЬ]</span>';
-    return '';
+function fmtNum(n) {
+    const num = Number(n);
+    if (isNaN(num)) return String(n);
+    return num.toLocaleString('ru-RU');
 }
 
-// ---- Форматирование ----
-
-function fmtNum(n) { return Number(n || 0).toLocaleString('ru-RU'); }
-function fmtDate(d) { try { return new Date(d).toLocaleString('ru-RU'); } catch (e) { return '—'; } }
-function fmtDateOnly(d) { try { return new Date(d).toLocaleDateString('ru-RU'); } catch (e) { return '—'; } }
-
-function getSelectionInfo(selObj, section, fallbackBase) {
-    if (!selObj || !selObj[section]) return null;
-    const v = selObj[section];
-    let id, enh;
-    if (typeof v === 'object' && v.id !== undefined) { id = Number(v.id); enh = Number(v.enh) || 0; }
-    else { id = Number(v); enh = 0; }
-    const item = allItems.find(function(x) { return Number(x.id) === id; });
-    return { id: id, enh: enh, name: item ? item.name : (fallbackBase || '—'), item: item };
+function fmtDate(d) {
+    if (!d) return '—';
+    const dt = new Date(d);
+    if (isNaN(dt.getTime())) return String(d);
+    const p = function(x) { return (x < 10 ? '0' : '') + x; };
+    return p(dt.getDate()) + '.' + p(dt.getMonth() + 1) + '.' + dt.getFullYear() +
+        ' ' + p(dt.getHours()) + ':' + p(dt.getMinutes());
 }
 
-// ---- Toast-уведомления (замена alert) ----
+function fmtDateOnly(d) {
+    if (!d) return '—';
+    const dt = new Date(d);
+    if (isNaN(dt.getTime())) return String(d);
+    const p = function(x) { return (x < 10 ? '0' : '') + x; };
+    return p(dt.getDate()) + '.' + p(dt.getMonth() + 1) + '.' + dt.getFullYear();
+}
 
-function showToast(message, type) {
-    let container = document.getElementById('toastContainer');
-    if (!container) {
-        container = document.createElement('div');
-        container.id = 'toastContainer';
-        container.style.cssText = 'position:fixed;top:70px;right:12px;z-index:99999;display:flex;flex-direction:column;gap:6px;max-width:300px;';
-        document.body.appendChild(container);
-    }
+// ---------- Цвета предметов и навыков ----------
+
+const COLOR_MAP = {
+    'Белый':      { emoji: '⚪', cls: 'white',  border: '#94a3b8' },
+    'Зелёный':    { emoji: '🟢', cls: 'green',  border: '#10b981' },
+    'Синий':      { emoji: '🔵', cls: 'blue',   border: '#4f8ef7' },
+    'Фиолетовый': { emoji: '🟣', cls: 'purple', border: '#a78bfa' },
+    'Жёлтый':     { emoji: '🟡', cls: 'yellow', border: '#eab308' },
+    'Красный':    { emoji: '🔴', cls: 'red',    border: '#ef4444' }
+};
+
+function getColorEmoji(color) { return (COLOR_MAP[color] || COLOR_MAP['Белый']).emoji; }
+function getColorClass(color) { return (COLOR_MAP[color] || COLOR_MAP['Белый']).cls; }
+function getIconBorderColor(color) { return (COLOR_MAP[color] || COLOR_MAP['Белый']).border; }
+
+// ---------- Роли и права ----------
+
+function isModerator() { return currentRole === 'Модератор' || currentRole === 'Админ'; }
+function isAdmin() { return currentRole === 'Админ'; }
+function isGuest() { return currentRole === 'Гость'; }
+
+function getRoleBadge(role) {
+    if (!role) return '';
+    const icon = { 'Админ': '👑', 'Модератор': '🛡', 'Игрок': '', 'Гость': '👁' }[role] || '';
+    const cls = role === 'Админ' ? 'status-rejected'
+              : role === 'Модератор' ? 'status-pending'
+              : 'status-approved';
+    return ' <span class="status-badge ' + cls + '">' + (icon ? icon + ' ' : '') + escapeHtml(role) + '</span>';
+}
+
+// ---------- Toast-уведомления ----------
+
+// Ключевые стили заданы инлайном: toast работает, даже если style.css не подгрузился
+function showToast(text, type) {
+    const container = document.getElementById('toastContainer');
+    if (!container) return;
+    const colors = {
+        success: 'var(--success, #10b981)',
+        error: 'var(--danger, #ef4444)',
+        auction: 'var(--gold, #eab308)',
+        system: 'var(--accent, #4f8ef7)'
+    };
+    const c = colors[type] || colors.system;
     const t = document.createElement('div');
-    const colors = { success: 'var(--success)', error: 'var(--danger)', system: 'var(--accent)' };
-    t.style.cssText = 'background:var(--bg-panel);border:1px solid ' + (colors[type] || 'var(--border)') +
-        ';border-left:3px solid ' + (colors[type] || 'var(--accent)') + ';border-radius:var(--radius-md);padding:8px 12px;' +
-        'font-size:11px;color:var(--text-main);box-shadow:var(--shadow-md);animation:toastIn 0.25s ease;';
-    t.innerText = message;
+    t.setAttribute('style',
+        'max-width:320px;padding:10px 14px;margin-top:6px;border-radius:8px;font-size:12px;line-height:1.4;' +
+        'background:var(--bg-panel,#141926);border:1px solid ' + c + ';color:var(--text-main,#e8ecf4);' +
+        'box-shadow:0 4px 16px rgba(0,0,0,0.35);transition:opacity 0.3s;');
+    t.innerText = text;
     container.appendChild(t);
     setTimeout(function() {
         t.style.opacity = '0';
-        t.style.transition = 'opacity 0.3s';
-        setTimeout(function() { t.remove(); }, 300);
-    }, 4000);
+        setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 300);
+    }, 3500);
 }
+
+// ---------- Звуковые сигналы ----------
+
+let _audioCtx = null;
 
 function playNotificationSound(type) {
     try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const freq = type === 'success' ? 660 : type === 'auction' ? 880 : 520;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.frequency.value = freq;
-        osc.type = 'sine';
-        gain.gain.setValueAtTime(0.08, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.3);
-    } catch (e) {}
-}
-
-function showBrowserNotification(n) {
-    if (!('Notification' in window)) return;
-    if (Notification.permission !== 'granted') return;
-    try { new Notification(n.title || 'Уведомление', { body: n.message || '' }); } catch (e) {}
-}
-
-// ---- Ленивая загрузка иконок ----
-
-async function loadLazyIcons() {
-    const placeholders = document.querySelectorAll('.icon-placeholder');
-    if (!placeholders.length) return;
-    const map = {};
-    allItems.forEach(function(i) { if (i.iconId) map[String(i.id)] = i.iconId; });
-    allSkills.forEach(function(s) { if (s.iconId) map['s_' + s.id] = s.iconId; });
-    for (const ph of placeholders) {
-        const id = ph.getAttribute('data-id');
-        if (id && map[id]) {
-            ph.outerHTML = '<img src="' + map[id] + '" style="width:100%;height:100%;object-fit:cover;">';
-        } else {
-            ph.outerHTML = '<span class="icon-placeholder" style="font-size:8px;">✦</span>';
+        if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const freqs = {
+            success: [660, 880],
+            error: [330, 220],
+            auction: [880, 660],
+            system: [520]
+        };
+        const seq = freqs[type] || freqs.system;
+        let t = _audioCtx.currentTime;
+        for (const f of seq) {
+            const o = _audioCtx.createOscillator();
+            const g = _audioCtx.createGain();
+            o.type = 'sine';
+            o.frequency.value = f;
+            g.gain.setValueAtTime(0.08, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+            o.connect(g); g.connect(_audioCtx.destination);
+            o.start(t); o.stop(t + 0.15);
+            t += 0.12;
         }
-    }
+    } catch (e) { /* звук не критичен */ }
 }
 
-// ---- Универсальный парсер изображения в base64 с ресайзом ----
+// ---------- Файлы: чтение и сжатие ----------
 
+// Читает изображение, при необходимости уменьшает до maxSize по большей
+// стороне и возвращает Promise с dataURL (JPEG 85%)
 function fileToDataUrl(file, maxSize) {
     return new Promise(function(resolve, reject) {
         const reader = new FileReader();
-        reader.onload = function(e) {
+        reader.onerror = function() { reject(new Error('Не удалось прочитать файл')); };
+        reader.onload = function() {
             const img = new Image();
+            img.onerror = function() { reject(new Error('Не удалось прочитать изображение')); };
             img.onload = function() {
                 let w = img.width, h = img.height;
-                const scale = Math.min(1, (maxSize || 1000) / Math.max(w, h));
-                w = Math.round(w * scale); h = Math.round(h * scale);
+                if (maxSize && (w > maxSize || h > maxSize)) {
+                    const scale = maxSize / Math.max(w, h);
+                    w = Math.round(w * scale);
+                    h = Math.round(h * scale);
+                }
                 const canvas = document.createElement('canvas');
-                canvas.width = w; canvas.height = h;
+                canvas.width = w;
+                canvas.height = h;
                 canvas.getContext('2d').drawImage(img, 0, 0, w, h);
                 resolve(canvas.toDataURL('image/jpeg', 0.85));
             };
-            img.onerror = reject;
-            img.src = e.target.result;
+            img.src = reader.result;
         };
-        reader.onerror = reject;
         reader.readAsDataURL(file);
     });
 }
 
-function debounce(fn, ms) {
-    let timer = null;
-    return function() {
-        const args = arguments, self = this;
-        clearTimeout(timer);
-        timer = setTimeout(function() { fn.apply(self, args); }, ms);
+// ---------- Выбор экипировки ----------
+
+// Возвращает { id, enh, item, name } для слота или null
+function getSelectionInfo(selections, section, fallbackLabel) {
+    const v = selections && selections[section];
+    if (v === null || v === undefined) return null;
+    const id = typeof v === 'object' ? v.id : v;
+    const enh = typeof v === 'object' ? (Number(v.enh) || 0) : 0;
+    const item = allItems.find(function(x) { return Number(x.id) === Number(id); });
+    return {
+        id: id,
+        enh: enh,
+        item: item || null,
+        name: item ? item.name : (fallbackLabel || ('предмет #' + id))
     };
 }
