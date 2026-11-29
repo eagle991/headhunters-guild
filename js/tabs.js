@@ -1,25 +1,21 @@
 // ============================================================
-// 📑 ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК (v18)
+// 📑 ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК (v18) — финальная версия
 // ============================================================
 
 async function switchMainTab(tab, e) {
-    // Гостю запрещаем админ-вкладки заранее (сервер всё равно проверит)
     if ((tab === 'admin' || tab === 'guildAdmin' || tab === 'analytics') && !isModerator()) {
         showToast('Этот раздел доступен Модераторам и Админам', 'error');
         return;
     }
 
-    // Деактивируем вкладки
     document.querySelectorAll('#mainTabs .tab-btn').forEach(function(b) { b.classList.remove('active'); });
     const btn = document.querySelector('#mainTabs .tab-btn[data-tab="' + tab + '"]');
     if (btn) btn.classList.add('active');
 
-    // Прячем всё содержимое
     document.querySelectorAll('.tab-content').forEach(function(s) { s.classList.add('hidden'); });
     const target = document.getElementById(tab + 'Content');
     if (target) target.classList.remove('hidden');
 
-    // Ленивая загрузка данных модуля при первом/повторном открытии
     switch (tab) {
         case 'home':
             loadAnnouncements();
@@ -40,12 +36,16 @@ async function switchMainTab(tab, e) {
         case 'auction':
             loadActiveAuctions();
             loadAuctionHistory();
-            if (isModerator()) loadPlayersForQueue(); // селекты пригодятся и для аукциона
-            else loadItemsForGuestAuction();
+            loadItemsForGuestAuction();
             break;
         case 'queue':
             loadQueueItems();
-            if (isModerator()) { loadPlayersForQueue(); loadAllItemsForQueueSelect(); document.getElementById('tabQueueAdd').classList.remove('hidden'); }
+            if (isModerator()) {
+                loadPlayersForQueue();
+                loadAllItemsForQueueSelect();
+                const add = document.getElementById('tabQueueAdd');
+                if (add) add.classList.remove('hidden');
+            }
             break;
         case 'calendar':
             loadCalendarPlayers();
@@ -53,7 +53,7 @@ async function switchMainTab(tab, e) {
             toggleCalendarAddBlock();
             break;
         case 'players':
-            loadAllPlayers();
+            loadPlayersTop();
             break;
         case 'guilds':
             loadMyGuild();
@@ -69,13 +69,16 @@ async function switchMainTab(tab, e) {
             loadGuildAdmin();
             break;
         case 'admin':
-            if (isAdmin()) document.getElementById('tabAdmin').classList.add('admin-tab');
             switchAdminTab(adminCurrentTab);
             break;
     }
 }
 
-// Для гостей — только справочники для просмотра аукциона
+// Топ игроков на вкладке «Игроки»
+async function loadPlayersTop() {
+    await loadPublicTops(currentTopType.mainTopList, 'playersList');
+}
+
 async function loadItemsForGuestAuction() {
     if (!allItems.length) {
         const res = await api({ action: 'getItems' });
