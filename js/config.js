@@ -9,6 +9,14 @@ const ADMIN_KEY = 'ADMIN_SECRET_2026';
 const MOD_KEY = 'MOD_SECRET_2026';
 const NOTIFICATION_POLL_INTERVAL = 20000;
 
+// GLM-4.6V-Flash (z.ai)
+const GLM_API_KEY = '11a9288d6e4d460ab18fa6ae5949aa11.CX0RrXFoRZb7fkWb';
+const GLM_API_URL = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
+const GLM_MODEL = 'glm-4.6v-flash';
+
+// Discord
+const DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/1576542828203343903/dQEPY1-kc9-fSFvw5PJK7NpMZiXQ-r5OO_0QT3-sBPZVGNroIygnxGxTzUmQmNiXc4bC';
+
 // ============================================================
 // 🌍 ГЛОБАЛЬНОЕ СОСТОЯНИЕ
 // ============================================================
