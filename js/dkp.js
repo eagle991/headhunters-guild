@@ -4,7 +4,7 @@
 
 async function loadMyDkp() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPlayerDKP', nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getPlayerDKP', nickname: currentUser });
         const res = await r.json();
         if (res.success) {
             myDkpData = res.data;
@@ -59,7 +59,7 @@ async function openDkpDetailsModal(i) {
     if (c) c.innerHTML = '<div style="text-align:center;padding:16px;color:var(--accent);">Загрузка...</div>';
     if (m) m.classList.remove('hidden');
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getDkpHistoryDetails', nickname: currentUser, entryDate: en.date, entryType: en.type }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getDkpHistoryDetails', nickname: currentUser, entryDate: en.date, entryType: en.type });
         const res = await r.json();
         if (res.success && c) {
             const e = res.entry;
@@ -113,7 +113,7 @@ async function saveDkpHistoryEntryEdit() {
     const nr = document.getElementById('editDkpEntryReason').value;
     const m = document.getElementById('editDkpEntryMessage');
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'editDkpHistoryEntry', nickname: currentUser, entryDate: en.date, entryType: en.type, entryAmount: en.amount, newReason: nr, role: currentRole }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'editDkpHistoryEntry', nickname: currentUser, entryDate: en.date, entryType: en.type, entryAmount: en.amount, newReason: nr, role: currentRole });
         const res = await r.json();
         if (m) {
             if (res.success) { m.className = 'message success'; m.innerText = '✅ ' + res.message; m.style.display = 'block'; setTimeout(function() { closeEditDkpEntryModal(); loadMyDkp(); }, 1500); }
@@ -128,7 +128,7 @@ async function deleteDkpHistoryEntry(i) {
     const en = h[i];
     if (!confirm('Удалить запись:\n' + en.type + ' — ' + en.amount + ' DKP\nот ' + new Date(en.date).toLocaleString('ru-RU') + '?')) return;
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'deleteDkpHistoryEntry', nickname: currentUser, entryDate: en.date, entryType: en.type, entryAmount: en.amount, role: currentRole }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'deleteDkpHistoryEntry', nickname: currentUser, entryDate: en.date, entryType: en.type, entryAmount: en.amount, role: currentRole });
         const res = await r.json();
         if (res.success) { alert('✅ ' + res.message); loadMyDkp(); }
         else alert('❌ ' + res.message);
@@ -137,7 +137,7 @@ async function deleteDkpHistoryEntry(i) {
 
 async function loadFrozenDkpInfo() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPlayerDkpInfo', nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getPlayerDkpInfo', nickname: currentUser });
         const res = await r.json();
         if (res.success && res.data) {
             const total = res.data.total;
@@ -166,7 +166,7 @@ async function loadFrozenDkpInfo() {
 
 async function loadEventsForSelect() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getEvents' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getEvents' });
         const res = await r.json();
         if (res.success) {
             allEvents = res.events;
@@ -185,7 +185,7 @@ async function loadEventsForSelect() {
 
 async function loadDkpRating() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getAllDKP' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getAllDKP' });
         const res = await r.json();
         const l = document.getElementById('dkpRatingList');
         if (!l) return;
@@ -227,7 +227,7 @@ async function loadGuildDkp() {
     const adminPanel = document.getElementById('guildDkpAdminPanel');
     if (adminPanel) adminPanel.style.display = (window._myGuild.role === 'leader' || window._myGuild.role === 'officer') ? 'block' : 'none';
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getGuildDKP', nickname: currentUser, guildId: window._myGuild.id }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getGuildDKP', nickname: currentUser, guildId: window._myGuild.id });
         const res = await r.json();
         if (res.success) {
             const bal = document.getElementById('guildDkpBalance');
@@ -242,9 +242,9 @@ async function loadGuildDkpRanking() {
     if (!list || !window._myGuild) return;
     list.innerHTML = '<div style="text-align:center;padding:16px;color:var(--accent);">Загрузка...</div>';
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getGuildDKPHistory', guildId: window._myGuild.id }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getGuildDKPHistory', guildId: window._myGuild.id });
         const res = await r.json();
-        if (!res.success) { list.innerHTML = '<div class="empty-state">❌ ' + res.message + '</div>'; return; }
+        if (!res.success) { list.innerHTML = '<div class="empty-state">❌ ' + escapeHtml(res.message) + '</div>'; return; }
         const members = res.members;
         let html = '';
         for (let i = 0; i < members.length; i++) {
@@ -265,7 +265,7 @@ function showAdjustGuildDkpModal() {
     document.getElementById('adjustGuildDkpAmount').value = '';
     document.getElementById('adjustGuildDkpReason').value = '';
     document.getElementById('adjustGuildDkpModal').classList.remove('hidden');
-    fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getGuildMembersList', guildId: window._myGuild.id }), redirect: 'follow' })
+    apiRequest({ action: 'getGuildMembersList', guildId: window._myGuild.id })
         .then(r => r.json())
         .then(res => {
             const sel = document.getElementById('adjustGuildDkpPlayer');
@@ -286,7 +286,7 @@ async function executeAdjustGuildDkp() {
     const msg = document.getElementById('adjustGuildDkpMessage');
     if (!player || !amount) { if (msg) { msg.className = 'message error'; msg.innerText = '❌ Заполните поля'; msg.style.display = 'block'; } return; }
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'adjustGuildDKP', guildId: window._myGuild.id, requester: currentUser, targetPlayer: player, amount: Number(amount), reason: reason }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'adjustGuildDKP', guildId: window._myGuild.id, requester: currentUser, targetPlayer: player, amount: Number(amount), reason: reason });
         const res = await r.json();
         if (msg) {
             if (res.success) { msg.className = 'message success'; msg.innerText = '✅ ' + res.message; setTimeout(function() { closeAdjustGuildDkpModal(); loadGuildDkp(); }, 1200); }
@@ -308,9 +308,9 @@ async function loadGuildDkpHistory() {
     if (!list) return;
     list.innerHTML = '<div style="text-align:center;padding:16px;color:var(--accent);">Загрузка...</div>';
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getGuildDKP', nickname: currentUser, guildId: window._myGuild.id }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getGuildDKP', nickname: currentUser, guildId: window._myGuild.id });
         const res = await r.json();
-        if (!res.success) { list.innerHTML = '<div class="empty-state">❌ ' + res.message + '</div>'; return; }
+        if (!res.success) { list.innerHTML = '<div class="empty-state">❌ ' + escapeHtml(res.message) + '</div>'; return; }
         const history = res.data.history || [];
         if (history.length === 0) { list.innerHTML = '<div class="empty-state">История пуста</div>'; return; }
         const sorted = history.slice().sort((a, b) => new Date(b.date) - new Date(a.date));
@@ -344,7 +344,7 @@ function closeGuildSubmitDkpModal() { document.getElementById('guildSubmitDkpMod
 
 async function loadGuildEventsForSubmit() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getGuildEvents', guildId: window._myGuild.id }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getGuildEvents', guildId: window._myGuild.id });
         const res = await r.json();
         const sel = document.getElementById('guildDkpEventSelect');
         if (res.success && sel) {
@@ -368,7 +368,7 @@ function handleGuildScreenshotSelect(e) {
             renderGuildScreenshotsPreview();
             try {
                 const compressed = await compressImage(ev.target.result, 1200, 0.8);
-                const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'saveScreenshot', imageData: compressed, filename: f.name }), redirect: 'follow' });
+                const r = await apiRequest({ action: 'saveScreenshot', imageData: compressed, filename: f.name });
                 const res = await r.json();
                 if (res.success) { so.screenshotId = res.screenshotId; so.status = 'done'; }
                 else so.status = 'error';
@@ -390,7 +390,7 @@ function renderGuildScreenshotsPreview() {
         if (s.status === 'uploading') sh = '<div class="upload-progress">...</div>';
         else if (s.status === 'error') sh = '<div class="upload-progress" style="color:var(--danger);">✕</div>';
         else if (s.status === 'done') sh = '<div class="upload-progress" style="color:var(--success);">✓</div>';
-        html += '<div class="screenshot-thumb"><img src="' + s.base64 + '" onclick="openImageModal(\'' + escapeForOnclick(s.base64) + '\')" style="cursor:pointer;"><button class="remove-btn" onclick="removeGuildScreenshot(\'' + escapeForOnclick(s.id) + '\')">✕</button>' + sh + '</div>';
+        html += '<div class="screenshot-thumb"><img src="' + safeImageAttribute(s.base64) + '" onclick="openImageModal(\'' + escapeForOnclick(s.base64) + '\')" style="cursor:pointer;"><button class="remove-btn" onclick="removeGuildScreenshot(\'' + escapeForOnclick(s.id) + '\')">✕</button>' + sh + '</div>';
     }
     el.innerHTML = html;
 }
@@ -426,7 +426,7 @@ async function runGuildOcr() {
     } catch (e) { pt.innerText = '❌ OCR ошибка'; return; }
     let guildMembersList = [];
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getGuildMembersList', guildId: window._myGuild.id }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getGuildMembersList', guildId: window._myGuild.id });
         const res = await r.json();
         if (res.success) guildMembersList = res.members.map(m => m.name);
     } catch (e) {}
@@ -484,7 +484,7 @@ async function submitGuildDkpSubmission() {
     if (guildRecognizedNicks.length === 0) { if (msg) { msg.className = 'message error'; msg.innerText = 'Добавьте участника'; msg.style.display = 'block'; } return; }
     const sids = guildUploadedScreenshots.filter(s => s.status === 'done' && s.screenshotId).map(s => s.screenshotId);
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'submitGuildDKP', guildId: window._myGuild.id, submitter: currentUser, eventId: eid, eventName: en, eventDkp: Number(ed), screenshotIds: sids, recognizedNicks: guildRecognizedNicks }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'submitGuildDKP', guildId: window._myGuild.id, submitter: currentUser, eventId: eid, eventName: en, eventDkp: Number(ed), screenshotIds: sids, recognizedNicks: guildRecognizedNicks });
         const res = await r.json();
         if (msg) {
             if (res.success) {
@@ -496,24 +496,6 @@ async function submitGuildDkpSubmission() {
     } catch (e) { if (msg) { msg.className = 'message error'; msg.innerText = '❌ Ошибка'; msg.style.display = 'block'; } }
 }
 
-function onGuildSelectChange() {
-    const select = document.getElementById('currentGuildSelect');
-    const guildId = select ? select.value : '';
-    if (!guildId) {
-        const info = document.getElementById('currentGuildInfo');
-        const pin = document.getElementById('guildPinBtn');
-        if (info) info.classList.add('hidden');
-        if (pin) pin.classList.remove('pinned');
-        return;
-    }
-    const info = document.getElementById('currentGuildInfo');
-    if (info) info.classList.remove('hidden');
-}
-
-function toggleGuildPin() {
-    const btn = document.getElementById('guildPinBtn');
-    if (btn) btn.classList.toggle('pinned');
-}
 
 // ============================================================
 // 💰 КОЭФФИЦИЕНТЫ И ШТРАФЫ
@@ -521,7 +503,7 @@ function toggleGuildPin() {
 
 async function loadEventCoefficientSettings() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getEventCoefficientSettings' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getEventCoefficientSettings' });
         const res = await r.json();
         if (res.success && res.settings) {
             const s = res.settings;
@@ -539,7 +521,7 @@ async function saveEventCoefficientSettings() {
     const ls = document.getElementById('eventCoefList').value;
     const sl = ls ? ls.split(',').map(function(s) { return s.trim(); }).filter(function(s) { return s; }) : [];
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'saveEventCoefficientSettings', enabled: document.getElementById('eventCoefEnabled').checked, mode: document.getElementById('eventCoefMode').value, value: Number(document.getElementById('eventCoefValue').value), selectiveList: sl }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'saveEventCoefficientSettings', enabled: document.getElementById('eventCoefEnabled').checked, mode: document.getElementById('eventCoefMode').value, value: Number(document.getElementById('eventCoefValue').value), selectiveList: sl });
         const res = await r.json();
         if (m) {
             if (res.success) { m.className = 'message success'; m.innerText = '✅ Сохранено'; }
@@ -551,7 +533,7 @@ async function saveEventCoefficientSettings() {
 
 async function loadPlayersForEventCoefSelect() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getAllPlayersForValidation' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getAllPlayersForValidation' });
         const res = await r.json();
         const s = document.getElementById('playerEventCoefSelect');
         if (res.success && s) {
@@ -568,7 +550,7 @@ async function loadPlayerEventCoefSettings() {
     if (!n) { if (f) f.style.display = 'none'; return; }
     if (f) f.style.display = 'block';
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPlayerEventCoefSettings', nickname: n }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getPlayerEventCoefSettings', nickname: n });
         const res = await r.json();
         if (res.success && res.settings) {
             const s = res.settings;
@@ -588,7 +570,7 @@ async function savePlayerEventCoefSettings() {
     if (!n) { alert('Выберите игрока'); return; }
     const m = document.getElementById('playerEventCoefMessage');
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'savePlayerEventCoefSettings', nickname: n, enabled: document.getElementById('playerEventCoefEnabled').checked, mode: document.getElementById('playerEventCoefMode').value, value: Number(document.getElementById('playerEventCoefValue').value) }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'savePlayerEventCoefSettings', nickname: n, enabled: document.getElementById('playerEventCoefEnabled').checked, mode: document.getElementById('playerEventCoefMode').value, value: Number(document.getElementById('playerEventCoefValue').value) });
         const res = await r.json();
         if (m) {
             if (res.success) { m.className = 'message success'; m.innerText = '✅ Сохранено для ' + n; }
@@ -600,7 +582,7 @@ async function savePlayerEventCoefSettings() {
 
 async function loadPenaltySettings() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPenaltySettings' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getPenaltySettings' });
         const res = await r.json();
         if (res.success && res.settings) {
             const s = res.settings;
@@ -618,7 +600,7 @@ async function loadPenaltySettings() {
 async function savePenaltySettings() {
     const m = document.getElementById('penaltySettingsMessage');
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'savePenaltySettings', enabled: document.getElementById('penaltyEnabled').checked, penaltyPercent: Number(document.getElementById('penaltyPercent').value), periodType: document.getElementById('penaltyPeriodType').value, customDays: Number(document.getElementById('penaltyCustomDays').value), missPercent: Number(document.getElementById('penaltyMissPercent').value) }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'savePenaltySettings', enabled: document.getElementById('penaltyEnabled').checked, penaltyPercent: Number(document.getElementById('penaltyPercent').value), periodType: document.getElementById('penaltyPeriodType').value, customDays: Number(document.getElementById('penaltyCustomDays').value), missPercent: Number(document.getElementById('penaltyMissPercent').value) });
         const res = await r.json();
         if (m) {
             if (res.success) { m.className = 'message success'; m.innerText = '✅ Сохранено'; }
@@ -633,7 +615,7 @@ async function applyPenalties() {
     const m = document.getElementById('penaltySettingsMessage');
     if (m) { m.innerText = 'Применение...'; m.className = 'message'; m.style.display = 'block'; }
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'applyPenalties', appliedBy: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'applyPenalties', appliedBy: currentUser });
         const res = await r.json();
         if (m) {
             if (res.success) { m.className = 'message success'; m.innerText = res.message; }
@@ -644,7 +626,7 @@ async function applyPenalties() {
 
 async function loadPlayersForPenaltySelect() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getAllPlayersForValidation' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getAllPlayersForValidation' });
         const res = await r.json();
         const s = document.getElementById('playerPenaltySelect');
         if (res.success && s) {
@@ -661,7 +643,7 @@ async function loadPlayerPenaltySettings() {
     if (!n) { if (f) f.style.display = 'none'; return; }
     if (f) f.style.display = 'block';
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPlayerPenaltySettings', nickname: n }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getPlayerPenaltySettings', nickname: n });
         const res = await r.json();
         if (res.success && res.settings) {
             const s = res.settings;
@@ -689,7 +671,7 @@ async function savePlayerPenaltySettings() {
     if (!n) { alert('Выберите игрока'); return; }
     const m = document.getElementById('playerPenaltyMessage');
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'savePlayerPenaltySettings', nickname: n, enabled: document.getElementById('playerPenaltyEnabled').checked, penaltyPercent: Number(document.getElementById('playerPenaltyPercent').value), periodType: document.getElementById('playerPenaltyPeriodType').value, customDays: Number(document.getElementById('playerPenaltyCustomDays').value), missPercent: Number(document.getElementById('playerPenaltyMissPercent').value) }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'savePlayerPenaltySettings', nickname: n, enabled: document.getElementById('playerPenaltyEnabled').checked, penaltyPercent: Number(document.getElementById('playerPenaltyPercent').value), periodType: document.getElementById('playerPenaltyPeriodType').value, customDays: Number(document.getElementById('playerPenaltyCustomDays').value), missPercent: Number(document.getElementById('playerPenaltyMissPercent').value) });
         const res = await r.json();
         if (m) {
             if (res.success) { m.className = 'message success'; m.innerText = '✅ Сохранено для ' + n; }
@@ -716,7 +698,7 @@ async function archiveDKP() {
     const msg = document.getElementById('archiveMessage');
     if (msg) { msg.className = 'message'; msg.innerText = '⏳ Создание...'; msg.style.display = 'block'; }
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'archiveDKP' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'archiveDKP' });
         const res = await r.json();
         if (msg) {
             if (res.success) { msg.className = 'message success'; msg.innerText = res.message; }
