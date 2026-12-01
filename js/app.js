@@ -1,10 +1,11 @@
 // ============================================================
-// 🚀 RF ONLINE NEXT v17.20 — ТОЧКА ВХОДА (ЭТАП 1 — БЕЗОПАСНОСТЬ)
+// 🚀 RF ONLINE NEXT v17.20 — ТОЧКА ВХОДА
 // ============================================================
 
 // ============================================================
 // 🖱️ DRAG & DROP ДЛЯ СКРИНШОТОВ
 // ============================================================
+
 function initDragAndDrop() {
     const ua = document.getElementById('screenshotUploadArea');
     if (ua) {
@@ -17,7 +18,7 @@ function initDragAndDrop() {
             if (f.length > 0) addScreenshots(f);
         });
     }
-
+    
     const block1 = document.getElementById('screenshotBlock1');
     if (block1) {
         block1.addEventListener('dragover', function(e) { e.preventDefault(); block1.style.borderColor = 'var(--accent)'; block1.style.background = 'var(--accent-soft)'; });
@@ -38,7 +39,7 @@ function initDragAndDrop() {
             }
         });
     }
-
+    
     const block2 = document.getElementById('screenshotBlock2');
     if (block2) {
         block2.addEventListener('dragover', function(e) { e.preventDefault(); block2.style.borderColor = 'var(--accent)'; block2.style.background = 'var(--accent-soft)'; });
@@ -59,7 +60,7 @@ function initDragAndDrop() {
             }
         });
     }
-
+    
     const area = document.getElementById('emblemUploadArea');
     if (area) {
         area.addEventListener('dragover', function(e) { e.preventDefault(); area.style.borderColor = 'var(--accent)'; area.style.background = 'var(--accent-soft)'; });
@@ -85,13 +86,14 @@ function initDragAndDrop() {
 // ============================================================
 // ⌨️ ГЛОБАЛЬНЫЕ ОБРАБОТЧИКИ
 // ============================================================
+
 function initGlobalHandlers() {
     document.addEventListener('click', function(e) {
         const modal = document.getElementById('screenshotZoomModal');
         if (!modal || modal.classList.contains('hidden')) return;
         if (e.target === modal) closeScreenshotZoom();
     });
-
+    
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape' || e.keyCode === 27) {
             const zoomModal = document.getElementById('screenshotZoomModal');
@@ -122,7 +124,7 @@ function initGlobalHandlers() {
             }
         }
     });
-
+    
     const zoomModal = document.getElementById('screenshotZoomModal');
     if (zoomModal) {
         zoomModal.addEventListener('wheel', function(e) {
@@ -135,104 +137,56 @@ function initGlobalHandlers() {
 }
 
 // ============================================================
-// 🚀 АВТОЗАГРУЗКА ПРИ СТАРТЕ (ЭТАП 1 — БЕЗОПАСНОЕ ВОССТАНОВЛЕНИЕ СЕССИИ)
+// 🚀 АВТОЗАГРУЗКА ПРИ СТАРТЕ
 // ============================================================
-window.addEventListener('DOMContentLoaded', function() {
+
+window.addEventListener('DOMContentLoaded', async function() {
     console.log('%c🌌 RF ONLINE NEXT v' + APP_VERSION, 'color: #2563eb; font-size: 16px; font-weight: bold;');
     console.log('%c✅ Загрузка модулей...', 'color: #10b981; font-size: 12px;');
-
+    
     const savedTheme = localStorage.getItem('rf_theme') || 'light';
     document.body.setAttribute('data-theme', savedTheme);
     updateThemeButton(savedTheme);
-
+    
     initDragAndDrop();
     initGlobalHandlers();
-
-    const savedSession = localStorage.getItem('rf_session');
-    if (savedSession) {
+    
+    localStorage.removeItem('rf_saved_password');
+    if (localStorage.getItem('rf_session_token')) {
         try {
-            const s = JSON.parse(savedSession);
-            if (s.user && (Date.now() - s.timestamp < 24 * 60 * 60 * 1000)) {
-                // ✅ ИСПРАВЛЕНО (ЭТАП 1): проверяем роль на сервере, а не берём из localStorage
-                console.log('%c🔒 Проверка сессии на сервере...', 'color: #f59e0b;');
-                fetch(SCRIPT_URL, {
-                    method: 'POST',
-                    body: JSON.stringify({ action: 'verifySession', nickname: s.user }),
-                    redirect: 'follow'
-                })
-                .then(function(r) { return r.json(); })
-                .then(function(res) {
-                    if (res.success && res.status === 'active') {
-                        currentUser = res.nickname;
-                        currentRole = res.role;  // ← РОЛЬ С СЕРВЕРА!
-                        // Обновляем localStorage актуальной ролью
-                        localStorage.setItem('rf_session', JSON.stringify({
-                            user: currentUser,
-                            role: currentRole,
-                            timestamp: Date.now()
-                        }));
-                        showMainScreen();
-                        console.log('%c✅ Сессия подтверждена: ' + currentUser + ' (' + currentRole + ')', 'color: #10b981;');
-                        startPeriodicTasks();
-                    } else if (res.status === 'banned') {
-                        console.warn('🚫 Аккаунт заблокирован');
-                        localStorage.removeItem('rf_session');
-                        alert('🚫 Ваш аккаунт заблокирован');
-                        showAuthScreen();
-                        loadPublicTops();
-                        startPeriodicTasks();
-                    } else {
-                        console.warn('⚠️ Сессия невалидна:', res.message);
-                        localStorage.removeItem('rf_session');
-                        loadPublicTops();
-                        startPeriodicTasks();
-                    }
-                })
-                .catch(function(e) {
-                    console.warn('⚠️ Ошибка проверки сессии:', e);
-                    // В случае ошибки сети — восстанавливаем из localStorage как fallback
-                    currentUser = s.user;
-                    currentRole = s.role;
-                    showMainScreen();
-                    startPeriodicTasks();
-                });
-                return;  // ← ВАЖНО: return ДО завершения fetch
+            const res = await (await apiRequest({action:'sessionInfo'})).json();
+            if (res.success) {
+                currentUser = res.nickname;
+                currentRole = res.role;
+                showMainScreen();
+                startPeriodicTasks();
+                return;
             }
-        } catch (e) {
-            console.warn('⚠️ Ошибка восстановления сессии:', e);
-        }
+            localStorage.removeItem('rf_session_token');
+        } catch (e) { console.warn('Session check failed', e); }
     }
-
     const sl = localStorage.getItem('rf_saved_login');
-    const sp = localStorage.getItem('rf_saved_password');
-    if (sl && sp) {
-        const ln = document.getElementById('loginNick');
-        const lp = document.getElementById('loginPass');
-        const rm = document.getElementById('rememberMe');
-        const si = document.getElementById('savedIndicator');
-        if (ln) ln.value = sl;
-        if (lp) lp.value = sp;
-        if (rm) rm.checked = true;
-        if (si) si.style.display = 'inline-block';
-    }
+    if (sl) { document.getElementById('loginNick').value = sl; document.getElementById('rememberMe').checked = true; }
 
     loadPublicTops();
     startPeriodicTasks();
+    
     console.log('%c✅ Сайт загружен успешно', 'color: #10b981; font-size: 12px;');
 });
 
 function startPeriodicTasks() {
     setTimeout(checkForUpdates, 3000);
     setInterval(checkForUpdates, 5 * 60 * 1000);
-    setInterval(function() {
-        if (currentUser) loadNotifications();
-    }, NOTIFICATION_POLL_INTERVAL);
+    
+
+    
     setTimeout(loadAllGuildsForBadges, 2000);
 }
 
 // ============================================================
 // 📊 СТАТИСТИКА МОДУЛЕЙ
 // ============================================================
+
 function getModuleStats() {
     const modules = [
         { name: 'config.js', functions: 0, variables: 30 },
@@ -256,18 +210,25 @@ function getModuleStats() {
         { name: 'info.js', functions: 5, variables: 0 },
         { name: 'app.js', functions: 5, variables: 0 }
     ];
+    
     let totalFunctions = 0;
     let totalVariables = 0;
+    
     console.log('%c📊 СТАТИСТИКА МОДУЛЕЙ RF ONLINE NEXT v' + APP_VERSION, 'color: #2563eb; font-size: 14px; font-weight: bold;');
     console.log('='.repeat(60));
+    
     modules.forEach(function(m) {
         totalFunctions += m.functions;
         totalVariables += m.variables;
         console.log('%c' + m.name.padEnd(20) + '%c' + m.functions + ' функций, ' + m.variables + ' переменных', 'color: #f59e0b; font-weight: bold;', 'color: #64748b;');
     });
+    
     console.log('='.repeat(60));
     console.log('%cИТОГО: ' + totalFunctions + ' функций, ' + totalVariables + ' переменных, ' + modules.length + ' модулей', 'color: #10b981; font-weight: bold; font-size: 12px;');
+    
     return { functions: totalFunctions, variables: totalVariables, modules: modules.length };
 }
+
 window.getModuleStats = getModuleStats;
+
 console.log('%c💡 Совет: вызовите getModuleStats() в консоли для просмотра статистики', 'color: #64748b; font-style: italic;');
