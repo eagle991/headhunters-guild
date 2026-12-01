@@ -22,7 +22,7 @@ async function loadAdminDashboard() {
     if (!grid) return;
     grid.innerHTML = '<div style="text-align:center;padding:16px;color:var(--accent);">Загрузка...</div>';
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getAdminDashboard' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getAdminDashboard' });
         const res = await r.json();
         if (res.success) {
             const d = res.dashboard;
@@ -49,7 +49,7 @@ async function loadPlayerAnalytics() {
             const bmEl = document.getElementById('currentBM');
             if (bmEl) bmEl.innerText = Number(myPlayerData.bm).toLocaleString('ru-RU');
         }
-        const auctionR = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPlayerAuctionStats', playerName: currentUser }), redirect: 'follow' });
+        const auctionR = await apiRequest({ action: 'getPlayerAuctionStats', playerName: currentUser });
         const auctionRes = await auctionR.json();
         if (auctionRes.success) {
             const s = auctionRes.stats;
@@ -67,7 +67,7 @@ async function loadPlayerAnalytics() {
                 winsList.innerHTML = html;
             } else if (winsList) winsList.innerHTML = '<div class="empty-state">Нет выигрышей</div>';
         }
-        const attR = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPlayerAttendanceStats', playerName: currentUser, months: 3 }), redirect: 'follow' });
+        const attR = await apiRequest({ action: 'getPlayerAttendanceStats', playerName: currentUser, months: 3 });
         const attRes = await attR.json();
         if (attRes.success) {
             const s = attRes.stats;
@@ -84,7 +84,7 @@ async function loadPlayerAnalytics() {
 
 async function loadAllPlayers() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getAllPlayers' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getAllPlayers' });
         const res = await r.json();
         const l = document.getElementById('rankingList');
         if (!l) return;
@@ -107,7 +107,7 @@ async function loadAllPlayers() {
 
 async function compareWithPlayer(n) {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPlayerForCompare', nickname: n }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getPlayerForCompare', nickname: n });
         const res = await r.json();
         if (res.success && myPlayerData && myPlayerData.status === 'approved') {
             document.getElementById('playersList').classList.add('hidden');
