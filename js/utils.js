@@ -12,14 +12,26 @@ function escapeHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
+// Restrict dynamic image attributes to raster data URLs and HTTPS URLs.
+function safeImageAttribute(value) {
+    if (typeof value !== 'string') return '';
+    if (/^data:image\/(?:png|jpeg|jpg|gif|webp|bmp|avif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(value)) return escapeHtml(value);
+    if (/^https:\/\/[^\s\x00-\x1f\x7f]+$/i.test(value)) {
+        try { const url = new URL(value); if (url.protocol === 'https:' && !url.username && !url.password) return escapeHtml(value); } catch (_) {}
+    }
+    return '';
+}
+
+// Escape a value for a single-quoted JS string inside an HTML attribute.
 function escapeForOnclick(str) {
-    if (!str) return '';
-    return String(str)
+    if (str == null) return '';
+    return escapeHtml(String(str)
         .replace(/\\/g, '\\\\')
         .replace(/'/g, "\\'")
-        .replace(/"/g, '\\"')
         .replace(/\n/g, '\\n')
-        .replace(/\r/g, '');
+        .replace(/\r/g, '\\r')
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029'));
 }
 
 function getIconBorderColor(c) {
@@ -115,11 +127,7 @@ function forceReload() {
 
 async function loadSiteBackground() {
     try {
-        const r = await fetch(SCRIPT_URL, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'getSiteBackground' }),
-            redirect: 'follow'
-        });
+        const r = await apiRequest({ action: 'getSiteBackground' });
         const res = await r.json();
         if (res.success && res.backgroundImage) {
             document.body.style.setProperty('--site-bg-image', 'url(' + res.backgroundImage + ')');
@@ -140,11 +148,7 @@ async function loadSiteBackground() {
 
 async function loadAllProfessionIcons() {
     try {
-        const r = await fetch(SCRIPT_URL, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'getAllProfessionIcons' }),
-            redirect: 'follow'
-        });
+        const r = await apiRequest({ action: 'getAllProfessionIcons' });
         const res = await r.json();
         if (res.success) allProfessionIcons = res.icons || {};
     } catch (e) {}
@@ -159,10 +163,10 @@ function getProfessionIconHtml(profession, size) {
     };
     const emoji = def[profession] || '⚔';
     if (size === 'large') {
-        if (iconData) return '<div class="profession-icon-large"><img src="' + iconData + '" alt="' + escapeHtml(profession) + '"></div>';
+        if (iconData) return '<div class="profession-icon-large"><img src="' + safeImageAttribute(iconData) + '" alt="' + escapeHtml(profession) + '"></div>';
         return '<div class="profession-icon-large">' + emoji + '</div>';
     }
-    if (iconData) return '<div class="profession-icon" title="' + escapeHtml(profession) + '"><img src="' + iconData + '" alt="' + escapeHtml(profession) + '"></div>';
+    if (iconData) return '<div class="profession-icon" title="' + escapeHtml(profession) + '"><img src="' + safeImageAttribute(iconData) + '" alt="' + escapeHtml(profession) + '"></div>';
     return '<div class="profession-icon" title="' + escapeHtml(profession) + '">' + emoji + '</div>';
 }
 
@@ -185,11 +189,7 @@ async function loadAndDisplayIcon(type, id, containerId, color) {
             return;
         }
         
-        const r = await fetch(SCRIPT_URL, {
-            method: 'POST',
-            body: JSON.stringify(payload),
-            redirect: 'follow'
-        });
+        const r = await apiRequest(payload);
         const res = await r.json();
         const c = document.getElementById(containerId);
         
@@ -199,7 +199,7 @@ async function loadAndDisplayIcon(type, id, containerId, color) {
         }
         
         if (res.success && res.iconData) {
-            c.innerHTML = '<img src="' + res.iconData + '" style="width:100%;height:100%;object-fit:cover;border-radius:3px;">';
+            c.innerHTML = '<img src="' + safeImageAttribute(res.iconData) + '" style="width:100%;height:100%;object-fit:cover;border-radius:3px;">';
             c.style.border = '2px solid ' + (color ? getIconBorderColor(color) : 'var(--border)');
         } else {
             c.innerHTML = '<span class="icon-placeholder" style="font-size:7px;">Нет</span>';
@@ -212,11 +212,7 @@ async function loadAndDisplayIcon(type, id, containerId, color) {
 
 async function loadAllPlayersBioColors() {
     try {
-        const r = await fetch(SCRIPT_URL, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'getAllPlayersBioColors' }),
-            redirect: 'follow'
-        });
+        const r = await apiRequest({ action: 'getAllPlayersBioColors' });
         const res = await r.json();
         if (res.success) allPlayersBioColors = res.colors || {};
     } catch (e) {}
@@ -229,7 +225,7 @@ function renderPlayerNickWithBioColor(n, r, clickable, showGuild) {
     if (showGuild && window._playerGuilds && window._playerGuilds[n]) {
         const g = window._playerGuilds[n];
         if (g.emblemData) {
-            html += '<img src="' + g.emblemData + '" class="guild-emblem-badge" title="' + escapeHtml(g.guildName) + '">';
+            html += '<img src="' + safeImageAttribute(g.emblemData) + '" class="guild-emblem-badge" title="' + escapeHtml(g.guildName) + '">';
         } else if (g.guildIcon) {
             html += '<span class="guild-badge" title="' + escapeHtml(g.guildName) + '">' + g.guildIcon + ' ' + escapeHtml(g.guildName) + '</span>';
         }
@@ -258,7 +254,7 @@ async function loadTopByType(type, listId) {
     try {
         let html = '';
         if (type === 'bm' || type === 'level') {
-            const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getAllPlayers' }), redirect: 'follow' });
+            const r = await apiRequest({ action: 'getAllPlayers' });
             const res = await r.json();
             if (res.success && res.players && res.players.length > 0) {
                 const p = res.players;
@@ -276,7 +272,7 @@ async function loadTopByType(type, listId) {
                 html += '</div>';
             } else html = '<div class="empty-state">Нет данных</div>';
         } else if (type === 'dkp') {
-            const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getAllDKP' }), redirect: 'follow' });
+            const r = await apiRequest({ action: 'getAllDKP' });
             const res = await r.json();
             if (res.success && res.players && res.players.length > 0) {
                 const top = res.players.slice(0, 10);
@@ -290,7 +286,7 @@ async function loadTopByType(type, listId) {
                 html += '</div>';
             } else html = '<div class="empty-state">Нет данных</div>';
         } else if (type === 'absentees') {
-            const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getTopAbsentees' }), redirect: 'follow' });
+            const r = await apiRequest({ action: 'getTopAbsentees' });
             const res = await r.json();
             if (res.success && res.players && res.players.length > 0) {
                 html = '<div class="top-list">';
@@ -306,7 +302,7 @@ async function loadTopByType(type, listId) {
                 html += '</div>';
             } else html = '<div class="empty-state">Нет данных</div>';
         } else if (type === 'equipTop') {
-            const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getEquipmentTop' }), redirect: 'follow' });
+            const r = await apiRequest({ action: 'getEquipmentTop' });
             const res = await r.json();
             if (res.success && res.top && res.top.length > 0) {
                 html = '<div class="top-list">';
@@ -319,7 +315,7 @@ async function loadTopByType(type, listId) {
                 html += '</div>';
             } else html = '<div class="empty-state">Нет данных</div>';
         } else if (type === 'guilds') {
-            const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getTopGuilds' }), redirect: 'follow' });
+            const r = await apiRequest({ action: 'getTopGuilds' });
             const res = await r.json();
             if (res.success && res.guilds && res.guilds.length > 0) {
                 html = '<div class="top-list">';
@@ -328,7 +324,7 @@ async function loadTopByType(type, listId) {
                     const rk = i + 1;
                     const rc = rk <= 3 ? 'rank-' + rk : '';
                     const iconHtml = g.emblemData
-                        ? '<img src="' + g.emblemData + '" style="width:24px;height:24px;border-radius:3px;border:1px solid var(--accent);object-fit:cover;margin-right:4px;vertical-align:middle;">'
+                        ? '<img src="' + safeImageAttribute(g.emblemData) + '" style="width:24px;height:24px;border-radius:3px;border:1px solid var(--accent);object-fit:cover;margin-right:4px;vertical-align:middle;">'
                         : '<span style="font-size:16px;margin-right:4px;">' + g.icon + '</span>';
                     html += '<div class="top-item ' + rc + '"><div class="top-rank ' + rc + '">#' + rk + '</div><div class="top-nick">' + iconHtml + '<span style="cursor:pointer;" onclick="showGuildInfo(\'' + escapeForOnclick(g.id) + '\')">' + escapeHtml(g.name) + '</span></div><div class="top-value" style="color:var(--dkp);">' + g.totalRating.toLocaleString('ru-RU') + '</div><div style="font-size:9px;color:var(--text-dim);min-width:60px;text-align:right;">👥 ' + g.membersCount + '</div></div>';
                 }
@@ -358,7 +354,7 @@ async function loadPublicTops() {
 
 async function loadSiteFeatures() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getSiteFeatures' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getSiteFeatures' });
         const res = await r.json();
         if (res.success) {
             siteFeatures = {};
@@ -379,11 +375,7 @@ async function toggleFeature(name, enabled) {
         return;
     }
     try {
-        const r = await fetch(SCRIPT_URL, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'toggleSiteFeature', featureName: name, enabled: enabled }),
-            redirect: 'follow'
-        });
+        const r = await apiRequest({ action: 'toggleSiteFeature', featureName: name, enabled: enabled });
         const res = await r.json();
         if (res.success) {
             siteFeatures[name] = enabled;
@@ -437,7 +429,7 @@ let lastKnownVersion = null;
 
 async function checkForUpdates() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getVersion' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getVersion' });
         const res = await r.json();
         if (res.success && res.version) {
             if (lastKnownVersion === null) {
