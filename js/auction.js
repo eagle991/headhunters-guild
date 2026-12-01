@@ -1,5 +1,5 @@
 // ============================================================
-// 🔨 АУКЦИОНЫ (ЭТАП 4 — через API.call)
+// 🔨 АУКЦИОНЫ
 // ============================================================
 
 function toggleAuctionTypeFields() {
@@ -17,7 +17,8 @@ function toggleAuctionTypeFields() {
 
 async function loadCraftItemsList() {
     try {
-        const res = await API.silent('getItems');
+        const r = await apiRequest({ action: 'getItems' });
+        const res = await r.json();
         const list = document.getElementById('craftItemsList');
         if (!list) return;
         const grouped = {};
@@ -41,7 +42,8 @@ async function loadCraftItemsList() {
 
 async function loadSkillsForAuction() {
     try {
-        const res = await API.silent('getSkills');
+        const r = await apiRequest({ action: 'getSkills' });
+        const res = await r.json();
         const select = document.getElementById('auctionTargetSkill');
         if (!select) return;
         let html = '<option value="">— Выберите навык —</option>';
@@ -63,7 +65,8 @@ async function loadAuctionItems() {
     currentAuctionItems = [];
     if (!s) return;
     try {
-        const res = await API.silent('getItemsWithIcons', { section: s });
+        const r = await apiRequest({ action: 'getItemsWithIcons', section: s });
+        const res = await r.json();
         if (res.success && res.items && res.items.length > 0) {
             currentAuctionItems = res.items;
             const colorEmojis = { 'Белый': '⚪', 'Зеленый': '🟢', 'Синий': '🔵', 'Фиолетовый': '🟣', 'Желтый': '🟡', 'Красный': '🔴' };
@@ -107,23 +110,23 @@ function fillAuctionItemDetails() {
 
 async function loadPlayersForAuction() {
     try {
-        const res = await API.silent('getAllPlayersForAuction');
+        const r = await apiRequest({ action: 'getAllPlayersForAuction' });
+        const res = await r.json();
         const l = document.getElementById('auctionPlayersList');
         if (!l) return;
         if (res.success && res.players.length > 0) {
             let html = '';
             for (let i = 0; i < res.players.length; i++) {
                 const p = res.players[i];
-                html += '<div class="checkbox-group"><input type="checkbox" id="player_' + i + '" value="' + escapeHtml(p.nickname) + '"><label for="player_' + i + '">' + renderPlayerNickWithBioColor(p.nickname, p.role, true, true) + '  <span style="color:var(--text-dim);font-size:9px;">(' + escapeHtml(p.role) + ')</span></label></div>';
+                html += '<div class="checkbox-group"><input type="checkbox" id="player_' + i + '" value="' + escapeHtml(p.nickname) + '"><label for="player_' + i + '">' + renderPlayerNickWithBioColor(p.nickname, p.role, true, true) + ' <span style="color:var(--text-dim);font-size:9px;">(' + escapeHtml(p.role) + ')</span></label></div>';
             }
             l.innerHTML = html;
         } else l.innerHTML = '<div style="color:var(--text-dim);">Нет</div>';
     } catch (e) {}
 }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.call + debounce + ❌ role не отправляем
 async function createAuction() {
-    if (currentRole === 'Гость') { API.error('👁 Гости не могут создавать аукционы'); return; }
+    if (currentRole === 'Гость') { alert('👁 Гости не могут создавать аукционы'); return; }
     const auctionType = document.getElementById('auctionType').value;
     const sp = document.getElementById('auctionStartPrice').value;
     const dh = document.getElementById('auctionDuration').value;
@@ -139,40 +142,41 @@ async function createAuction() {
         ienh = document.getElementById('auctionItemEnhancement').value;
         ip = document.getElementById('auctionIsPrime').checked;
         ib = document.getElementById('auctionIsBoss').checked;
-        if (!iname || !isec) { API.error('Выберите предмет'); return; }
+        if (!iname || !isec) { alert('Выберите предмет'); return; }
         ik = iname;
     } else if (auctionType === 'craft') {
         const checkboxes = document.querySelectorAll('#craftItemsList input[type="checkbox"]:checked');
         for (let i = 0; i < checkboxes.length; i++) craftItems.push(parseInt(checkboxes[i].value));
-        if (craftItems.length === 0) { API.error('❌ Выберите хотя бы один предмет'); return; }
+        if (craftItems.length === 0) { alert('❌ Выберите хотя бы один предмет'); return; }
         iname = document.getElementById('craftResourceName').value.trim();
         itier = document.getElementById('craftResourceTier').value;
         icol = document.getElementById('craftResourceColor').value;
         isec = 'Крафт-ресурс';
-        if (!iname) { API.error('❌ Укажите название'); return; }
+        if (!iname) { alert('❌ Укажите название'); return; }
         ik = iname;
     } else if (auctionType === 'skill') {
         targetSkill = document.getElementById('auctionTargetSkill').value;
-        if (!targetSkill) { API.error('❌ Выберите навык'); return; }
+        if (!targetSkill) { alert('❌ Выберите навык'); return; }
         iname = targetSkill; isec = 'Навык'; itier = 'Навык'; icol = 'Фиолетовый'; ik = targetSkill;
     }
-    if (!sp || !dh) { API.error('Укажите цену и длительность'); return; }
+    if (!sp || !dh) { alert('Укажите цену и длительность'); return; }
     const cbs = document.querySelectorAll('#auctionPlayersList input[type="checkbox"]:checked');
     const ap = [];
     for (let i = 0; i < cbs.length; i++) ap.push(cbs[i].value);
-    
-    const res = await API.call('createAuction', {
-        itemName: iname, itemSection: isec, itemTier: itier, itemColor: icol,
-        itemEnhancement: Number(ienh), isPrime: ip, isBoss: ib,
-        startPrice: Number(sp), durationHours: Number(dh),
-        allowedPlayers: ap, minAttendance: Number(ma), priorityOnly: po,
-        createdBy: currentUser, itemKey: ik,
-        auctionType: auctionType, craftItems: craftItems, targetSkill: targetSkill
-    }, { debounce: true });
-    
-    if (res.success) {
-        switchAuctionTab('active', { target: document.getElementById('tabAuctionActive') });
-    }
+    try {
+        const r = await apiRequest({
+                action: 'createAuction',
+                itemName: iname, itemSection: isec, itemTier: itier, itemColor: icol,
+                itemEnhancement: Number(ienh), isPrime: ip, isBoss: ib,
+                startPrice: Number(sp), durationHours: Number(dh),
+                allowedPlayers: ap, minAttendance: Number(ma), priorityOnly: po,
+                createdBy: currentUser, itemKey: ik,
+                auctionType: auctionType, craftItems: craftItems, targetSkill: targetSkill
+            });
+        const res = await r.json();
+        if (res.success) { alert('✅ ' + res.message); switchAuctionTab('active', { target: document.getElementById('tabAuctionActive') }); }
+        else alert('❌ ' + res.message);
+    } catch (e) { alert('❌ Ошибка'); }
 }
 
 async function loadAuctionRating() {
@@ -182,11 +186,12 @@ async function loadAuctionRating() {
         return;
     }
     const iname = document.getElementById('auctionItemName').value;
-    if (!iname) { API.error('Сначала выберите предмет'); return; }
+    if (!iname) { alert('Сначала выберите предмет'); return; }
     const b = document.getElementById('auctionRatingPreview');
     if (b) b.innerHTML = '<div style="text-align:center;padding:16px;color:var(--accent);">Загрузка...</div>';
     try {
-        const res = await API.silent('getAuctionRating', { itemKey: iname });
+        const r = await apiRequest({ action: 'getAuctionRating', itemKey: iname });
+        const res = await r.json();
         if (res.success && res.rating && res.rating.length > 0 && b) {
             let html = '<div class="panel-title" style="font-size:11px;">🎯 Рейтинг участников (топ-20)</div>';
             for (let i = 0; i < res.rating.length; i++) {
@@ -200,7 +205,8 @@ async function loadAuctionRating() {
 
 async function loadActiveAuctions() {
     try {
-        const res = await API.silent('getActiveAuctions');
+        const r = await apiRequest({ action: 'getActiveAuctions' });
+        const res = await r.json();
         const l = document.getElementById('activeAuctionsList');
         if (!l) return;
         if (res.success && res.auctions.length > 0) {
@@ -236,7 +242,7 @@ function renderAuctionCard(a, isExpired) {
     const typeLabels = { 'equipment': '🗡️ Экипировка', 'craft': '🔨 Крафт', 'skill': '✨ Навык', 'standard': '⚖️ Стандарт' };
     const typeBadge = '<span class="auction-type-badge ' + (a.auctionType || 'standard') + '">' + (typeLabels[a.auctionType] || '⚖️ Стандарт') + '</span>';
     let html = '<div class="auction-card" style="' + es + '"><div class="auction-header"><div style="display:flex;gap:8px;align-items:flex-start;"><div class="auction-item-icon" id="auctionItemIcon_' + a.id + '" style="border-color:' + getIconBorderColor(a.itemColor) + ';"><span class="icon-placeholder" style="font-size:6px;">...</span></div><div><div class="auction-title">';
-    if (isExpired) html += '<span style="color:var(--danger);font-size:10px;">⚠️</span>';
+    if (isExpired) html += '<span style="color:var(--danger);font-size:10px;">⚠️ </span>';
     html += '<span class="auction-number-badge">#' + (a.auctionNumber || '?') + '</span>🔨 ' + escapeHtml(a.itemName) + ' ' + typeBadge;
     html += '</div><div style="font-size:9px;color:var(--text-dim);margin-top:2px;">' + escapeHtml(a.itemSection) + ' | ' + escapeHtml(a.itemTier) + ' | <span class="item-badge ' + cc + '">' + escapeHtml(a.itemColor) + '</span>';
     if (a.itemEnhancement > 0) html += ' +' + a.itemEnhancement;
@@ -260,7 +266,8 @@ function renderAuctionCard(a, isExpired) {
 
 async function loadCompletedAuctions() {
     try {
-        const res = await API.silent('getCompletedAuctions');
+        const r = await apiRequest({ action: 'getCompletedAuctions' });
+        const res = await r.json();
         const l = document.getElementById('completedAuctionsList');
         if (!l) return;
         if (res.success && res.auctions.length > 0) {
@@ -291,24 +298,22 @@ async function loadCompletedAuctions() {
     } catch (e) { console.error(e); }
 }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.confirm + ❌ role не отправляем
 async function deleteCompletedAuction(id) {
-    const res = await API.confirm('deleteCompletedAuction', {
-        auctionId: id,
-        requestedBy: currentUser
-    }, 'Удалить завершённый аукцион?\n\n⚠️ DKP будут возвращены!');
-    if (res.success) {
-        loadCompletedAuctions();
-        loadRecentWinners();
-        loadMyDkp();
-    }
+    if (!confirm('Удалить завершённый аукцион?\n\n⚠️ DKP будут возвращены!')) return;
+    try {
+        const r = await apiRequest({ action: 'deleteCompletedAuction', auctionId: id, role: currentRole, requestedBy: currentUser });
+        const res = await r.json();
+        if (res.success) { alert('✅ ' + res.message); loadCompletedAuctions(); loadRecentWinners(); loadMyDkp(); }
+        else alert('❌ ' + res.message);
+    } catch (e) { alert('❌ Ошибка: ' + e.message); }
 }
 
 async function openBidModal(id) {
-    if (currentRole === 'Гость') { API.error('👁 Гости не могут делать ставки'); return; }
+    if (currentRole === 'Гость') { alert('👁 Гости не могут делать ставки'); return; }
     try {
-        const res = await API.silent('getAuctionDetails', { auctionId: id, bidder: currentUser });
-        if (!res.success) { API.error(res.message); return; }
+        const r = await apiRequest({ action: 'getAuctionDetails', auctionId: id, bidder: currentUser });
+        const res = await r.json();
+        if (!res.success) { alert('Ошибка: ' + res.message); return; }
         const a = res.auction;
         const mb = a.currentBid + 1;
         const cc = getColorClass(a.itemColor);
@@ -331,7 +336,7 @@ async function openBidModal(id) {
         if (inCooldown) cooldownHtml = '<div class="cooldown-block" id="cooldownBlock"><div class="cooldown-title">⏳ Кулдаун</div><div class="cooldown-timer" id="cooldownTimer">--:--</div></div>';
         let endTimerHtml = '<div class="auction-end-timer' + (timeToEndMs < 5 * 60 * 1000 ? ' urgent' : '') + '" id="auctionEndTimer"><div style="color:var(--text-dim);font-size:9px;">До окончания:</div><div class="time-left" id="auctionEndTimeLeft">--:--:--</div></div>';
         let subscribeHtml = '<div class="auction-subscribe-bar" id="auctionSubscribeBar"><div class="subscribe-hint">🔔 <b>Подписка на аукцион</b></div><button class="subscribe-btn" id="auctionSubscribeBtn" onclick="toggleAuctionSubscription(\'' + escapeForOnclick(a.id) + '\')">Загрузка...</button><div class="subscribers-count">👥 <span class="count-value" id="auctionSubscribersCount">—</span></div></div>';
-        let content = '<h3 style="color:var(--dkp);font-family:var(--font-display);margin-bottom:10px;font-size:14px;"><span class="auction-number-badge">#' + (a.auctionNumber || '?') + '</span>🔨 ' + escapeHtml(a.itemName) + '</h3>';
+        let content = '<h3 style="color:var(--dkp);font-family:var(--font-display);margin-bottom:10px;font-size:14px;"><span class="auction-number-badge">#' + (a.auctionNumber || '?') + '</span> 🔨 ' + escapeHtml(a.itemName) + '</h3>';
         content += subscribeHtml;
         content += endTimerHtml;
         content += priorityWarning;
@@ -360,7 +365,7 @@ async function openBidModal(id) {
         if (inCooldown) startBidCooldownTimer(nextBidAt);
         startAuctionEndTimer(endTimeMs);
         loadAuctionSubscriptionStatus(id);
-    } catch (e) { API.error(e.message); }
+    } catch (e) { alert('Ошибка: ' + e.message); }
 }
 
 function closeBidModal() {
@@ -369,25 +374,18 @@ function closeBidModal() {
     if (auctionEndInterval) { clearInterval(auctionEndInterval); auctionEndInterval = null; }
 }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.call с debounce + ❌ role не отправляем
 async function placeBid(id, mb) {
-    if (currentRole === 'Гость') { API.error('👁 Гости не могут делать ставки'); return; }
+    if (currentRole === 'Гость') { alert('👁 Гости не могут делать ставки'); return; }
     const a = document.getElementById('bidAmount').value;
-    if (!a || Number(a) < mb) { API.error('Мин. ' + mb + ' DKP'); return; }
-    
-    const res = await API.confirm('placeBid', {
-        auctionId: id,
-        bidder: currentUser,
-        amount: Number(a)
-    }, 'Ставка ' + a + ' DKP?\n\n⏳ После этой ставки — кулдаун 5 минут.');
-    
-    if (res.cancelled) return;
-    
+    if (!a || Number(a) < mb) { alert('Мин. ' + mb + ' DKP'); return; }
+    if (!confirm('Ставка ' + a + ' DKP?\n\n⏳ После этой ставки — кулдаун 5 минут.')) return;
     const btn = document.getElementById('placeBidBtn');
     if (btn) { btn.disabled = true; btn.innerHTML = '<span class="loader"></span> Обработка...'; }
-    
     try {
+        const r = await apiRequest({ action: 'placeBid', auctionId: id, bidder: currentUser, amount: Number(a) });
+        const res = await r.json();
         if (res.success) {
+            alert('✅ ' + res.message);
             closeBidModal();
             loadActiveAuctions();
             loadMyDkp();
@@ -395,20 +393,16 @@ async function placeBid(id, mb) {
             if (res.cooldownSeconds) {
                 const min = Math.floor(res.cooldownSeconds / 60);
                 const sec = res.cooldownSeconds % 60;
-                API.error('⏳ ' + res.message + '\n\nПодождите ' + min + ' мин ' + sec + ' сек.');
+                alert('⏳ ' + res.message + '\n\nПодождите ' + min + ' мин ' + sec + ' сек.');
                 if (res.nextBidAvailableAt) startBidCooldownTimer(res.nextBidAvailableAt);
-            } else {
-                API.error(res.message);
-            }
+            } else alert('❌ ' + res.message);
             if (btn) { btn.disabled = false; btn.innerHTML = '💰 Сделать ставку'; }
         }
-    } catch (e) {
-        API.error('❌ Ошибка: ' + e.message);
-        if (btn) { btn.disabled = false; btn.innerHTML = '💰 Сделать ставку'; }
-    }
+    } catch (e) { alert('❌ Ошибка: ' + e.message); if (btn) { btn.disabled = false; btn.innerHTML = '💰 Сделать ставку'; } }
 }
 
 function startBidCooldownTimer(nextBidAt) {
+    if (bidCooldownInterval != null) clearInterval(bidCooldownInterval);
     function updateCooldown() {
         const now = Date.now();
         const remaining = nextBidAt - now;
@@ -429,11 +423,12 @@ function startBidCooldownTimer(nextBidAt) {
         const sec = Math.floor((remaining % 60000) / 1000);
         timerEl.innerText = String(min).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
     }
-    updateCooldown();
     bidCooldownInterval = setInterval(updateCooldown, 1000);
+    updateCooldown();
 }
 
 function startAuctionEndTimer(endTimeMs) {
+    if (auctionEndInterval != null) clearInterval(auctionEndInterval);
     function updateEndTimer() {
         const now = Date.now();
         const remaining = endTimeMs - now;
@@ -453,15 +448,16 @@ function startAuctionEndTimer(endTimeMs) {
         el.innerText = (h > 0 ? h + 'ч ' : '') + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
         if (container && remaining < 5 * 60 * 1000) container.classList.add('urgent');
     }
-    updateEndTimer();
     auctionEndInterval = setInterval(updateEndTimer, 1000);
+    updateEndTimer();
 }
 
 async function loadAuctionSubscriptionStatus(auctionId) {
     const bar = document.getElementById('auctionSubscribeBar');
     if (!bar) return;
     try {
-        const res = await API.silent('getAuctionSubscriptionStatus', { auctionId: auctionId, playerName: currentUser });
+        const r = await apiRequest({ action: 'getAuctionSubscriptionStatus', auctionId: auctionId, playerName: currentUser });
+        const res = await r.json();
         if (res.success) {
             const btn = document.getElementById('auctionSubscribeBtn');
             const count = document.getElementById('auctionSubscribersCount');
@@ -480,17 +476,19 @@ async function toggleAuctionSubscription(auctionId) {
     const isSubscribed = btn && btn.classList.contains('subscribed');
     const action = isSubscribed ? 'unsubscribeFromAuction' : 'subscribeToAuction';
     try {
-        const res = await API.call(action, { auctionId: auctionId, playerName: currentUser }, { debounce: true, silent: true });
+        const r = await apiRequest({ action: action, auctionId: auctionId, playerName: currentUser });
+        const res = await r.json();
         if (res.success) await loadAuctionSubscriptionStatus(auctionId);
-        else API.error(res.message);
-    } catch (e) { API.error('❌ Ошибка: ' + e.message); }
+        else alert('❌ ' + res.message);
+    } catch (e) { alert('❌ Ошибка: ' + e.message); }
     finally { if (btn) { btn.disabled = false; btn.style.opacity = '1'; } }
 }
 
 async function openEditCompletedAuctionModal(id) {
     currentEditAuctionId = id;
     try {
-        const res = await API.silent('getAllPlayersForValidation');
+        const r = await apiRequest({ action: 'getAllPlayersForValidation' });
+        const res = await r.json();
         const sel = document.getElementById('editAuctionWinner');
         if (res.success && sel) {
             let html = '<option value="">— Выберите —</option>';
@@ -499,7 +497,8 @@ async function openEditCompletedAuctionModal(id) {
         }
     } catch (e) {}
     try {
-        const res = await API.silent('getAuctionDetails', { auctionId: id });
+        const r = await apiRequest({ action: 'getAuctionDetails', auctionId: id });
+        const res = await r.json();
         if (res.success) {
             const a = res.auction;
             const info = document.getElementById('editAuctionInfo');
@@ -507,7 +506,7 @@ async function openEditCompletedAuctionModal(id) {
             const winner = document.getElementById('editAuctionWinner');
             if (winner) winner.value = a.currentBidder || '';
             const amount = document.getElementById('editAuctionAmount');
-            if (amount) amount.value = a.currentBid;
+            if (amount) amount.value = ''; // Explicit final debit, never prefill the raw bid.
         }
     } catch (e) {}
     document.getElementById('editAuctionModal').classList.remove('hidden');
@@ -518,24 +517,22 @@ function closeEditAuctionModal() {
     currentEditAuctionId = null;
 }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.call + ❌ role не отправляем
 async function saveCompletedAuctionEdit() {
     if (!currentEditAuctionId) return;
     const nw = document.getElementById('editAuctionWinner').value;
     const na = document.getElementById('editAuctionAmount').value;
     const m = document.getElementById('editAuctionMessage');
     if (!nw) { if (m) { m.className = 'message error'; m.innerText = 'Выберите победителя'; m.style.display = 'block'; } return; }
-    
-    const res = await API.call('editCompletedAuction', {
-        auctionId: currentEditAuctionId,
-        newWinner: nw,
-        newAmount: Number(na)
-    }, { debounce: true, silent: true });
-    
-    if (m) {
-        if (res.success) { m.className = 'message success'; m.innerText = '✅ ' + res.message; m.style.display = 'block'; setTimeout(function() { closeEditAuctionModal(); loadCompletedAuctions(); loadRecentWinners(); loadMyDkp(); }, 1500); }
-        else { m.className = 'message error'; m.innerText = '❌ ' + res.message; m.style.display = 'block'; }
-    }
+    if (!na || !Number.isFinite(Number(na)) || Number(na) <= 0) { if (m) { m.innerText = 'Введите итоговую стоимость DKP с коэффициентами'; m.className = 'message error'; m.style.display = 'block'; } return; }
+    if (!confirm('Подтвердить итоговое списание ' + Number(na) + ' DKP для ' + nw + '?')) return;
+    try {
+        const r = await apiRequest({ action: 'editCompletedAuction', auctionId: currentEditAuctionId, newWinner: nw, newAmount: Number(na), finalAmountConfirmed: true, role: currentRole });
+        const res = await r.json();
+        if (m) {
+            if (res.success) { m.className = 'message success'; m.innerText = '✅ ' + res.message; m.style.display = 'block'; setTimeout(function() { closeEditAuctionModal(); loadCompletedAuctions(); loadRecentWinners(); loadMyDkp(); }, 1500); }
+            else { m.className = 'message error'; m.innerText = '❌ ' + res.message; m.style.display = 'block'; }
+        }
+    } catch (e) { if (m) { m.className = 'message error'; m.innerText = '❌ Ошибка'; m.style.display = 'block'; } }
 }
 
 async function loadAuctionItemIcon(hid, iname, isec, icol, cid) {
@@ -546,37 +543,34 @@ async function loadAuctionItemIcon(hid, iname, isec, icol, cid) {
     } catch (e) {}
 }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.confirm + ❌ cancelledBy не передаём роль
 async function cancelAuction(id) {
-    const res = await API.confirm('cancelAuction', { auctionId: id }, 'Отменить?');
-    if (res.success) {
-        loadActiveAuctions();
-    }
+    if (!confirm('Отменить?')) return;
+    try {
+        const r = await apiRequest({ action: 'cancelAuction', auctionId: id, cancelledBy: currentRole });
+        const res = await r.json();
+        if (res.success) { alert(res.message); loadActiveAuctions(); }
+        else alert('Ошибка: ' + res.message);
+    } catch (e) { alert('Ошибка: ' + e.message); }
 }
 
 async function completeAuction(id) {
-    const res = await API.confirm('completeAuction', { auctionId: id }, 'Завершить аукцион вручную?');
-    if (res.success) {
-        loadActiveAuctions();
-        loadCompletedAuctions();
-        loadRecentWinners();
-        loadMyLootHistory();
-        loadMyDkp();
-    }
+    if (!confirm('Завершить аукцион вручную?')) return;
+    try {
+        const r = await apiRequest({ action: 'completeAuction', auctionId: id });
+        const res = await r.json();
+        if (res.success) { alert(res.message); loadActiveAuctions(); loadCompletedAuctions(); loadRecentWinners(); loadMyLootHistory(); loadMyDkp(); }
+        else alert('Ошибка: ' + res.message);
+    } catch (e) { alert('Ошибка: ' + e.message); }
 }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.confirm + ❌ role не отправляем
 async function markItemGiven(id, g) {
-    const res = await API.confirm('markItemGiven', {
-        auctionId: id,
-        given: g
-    }, (g ? 'Выдать' : 'Отменить выдачу') + '?');
-    if (res.success) {
-        loadActiveAuctions();
-        loadCompletedAuctions();
-        loadRecentWinners();
-        loadMyLootHistory();
-    }
+    if (!confirm((g ? 'Выдать' : 'Отменить выдачу') + '?')) return;
+    try {
+        const r = await apiRequest({ action: 'markItemGiven', auctionId: id, given: g, role: currentRole });
+        const res = await r.json();
+        if (res.success) { alert(res.message); loadActiveAuctions(); loadCompletedAuctions(); loadRecentWinners(); loadMyLootHistory(); }
+        else alert('Ошибка: ' + res.message);
+    } catch (e) { alert('Ошибка: ' + e.message); }
 }
 
 function getTimeLeft(et) {
@@ -608,9 +602,11 @@ function startCountdowns() {
 // ============================================================
 // ⚙️ НАСТРОЙКИ АУКЦИОНА
 // ============================================================
+
 async function loadAuctionSettings() {
     try {
-        const res = await API.silent('getAuctionSettings');
+        const r = await apiRequest({ action: 'getAuctionSettings' });
+        const res = await r.json();
         if (res.success && res.settings) {
             const s = res.settings;
             const el1 = document.getElementById('auctionRepeatBanEnabled'); if (el1) el1.checked = s.repeatBanEnabled;
@@ -631,7 +627,6 @@ async function loadAuctionSettings() {
     } catch (e) {}
 }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.call + ❌ role не отправляем
 async function saveAuctionSettings() {
     const m = document.getElementById('auctionSettingsMessage');
     const ls = document.getElementById('auctionCoefficientList').value;
@@ -641,25 +636,27 @@ async function saveAuctionSettings() {
     const bc = document.getElementById('auctionRepeatPurchaseBaseCoef');
     const mc = document.getElementById('auctionRepeatPurchaseMaxCount');
     const arsp = document.getElementById('allowRepeatSkillPurchase');
-    
-    const res = await API.call('saveAuctionSettings', {
-        repeatBanEnabled: document.getElementById('auctionRepeatBanEnabled').checked,
-        repeatBanPeriod: document.getElementById('auctionRepeatBanPeriod').value,
-        repeatBanDays: Number(document.getElementById('auctionRepeatBanDays').value),
-        coefficientEnabled: document.getElementById('auctionCoefficientEnabled').checked,
-        coefficientMode: document.getElementById('auctionCoefficientMode').value,
-        coefficientSelectiveList: sl,
-        autoExtendEnabled: ae ? ae.checked : false,
-        repeatPurchaseCoefEnabled: rp ? rp.checked : false,
-        repeatPurchaseBaseCoef: bc ? Number(bc.value) : 1.5,
-        repeatPurchaseMaxCount: mc ? Number(mc.value) : 5,
-        allowRepeatSkillPurchase: arsp ? arsp.checked : false
-    }, { debounce: true, silent: true });
-    
-    if (m) {
-        if (res.success) { m.className = 'message success'; m.innerText = '✅ Настройки сохранены'; }
-        else { m.className = 'message error'; m.innerText = res.message; }
-    }
+    try {
+        const r = await apiRequest({
+                action: 'saveAuctionSettings',
+                repeatBanEnabled: document.getElementById('auctionRepeatBanEnabled').checked,
+                repeatBanPeriod: document.getElementById('auctionRepeatBanPeriod').value,
+                repeatBanDays: Number(document.getElementById('auctionRepeatBanDays').value),
+                coefficientEnabled: document.getElementById('auctionCoefficientEnabled').checked,
+                coefficientMode: document.getElementById('auctionCoefficientMode').value,
+                coefficientSelectiveList: sl,
+                autoExtendEnabled: ae ? ae.checked : false,
+                repeatPurchaseCoefEnabled: rp ? rp.checked : false,
+                repeatPurchaseBaseCoef: bc ? Number(bc.value) : 1.5,
+                repeatPurchaseMaxCount: mc ? Number(mc.value) : 5,
+                allowRepeatSkillPurchase: arsp ? arsp.checked : false
+            });
+        const res = await r.json();
+        if (m) {
+            if (res.success) { m.className = 'message success'; m.innerText = '✅ Настройки сохранены'; }
+            else { m.className = 'message error'; m.innerText = res.message; }
+        }
+    } catch (e) { if (m) { m.className = 'message error'; m.innerText = 'Ошибка связи'; } }
     if (m) { m.style.display = 'block'; setTimeout(function() { m.style.display = 'none'; }, 3000); }
 }
 
