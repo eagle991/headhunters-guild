@@ -1,10 +1,11 @@
 // ============================================================
-// 👥 ПОЛЬЗОВАТЕЛИ АДМИН (ЭТАП 4 — через API.call)
+// 👥 ПОЛЬЗОВАТЕЛИ АДМИН
 // ============================================================
 
 async function loadPendingPlayers() {
     try {
-        const res = await API.silent('getPendingPlayers');
+        const r = await apiRequest({ action: 'getPendingPlayers' });
+        const res = await r.json();
         const l = document.getElementById('pendingPlayersList');
         if (!l) return;
         if (res.success && res.players.length > 0) {
@@ -19,19 +20,26 @@ async function loadPendingPlayers() {
 }
 
 async function approvePlayer(n) {
-    const res = await API.call('approvePlayer', { nickname: n }, { debounce: true });
-    if (res.success) API.success(res.message);
+    try {
+        const r = await apiRequest({ action: 'approvePlayer', nickname: n });
+        const res = await r.json();
+        if (res.success) { alert('✅ ' + res.message); loadPendingPlayers(); }
+    } catch (e) {}
 }
 
 async function rejectPlayer(n) {
-    const res = await API.call('rejectPlayer', { nickname: n }, { debounce: true });
-    if (res.success) API.success(res.message);
+    try {
+        const r = await apiRequest({ action: 'rejectPlayer', nickname: n });
+        const res = await r.json();
+        if (res.success) { alert('✅ ' + res.message); loadPendingPlayers(); }
+    } catch (e) {}
 }
 
 async function loadAllUsers() {
     if (currentRole !== 'Админ' && currentRole !== 'Модератор') return;
     try {
-        const res = await API.silent('getAllUsers');
+        const r = await apiRequest({ action: 'getAllUsers' });
+        const res = await r.json();
         const l = document.getElementById('usersList');
         if (!l) return;
         if (res.success && res.users.length > 0) {
@@ -72,34 +80,41 @@ async function loadAllUsers() {
     } catch (e) {}
 }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.confirm + ❌ role не отправляем
 async function setUserRole(n, r) {
-    if (currentRole !== 'Админ') { API.error('Только админ!'); return; }
-    const res = await API.confirm('setUserRole', { nickname: n, newRole: r }, '"' + n + '" → "' + r + '"?');
-    if (res.success) {
-        API.success(res.message);
-        loadAllUsers();
-    }
+    if (currentRole !== 'Админ') { alert('Только админ!'); return; }
+    if (!confirm('"' + n + '" → "' + r + '"?')) return;
+    try {
+        const rs = await apiRequest({ action: 'setUserRole', nickname: n, newRole: r });
+        const res = await rs.json();
+        if (res.success) { alert('✅ ' + res.message); loadAllUsers(); }
+        else alert('❌ ' + res.message);
+    } catch (e) { alert('❌ Ошибка'); }
 }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.confirm + ❌ role не отправляем
 async function deleteUser(n) {
-    const res = await API.confirm('deleteUser', { nickname: n, requestedBy: currentUser }, 'Удалить "' + n + '"?');
-    if (res.success) {
-        API.success(res.message);
-        loadAllUsers();
-    }
+    if (!confirm('Удалить "' + n + '"?')) return;
+    try {
+        const r = await apiRequest({ action: 'deleteUser', nickname: n, requestedBy: currentUser, role: currentRole });
+        const res = await r.json();
+        if (res.success) { alert('✅ ' + res.message); loadAllUsers(); }
+        else alert('❌ ' + res.message);
+    } catch (e) { alert('❌ Ошибка'); }
 }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.confirm + ❌ role не отправляем
 async function requestUserDeletion(n) {
-    const res = await API.confirm('deleteUser', { nickname: n, requestedBy: currentUser }, 'Запросить удаление "' + n + '"?');
-    if (res.success) API.success(res.message);
+    if (!confirm('Запросить удаление "' + n + '"?')) return;
+    try {
+        const r = await apiRequest({ action: 'deleteUser', nickname: n, requestedBy: currentUser, role: currentRole });
+        const res = await r.json();
+        if (res.success) alert('✅ ' + res.message);
+        else alert('❌ ' + res.message);
+    } catch (e) { alert('❌ Ошибка'); }
 }
 
 async function loadDeletionRequests() {
     try {
-        const res = await API.silent('getDeletionRequests');
+        const r = await apiRequest({ action: 'getDeletionRequests' });
+        const res = await r.json();
         const l = document.getElementById('deletionRequestsList');
         if (!l) return;
         if (res.success && res.requests.length > 0) {
@@ -113,25 +128,31 @@ async function loadDeletionRequests() {
     } catch (e) {}
 }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.confirm
 async function approveDeletion(id) {
-    const res = await API.confirm('approveDeletion', { requestId: id, approvedBy: currentUser }, 'Подтвердить удаление?');
-    if (res.success) {
-        API.success(res.message);
-        loadDeletionRequests();
-        loadAllUsers();
-    }
+    if (!confirm('Подтвердить удаление?')) return;
+    try {
+        const r = await apiRequest({ action: 'approveDeletion', requestId: id, approvedBy: currentUser });
+        const res = await r.json();
+        if (res.success) { alert('✅ ' + res.message); loadDeletionRequests(); loadAllUsers(); }
+        else alert('❌ ' + res.message);
+    } catch (e) { alert('❌ Ошибка'); }
 }
 
 async function rejectDeletion(id) {
-    const res = await API.confirm('rejectDeletion', { requestId: id }, 'Отклонить?');
-    if (res.success) API.success(res.message);
+    if (!confirm('Отклонить?')) return;
+    try {
+        const r = await apiRequest({ action: 'rejectDeletion', requestId: id });
+        const res = await r.json();
+        if (res.success) { alert('✅ ' + res.message); loadDeletionRequests(); }
+        else alert('❌ ' + res.message);
+    } catch (e) { alert('❌ Ошибка'); }
 }
 
 async function loadAuctionDeletionRequests() {
     if (currentRole !== 'Админ') return;
     try {
-        const res = await API.silent('getAuctionDeletionRequests');
+        const r = await apiRequest({ action: 'getAuctionDeletionRequests' });
+        const res = await r.json();
         const s = document.getElementById('auctionDeletionRequestsSection');
         const l = document.getElementById('auctionDeletionRequestsList');
         if (!s || !l) return;
@@ -152,17 +173,23 @@ async function loadAuctionDeletionRequests() {
 }
 
 async function approveAuctionDeletion(id) {
-    const res = await API.confirm('approveAuctionDeletion', { requestId: id }, 'Подтвердить удаление?');
-    if (res.success) {
-        API.success(res.message);
-        loadAuctionDeletionRequests();
-        loadCompletedAuctions();
-    }
+    if (!confirm('Подтвердить удаление?')) return;
+    try {
+        const r = await apiRequest({ action: 'approveAuctionDeletion', requestId: id });
+        const res = await r.json();
+        if (res.success) { alert('✅ ' + res.message); loadAuctionDeletionRequests(); loadCompletedAuctions(); }
+        else alert('❌ ' + res.message);
+    } catch (e) { alert('❌ Ошибка'); }
 }
 
 async function rejectAuctionDeletion(id) {
-    const res = await API.confirm('rejectAuctionDeletion', { requestId: id }, 'Отклонить?');
-    if (res.success) API.success(res.message);
+    if (!confirm('Отклонить?')) return;
+    try {
+        const r = await apiRequest({ action: 'rejectAuctionDeletion', requestId: id });
+        const res = await r.json();
+        if (res.success) { alert('✅ ' + res.message); loadAuctionDeletionRequests(); }
+        else alert('❌ ' + res.message);
+    } catch (e) { alert('❌ Ошибка'); }
 }
 
 function openBanModal(nickname) {
@@ -174,37 +201,36 @@ function openBanModal(nickname) {
 
 function closeBanModal() { document.getElementById('banModal').classList.add('hidden'); }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.confirm + ❌ role не отправляем
 async function confirmBanUser() {
     const nickname = document.getElementById('banNickname').value;
     const reason = document.getElementById('banReason').value.trim();
-    const res = await API.confirm('banUser', {
-        nickname: nickname,
-        reason: reason || 'Не указана',
-        bannedBy: currentUser
-    }, 'Заблокировать ' + nickname + '?');
-    if (res.success) {
-        API.success(res.message);
-        closeBanModal();
-        loadAllUsers();
-    }
+    if (!confirm('Заблокировать ' + nickname + '?')) return;
+    try {
+        const r = await apiRequest({ action: 'banUser', nickname: nickname, reason: reason || 'Не указана', bannedBy: currentUser, role: currentRole });
+        const res = await r.json();
+        if (res.success) { alert('✅ ' + res.message); closeBanModal(); loadAllUsers(); }
+        else alert('❌ ' + res.message);
+    } catch (e) { alert('❌ Ошибка'); }
 }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.confirm + ❌ role не отправляем
 async function unbanUser(nickname) {
-    const res = await API.confirm('unbanUser', { nickname: nickname, unbannedBy: currentUser }, 'Разблокировать ' + nickname + '?');
-    if (res.success) {
-        API.success(res.message);
-        loadAllUsers();
-    }
+    if (!confirm('Разблокировать ' + nickname + '?')) return;
+    try {
+        const r = await apiRequest({ action: 'unbanUser', nickname: nickname, unbannedBy: currentUser, role: currentRole });
+        const res = await r.json();
+        if (res.success) { alert('✅ ' + res.message); loadAllUsers(); }
+        else alert('❌ ' + res.message);
+    } catch (e) { alert('❌ Ошибка'); }
 }
 
 // ============================================================
 // 🎯 МЕРОПРИЯТИЯ АДМИН
 // ============================================================
+
 async function loadAdminEvents() {
     try {
-        const res = await API.silent('getEvents');
+        const r = await apiRequest({ action: 'getEvents' });
+        const res = await r.json();
         const l = document.getElementById('adminEventsList');
         if (!l) return;
         if (res.success && res.events.length > 0) {
@@ -222,9 +248,10 @@ async function loadAdminEvents() {
 
 async function loadEventIcon(id) {
     try {
-        const res = await API.silent('getEventIcon', { eventId: id });
+        const r = await apiRequest({ action: 'getEventIcon', eventId: id });
+        const res = await r.json();
         const c = document.getElementById('eventIcon_' + id);
-        if (c && res.success && res.iconData) c.innerHTML = '<img src="' + res.iconData + '" style="width:100%;height:100%;object-fit:cover;">';
+        if (c && res.success && res.iconData) c.innerHTML = '<img src="' + safeImageAttribute(res.iconData) + '" style="width:100%;height:100%;object-fit:cover;">';
         else if (c) c.innerHTML = '<span class="icon-placeholder">Нет</span>';
     } catch (e) {}
 }
@@ -235,14 +262,18 @@ async function addEvent(e) {
     const d = document.getElementById('newEventDkp').value;
     const m = document.getElementById('adminEventsMessage');
     if (!n || !d) { if (m) { m.className = 'message error'; m.innerText = 'Заполните поля'; m.style.display = 'block'; } return; }
-    const res = await API.call('addEvent', { name: n, dkp: Number(d), createdBy: currentUser }, { debounce: true, silent: true });
-    if (m) {
-        if (res.success) { m.className = 'message success'; m.innerText = res.message; document.getElementById('newEventName').value = ''; document.getElementById('newEventDkp').value = ''; setTimeout(function() { loadAdminEvents(); m.style.display = 'none'; }, 800); }
-        else { m.className = 'message error'; m.innerText = res.message; m.style.display = 'block'; }
-    }
+    try {
+        const r = await apiRequest({ action: 'addEvent', name: n, dkp: Number(d), createdBy: currentUser });
+        const res = await r.json();
+        if (m) {
+            if (res.success) { m.className = 'message success'; m.innerText = res.message; document.getElementById('newEventName').value = ''; document.getElementById('newEventDkp').value = ''; setTimeout(function() { loadAdminEvents(); m.style.display = 'none'; }, 800); }
+            else { m.className = 'message error'; m.innerText = res.message; m.style.display = 'block'; }
+        }
+    } catch (err) { if (m) { m.className = 'message error'; m.innerText = 'Ошибка.'; m.style.display = 'block'; } }
 }
 
 let currentEditEventId = null;
+
 function openEditEventModal(id, n, d) {
     currentEditEventId = id;
     document.getElementById('editEventId').innerText = id;
@@ -261,14 +292,18 @@ async function saveEventEdit() {
     const nd = document.getElementById('editEventDkp').value;
     const m = document.getElementById('editEventMessage');
     if (!nn) { if (m) { m.className = 'message error'; m.innerText = 'Введите название'; m.style.display = 'block'; } return; }
-    const res = await API.call('updateEvent', { eventId: currentEditEventId, newName: nn, newDkp: Number(nd) }, { debounce: true, silent: true });
-    if (m) {
-        if (res.success) { m.className = 'message success'; m.innerText = '✅ ' + res.message; m.style.display = 'block'; setTimeout(function() { closeEditEventModal(); loadAdminEvents(); loadEventsForSelect(); }, 1500); }
-        else { m.className = 'message error'; m.innerText = '❌ ' + res.message; m.style.display = 'block'; }
-    }
+    try {
+        const r = await apiRequest({ action: 'updateEvent', eventId: currentEditEventId, newName: nn, newDkp: Number(nd) });
+        const res = await r.json();
+        if (m) {
+            if (res.success) { m.className = 'message success'; m.innerText = '✅ ' + res.message; m.style.display = 'block'; setTimeout(function() { closeEditEventModal(); loadAdminEvents(); loadEventsForSelect(); }, 1500); }
+            else { m.className = 'message error'; m.innerText = '❌ ' + res.message; m.style.display = 'block'; }
+        }
+    } catch (e) { if (m) { m.className = 'message error'; m.innerText = '❌ Ошибка'; m.style.display = 'block'; } }
 }
 
 let currentDeleteEventId = null, currentDeleteEventName = null;
+
 function openDeleteEventModal(id, n) {
     currentDeleteEventId = id;
     currentDeleteEventName = n;
@@ -283,28 +318,23 @@ function openDeleteEventModal(id, n) {
 
 function closeDeleteEventModal() { document.getElementById('deleteEventModal').classList.add('hidden'); currentDeleteEventId = null; currentDeleteEventName = null; }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.confirm
 async function confirmDeleteEvent() {
     if (!currentDeleteEventId) return;
     const dr = document.getElementById('deleteEventRelated').checked;
     const rd = document.getElementById('deleteEventRevertDkp').checked;
-    const res = await API.confirm('deleteEventWithHistory', {
-        eventId: currentDeleteEventId,
-        deleteRelated: dr,
-        revertDkp: rd
-    }, 'Удалить "' + currentDeleteEventName + '"?');
-    if (res.success) {
-        API.success(res.message);
-        closeDeleteEventModal();
-        loadAdminEvents();
-        loadEventsForSelect();
-        loadEventStats();
-    }
+    if (!confirm('Удалить "' + currentDeleteEventName + '"?')) return;
+    try {
+        const r = await apiRequest({ action: 'deleteEventWithHistory', eventId: currentDeleteEventId, deleteRelated: dr, revertDkp: rd });
+        const res = await r.json();
+        if (res.success) { alert('✅ ' + res.message); closeDeleteEventModal(); loadAdminEvents(); loadEventsForSelect(); loadEventStats(); }
+        else alert('❌ ' + res.message);
+    } catch (e) { alert('❌ Ошибка'); }
 }
 
 // ============================================================
 // 🖼️ ИКОНКИ
 // ============================================================
+
 function openIconModal(t, id, n) {
     currentIconType = t; currentIconId = id; currentIconName = n;
     const m = document.getElementById('iconModal');
@@ -330,16 +360,15 @@ async function loadIconPreview(t, id) {
     const p = document.getElementById('iconPreview');
     if (!p) return;
     try {
-        let action = '';
-        let payload = {};
-        if (t === 'event') { action = 'getEventIcon'; payload = { eventId: id }; }
-        else if (t === 'skill') { action = 'getSkillIcon'; payload = { skillName: id }; }
-        else if (t === 'profession') { action = 'getProfessionIcon'; payload = { profession: id }; }
-        else { action = 'getItemIcon'; payload = { itemId: id }; }
-        const res = await API.silent(action, payload);
+        let r;
+        if (t === 'event') r = await apiRequest({ action: 'getEventIcon', eventId: id });
+        else if (t === 'skill') r = await apiRequest({ action: 'getSkillIcon', skillName: id });
+        else if (t === 'profession') r = await apiRequest({ action: 'getProfessionIcon', profession: id });
+        else r = await apiRequest({ action: 'getItemIcon', itemId: id });
+        const res = await r.json();
         if (res.success && res.iconData) {
             const sz = t === 'event' ? '200px' : '70px';
-            p.innerHTML = '<img src="' + res.iconData + '" alt="icon" style="max-width:' + sz + ';border-radius:3px;">';
+            p.innerHTML = '<img src="' + safeImageAttribute(res.iconData) + '" alt="icon" style="max-width:' + sz + ';border-radius:3px;">';
         } else p.innerHTML = '<div style="color:var(--text-dim);">Нет иконки</div>';
     } catch (e) { p.innerHTML = '<div style="color:var(--danger);">Ошибка</div>'; }
 }
@@ -347,29 +376,28 @@ async function loadIconPreview(t, id) {
 async function handleIconFileSelect(e) {
     const f = e.target.files[0];
     if (!f) return;
-    if (!f.type.startsWith('image/')) { API.error('Выберите изображение'); return; }
+    if (!f.type.startsWith('image/')) { alert('Выберите изображение'); return; }
     const rd = new FileReader();
     rd.onload = async function(ev) {
         const b = ev.target.result;
         const sz = currentIconType === 'event' ? { width: 300, height: 150 } : { width: 56, height: 56 };
         const c = await compressIconImage(b, sz);
         try {
-            let action = '';
-            let payload = { iconData: c };
-            if (currentIconType === 'event') { action = 'saveEventIcon'; payload.eventId = currentIconId; }
-            else if (currentIconType === 'skill') { action = 'saveSkillIcon'; payload.skillName = currentIconId; }
-            else if (currentIconType === 'profession') { action = 'saveProfessionIcon'; payload.profession = currentIconId; }
-            else { action = 'saveItemIcon'; payload.itemId = currentIconId; }
-            const res = await API.call(action, payload, { debounce: true, silent: true });
+            let r;
+            if (currentIconType === 'event') r = await apiRequest({ action: 'saveEventIcon', eventId: currentIconId, iconData: c });
+            else if (currentIconType === 'skill') r = await apiRequest({ action: 'saveSkillIcon', skillName: currentIconId, iconData: c });
+            else if (currentIconType === 'profession') r = await apiRequest({ action: 'saveProfessionIcon', profession: currentIconId, iconData: c });
+            else r = await apiRequest({ action: 'saveItemIcon', itemId: currentIconId, iconData: c });
+            const res = await r.json();
             if (res.success) {
-                API.success('Сохранено!');
+                alert('Сохранено!');
                 loadIconPreview(currentIconType, currentIconId);
                 if (currentIconType === 'event') loadAdminEvents();
                 else if (currentIconType === 'skill') loadAdminSkills();
                 else if (currentIconType === 'profession') { loadProfessionIconsAdmin(); loadAllProfessionIcons(); }
                 else loadAdminItems();
-            } else API.error(res.message);
-        } catch (err) { API.error(err.message); }
+            } else alert('Ошибка: ' + res.message);
+        } catch (err) { alert('Ошибка: ' + err.message); }
     };
     rd.readAsDataURL(f);
     e.target.value = '';
@@ -389,20 +417,25 @@ function compressIconImage(b, sz) {
     });
 }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.confirm
 async function deleteCurrentIcon() {
-    const res = await API.confirm('deleteIcon', {
-        type: currentIconType,
-        id: currentIconId
-    }, 'Удалить иконку?');
-    if (res.success) {
-        API.success('Удалена!');
-        closeIconModal();
-        if (currentIconType === 'event') loadAdminEvents();
-        else if (currentIconType === 'skill') loadAdminSkills();
-        else if (currentIconType === 'profession') { loadProfessionIconsAdmin(); loadAllProfessionIcons(); }
-        else loadAdminItems();
-    }
+    if (!confirm('Удалить иконку?')) return;
+    if (!currentIconType || !currentIconId) return;
+    try {
+        let r;
+        if (currentIconType === 'event') r = await apiRequest({ action: 'deleteEventIcon', eventId: currentIconId });
+        else if (currentIconType === 'skill') r = await apiRequest({ action: 'deleteSkillIcon', skillName: currentIconId });
+        else if (currentIconType === 'profession') r = await apiRequest({ action: 'deleteProfessionIcon', profession: currentIconId });
+        else r = await apiRequest({ action: 'deleteItemIcon', itemId: currentIconId });
+        const res = await r.json();
+        if (res.success) {
+            alert('Удалена!');
+            closeIconModal();
+            if (currentIconType === 'event') loadAdminEvents();
+            else if (currentIconType === 'skill') loadAdminSkills();
+            else if (currentIconType === 'profession') { loadProfessionIconsAdmin(); loadAllProfessionIcons(); }
+            else loadAdminItems();
+        } else alert('Ошибка: ' + res.message);
+    } catch (e) { alert('Ошибка: ' + e.message); }
 }
 
 async function loadProfessionIconsAdmin() {
@@ -415,7 +448,7 @@ async function loadProfessionIconsAdmin() {
         const p = ps[i];
         const ic = allProfessionIcons[p];
         html += '<div class="admin-skill-item"><div style="display:flex;align-items:center;gap:8px;flex:1;"><div class="icon-preview-small" id="profIcon_' + p.replace(/\s/g, '_') + '" onclick="openIconModal(\'profession\',\'' + escapeForOnclick(p) + '\',\'' + escapeForOnclick(p) + '\')" style="border:2px solid var(--accent);">';
-        if (ic) html += '<img src="' + ic + '" style="width:100%;height:100%;object-fit:cover;">';
+        if (ic) html += '<img src="' + safeImageAttribute(ic) + '" style="width:100%;height:100%;object-fit:cover;">';
         else html += '<span style="font-size:18px;">' + de[p] + '</span>';
         html += '</div><div><span class="admin-skill-name">' + escapeHtml(p) + '</span>';
         if (ic) html += '<span class="admin-skill-tag" style="background:var(--success-soft);color:var(--success);border-color:var(--success);">Есть</span>';
@@ -428,22 +461,25 @@ async function loadProfessionIconsAdmin() {
 }
 
 async function deleteProfessionIcon(p) {
-    const res = await API.confirm('deleteProfessionIcon', { profession: p }, 'Удалить иконку "' + p + '"?');
-    if (res.success) {
-        API.success('Удалена');
-        loadProfessionIconsAdmin();
-        loadAllProfessionIcons();
-    }
+    if (!confirm('Удалить иконку "' + p + '"?')) return;
+    try {
+        const r = await apiRequest({ action: 'deleteProfessionIcon', profession: p });
+        const res = await r.json();
+        if (res.success) { alert('✅ Удалена'); loadProfessionIconsAdmin(); loadAllProfessionIcons(); }
+        else alert('❌ ' + res.message);
+    } catch (e) { alert('❌ Ошибка: ' + e.message); }
 }
 
 // ============================================================
 // 🖼️ ФОН САЙТА
 // ============================================================
+
 async function loadSiteBackgroundSettings() {
     const p = document.getElementById('bgPreview');
     if (!p) return;
     try {
-        const res = await API.silent('getSiteBackground');
+        const r = await apiRequest({ action: 'getSiteBackground' });
+        const res = await r.json();
         if (res.success && res.backgroundImage) {
             p.style.backgroundImage = 'url(' + res.backgroundImage + ')';
             p.style.borderStyle = 'solid';
@@ -470,8 +506,8 @@ async function uploadSiteBackground() {
         try {
             const compressed = await compressImage(e.target.result, 1920, 0.85);
             if (!compressed || compressed.length < 100) { if (m) { m.className = 'message error'; m.innerText = '❌ Ошибка обработки'; m.style.display = 'block'; } return; }
-            // ✅ ИСПРАВЛЕНО (ЭТАП 4): ❌ role не отправляем
-            const res = await API.call('saveSiteBackground', { imageData: compressed }, { debounce: true, silent: true });
+            const r = await apiRequest({ action: 'saveSiteBackground', imageData: compressed, role: currentRole });
+            const res = await r.json();
             if (m) {
                 if (res.success) { m.className = 'message success'; m.innerText = '✅ ' + res.message; m.style.display = 'block'; fi.value = ''; loadSiteBackgroundSettings(); loadSiteBackground(); setTimeout(function() { m.style.display = 'none'; }, 2000); }
                 else { m.className = 'message error'; m.innerText = '❌ ' + res.message; m.style.display = 'block'; }
@@ -481,26 +517,32 @@ async function uploadSiteBackground() {
     rd.readAsDataURL(f);
 }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.confirm + ❌ role не отправляем
 async function deleteSiteBackground() {
-    const res = await API.confirm('deleteSiteBackground', {}, 'Удалить фон?');
+    if (!confirm('Удалить фон?')) return;
     const m = document.getElementById('bgSettingsMessage');
-    if (res.success) {
-        if (m) { m.className = 'message success'; m.innerText = '✅ ' + res.message; m.style.display = 'block'; }
-        document.body.style.removeProperty('--site-bg-image');
-        document.body.classList.remove('has-bg-image');
-        loadSiteBackgroundSettings();
-        loadSiteBackground();
-        setTimeout(function() { if (m) m.style.display = 'none'; }, 2000);
-    }
+    try {
+        const r = await apiRequest({ action: 'deleteSiteBackground', role: currentRole });
+        const res = await r.json();
+        if (m) {
+            if (res.success) {
+                m.className = 'message success'; m.innerText = '✅ ' + res.message; m.style.display = 'block';
+                document.body.style.removeProperty('--site-bg-image');
+                document.body.classList.remove('has-bg-image');
+                loadSiteBackgroundSettings(); loadSiteBackground();
+                setTimeout(function() { m.style.display = 'none'; }, 2000);
+            } else { m.className = 'message error'; m.innerText = '❌ ' + res.message; m.style.display = 'block'; }
+        }
+    } catch (e) { if (m) { m.className = 'message error'; m.innerText = '❌ Ошибка: ' + e.message; m.style.display = 'block'; } }
 }
 
 // ============================================================
 // 📝 ЛОГ ДЕЙСТВИЙ
 // ============================================================
+
 async function loadActionLog() {
     try {
-        const res = await API.silent('getActionLog', { limit: 200 });
+        const r = await apiRequest({ action: 'getActionLog', limit: 200 });
+        const res = await r.json();
         const l = document.getElementById('actionLogList');
         if (!l) return;
         if (res.success && res.logs && res.logs.length > 0) {
@@ -517,30 +559,35 @@ async function loadActionLog() {
 }
 
 async function clearActionLog() {
-    const res = await API.confirm('clearActionLog', {}, 'Очистить все логи?');
-    if (res.success) {
-        API.success(res.message);
-        loadActionLog();
-    }
+    if (!confirm('Очистить все логи?')) return;
+    try {
+        const r = await apiRequest({ action: 'clearActionLog' });
+        const res = await r.json();
+        if (res.success) { alert('✅ ' + res.message); loadActionLog(); }
+        else alert('❌ ' + res.message);
+    } catch (e) { alert('❌ Ошибка: ' + e.message); }
 }
 
 // ============================================================
 // 📋 СПИСКИ "У КОГО НЕТ"
 // ============================================================
+
 async function loadMissingItemNames() {
     const ty = document.getElementById('missingItemType').value;
     const ns = document.getElementById('missingItemName');
     if (!ns) return;
     try {
         if (ty === 'skill') {
-            const res = await API.silent('getSkills');
+            const r = await apiRequest({ action: 'getSkills' });
+            const res = await r.json();
             if (res.success) {
                 let html = '<option value="">— Выберите навык —</option>';
                 for (let i = 0; i < res.skills.length; i++) html += '<option value="' + escapeHtml(res.skills[i].name) + '">' + escapeHtml(res.skills[i].name) + '</option>';
                 ns.innerHTML = html;
             }
         } else {
-            const res = await API.silent('getItems');
+            const r = await apiRequest({ action: 'getItems' });
+            const res = await r.json();
             if (res.success) {
                 let html = '<option value="">— Выберите предмет —</option>';
                 for (let i = 0; i < res.items.length; i++) html += '<option value="' + escapeHtml(res.items[i].name) + '">' + escapeHtml(res.items[i].name) + ' (' + escapeHtml(res.items[i].section) + ')</option>';
@@ -558,7 +605,7 @@ async function loadMissingList() {
     if (!nm) { if (r) r.innerHTML = '<div class="empty-state">Выберите элемент</div>'; return; }
     if (r) r.innerHTML = '<div style="text-align:center;padding:16px;color:var(--accent);">Загрузка...</div>';
     try {
-        const res = await API.silent('getMissingItems', { itemType: ty, itemName: nm });
+        const res = await (await apiRequest({ action: 'getMissingItems', itemType: ty, itemName: nm })).json();
         if (res.success) {
             if (res.missing.length === 0) { if (r) r.innerHTML = '<div class="empty-state">✅ У всех есть "' + escapeHtml(nm) + '"</div>'; }
             else {
@@ -573,13 +620,14 @@ async function loadMissingList() {
 // ============================================================
 // 📤 ЭКСПОРТ ДАННЫХ
 // ============================================================
+
 async function exportData(ty) {
-    if (!isFeatureEnabled('dataExport')) { API.error('Функция выключена'); return; }
+    if (!isFeatureEnabled('dataExport')) { alert('Функция выключена'); return; }
     const r = document.getElementById('exportResult');
     if (r) r.innerHTML = '<div style="text-align:center;padding:16px;color:var(--accent);">Генерация...</div>';
     if (ty === 'guilds') {
         try {
-            const res = await API.silent('getGuilds');
+            const res = await (await apiRequest({ action: 'getGuilds' })).json();
             if (res.success && res.guilds) {
                 let csv = 'ID;Название;Лидер;Описание;Иконка;Создана;Казна DKP;Участников;Общий рейтинг\n';
                 for (const g of res.guilds) csv += g.id + ';' + g.name + ';' + g.leader + ';' + (g.description || '').replace(/;/g, ',') + ';' + g.icon + ';' + g.createdAt + ';' + g.dkp + ';' + g.membersCount + ';' + g.totalRating + '\n';
@@ -596,7 +644,7 @@ async function exportData(ty) {
         return;
     }
     try {
-        const res = await API.silent('exportData', { type: ty });
+        const res = await (await apiRequest({ action: 'exportData', type: ty })).json();
         if (res.success && res.csv && r) {
             const blob = new Blob(['\uFEFF' + res.csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
@@ -613,6 +661,7 @@ async function exportData(ty) {
 // ============================================================
 // 🖼️ МОДАЛЬНОЕ ОКНО ИЗОБРАЖЕНИЙ
 // ============================================================
+
 function openImageModal(u) {
     const img = document.getElementById('modalImage');
     if (img) img.src = u;
