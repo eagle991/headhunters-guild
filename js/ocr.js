@@ -5,7 +5,7 @@
 async function loadCharacterScreenshots() {
     if (!currentUser) return;
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getCharacterScreenshots', nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getCharacterScreenshots', nickname: currentUser });
         const res = await r.json();
         if (res.success && res.screenshots && res.screenshots.length > 0) {
             for (let i = 0; i < res.screenshots.length; i++) {
@@ -15,7 +15,7 @@ async function loadCharacterScreenshots() {
                 const block = document.getElementById('screenshotBlock' + type);
                 const preview = document.getElementById('screenshotPreview' + type);
                 if (block && preview) {
-                    preview.innerHTML = '<img src="' + s.imageData + '" onclick="event.stopPropagation(); openScreenshotZoom(\'' + escapeForOnclick(s.imageData) + '\')" style="max-width:100%;max-height:140px;cursor:zoom-in;border-radius:4px;"><button class="remove-screenshot" onclick="event.stopPropagation(); removeCharacterScreenshot(' + type + ')">✕</button>';
+                    preview.innerHTML = '<img src="' + safeImageAttribute(s.imageData) + '" onclick="event.stopPropagation(); openScreenshotZoom(\'' + escapeForOnclick(s.imageData) + '\')" style="max-width:100%;max-height:140px;cursor:zoom-in;border-radius:4px;"><button class="remove-screenshot" onclick="event.stopPropagation(); removeCharacterScreenshot(' + type + ')">✕</button>';
                     block.classList.add('has-image');
                 }
                 if (s.parsedData && Object.keys(s.parsedData).length > 0) {
@@ -39,7 +39,7 @@ async function handleCharacterScreenshot(event, type) {
     reader.onload = async function(e) {
         const base64 = e.target.result;
         characterScreenshots[type] = base64;
-        if (preview) preview.innerHTML = '<img src="' + base64 + '" onclick="event.stopPropagation(); openScreenshotZoom(\'' + escapeForOnclick(base64) + '\')" style="max-width:100%;max-height:140px;cursor:zoom-in;border-radius:4px;"><button class="remove-screenshot" onclick="event.stopPropagation(); removeCharacterScreenshot(' + type + ')">✕</button>';
+        if (preview) preview.innerHTML = '<img src="' + safeImageAttribute(base64) + '" onclick="event.stopPropagation(); openScreenshotZoom(\'' + escapeForOnclick(base64) + '\')" style="max-width:100%;max-height:140px;cursor:zoom-in;border-radius:4px;"><button class="remove-screenshot" onclick="event.stopPropagation(); removeCharacterScreenshot(' + type + ')">✕</button>';
         if (block) block.classList.add('has-image');
         if (msg) { msg.innerText = '🔍 Распознавание...'; msg.className = 'message'; msg.style.display = 'block'; }
         try {
@@ -398,11 +398,7 @@ async function saveCharacterScreenshots() {
                 if (level) parsed.level = parseInt(level.value) || 0;
             }
             try {
-                await fetch(SCRIPT_URL, {
-                    method: 'POST',
-                    body: JSON.stringify({ action: 'saveCharacterScreenshot', nickname: currentUser, screenshotType: screenshotType, imageData: imageData, parsedData: parsed }),
-                    redirect: 'follow'
-                });
+                await apiRequest({ action: 'saveCharacterScreenshot', nickname: currentUser, screenshotType: screenshotType, imageData: imageData, parsedData: parsed });
             } catch (e) { console.error('Ошибка:', e); }
         }
     }
@@ -473,7 +469,7 @@ function addScreenshots(files) {
                     so.base64 = e.target.result;
                     const c = await compressImage(e.target.result, 1200, 0.8);
                     so.base64 = c;
-                    const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'saveScreenshot', imageData: c, filename: f.name }), redirect: 'follow' });
+                    const r = await apiRequest({ action: 'saveScreenshot', imageData: c, filename: f.name });
                     if (!r.ok) throw new Error('HTTP ' + r.status);
                     const res = await r.json();
                     if (res.success) { so.screenshotId = res.screenshotId; so.status = 'done'; }
@@ -500,7 +496,7 @@ function renderScreenshotsPreview() {
         else if (s.status === 'error') sh = '<div class="upload-progress" style="color:var(--danger);">✕</div>';
         else if (s.status === 'done') sh = '<div class="upload-progress" style="color:var(--success);">✓' + si + '</div>';
         html += '<div class="screenshot-thumb">';
-        if (s.base64) html += '<img src="' + s.base64 + '" alt="screenshot" onclick="openImageModal(\'' + escapeForOnclick(s.base64) + '\')" style="cursor:pointer;">';
+        if (s.base64) html += '<img src="' + safeImageAttribute(s.base64) + '" alt="screenshot" onclick="openImageModal(\'' + escapeForOnclick(s.base64) + '\')" style="cursor:pointer;">';
         html += '<button class="remove-btn" onclick="removeScreenshot(\'' + escapeForOnclick(s.id) + '\')">✕</button>' + sh + '</div>';
     }
     el.innerHTML = html;
@@ -565,7 +561,7 @@ async function runOcrOnScreenshots() {
         if (pt) pt.innerText = '🔍 Сверка с базой (' + rn.length + ')...';
         if (pbr) pbr.style.width = '97%';
         try {
-            const vr = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getAllPlayersForValidation' }), redirect: 'follow' });
+            const vr = await apiRequest({ action: 'getAllPlayersForValidation' });
             const vres = await vr.json();
             if (vres.success) allRegisteredNicks = vres.nicks.map(function(n) { return String(n); });
         } catch (e) {}
@@ -738,7 +734,7 @@ async function submitDkpSubmission() {
     const b = document.getElementById('submitDkpBtn');
     if (b) { b.disabled = true; b.innerHTML = '<span class="loader"></span> Проверка...'; }
     try {
-        const vr = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getAllPlayersForValidation' }), redirect: 'follow' });
+        const vr = await apiRequest({ action: 'getAllPlayersForValidation' });
         const vres = await vr.json();
         if (!vres.success) throw new Error('Ошибка списка');
         const asn = vres.nicks.map(function(n) { return String(n).toLowerCase(); });
@@ -756,9 +752,7 @@ async function submitDkpSubmission() {
         }
         if (b) b.innerHTML = '<span class="loader"></span> Отправка...';
         const sids = uploadedScreenshots.filter(function(s) { return s.status === 'done' && s.screenshotId; }).map(function(s) { return s.screenshotId; });
-        const r = await fetch(SCRIPT_URL, {
-            method: 'POST',
-            body: JSON.stringify({
+        const r = await apiRequest({
                 action: 'submitDKP',
                 nickname: currentUser,
                 eventId: eid,
@@ -766,9 +760,7 @@ async function submitDkpSubmission() {
                 eventDkp: Number(ed),
                 screenshotIds: sids,
                 recognizedNicks: vnl
-            }),
-            redirect: 'follow'
-        });
+            });
         const res = await r.json();
         if (res.success) {
             showDkpSubmitMessage(res.message + ' (' + vnl.length + ')', 'success');
