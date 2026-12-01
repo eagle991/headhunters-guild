@@ -2,12 +2,18 @@
 // 🔔 УМНЫЕ УВЕДОМЛЕНИЯ
 // ============================================================
 
+const notificationRequests = new Map();
 async function loadNotifications() {
     if (!currentUser) return;
+    const user = currentUser;
+    const token = localStorage.getItem('rf_session_token');
+    const key = JSON.stringify([user, token]);
+    if (notificationRequests.has(key)) return;
+    notificationRequests.set(key, true);
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getNotifications', nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getNotifications', nickname: user });
         const res = await r.json();
-        if (!res.success) return;
+        if (!res.success || currentUser !== user || localStorage.getItem('rf_session_token') !== token) return;
         const ns = res.notifications || [];
         const uc = res.unreadCount || 0;
         const b = document.getElementById('notificationBadge');
@@ -46,7 +52,7 @@ async function loadNotifications() {
         lastNotificationCount = uc;
         const m = document.getElementById('notificationsModal');
         if (m && !m.classList.contains('hidden')) renderNotificationsList(ns);
-    } catch (e) {}
+    } catch (e) {} finally { notificationRequests.delete(key); }
 }
 
 function startNotificationPolling() {
@@ -64,10 +70,7 @@ function stopNotificationPolling() {
 
 function openNotificationsModal() {
     document.getElementById('notificationsModal').classList.remove('hidden');
-    fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getNotifications', nickname: currentUser }), redirect: 'follow' })
-        .then(function(r) { return r.json(); })
-        .then(function(res) { if (res.success) renderNotificationsList(res.notifications || []); })
-        .catch(function(e) { console.error(e); });
+    loadNotifications();
 }
 
 function closeNotificationsModal() { document.getElementById('notificationsModal').classList.add('hidden'); }
@@ -114,15 +117,17 @@ function renderNotificationsList(ns) {
     let html = '';
     for (let i = 0; i < ns.length; i++) {
         const n = ns[i];
-        const t = tl[n.type] || { icon: '📢', label: 'Уведомление', badge: '', target: '' };
-        const hasTarget = t.target && n.relatedId;
+        const type = /^[a-z0-9_]+$/.test(String(n.type)) ? String(n.type) : 'unknown';
+        const t = Object.prototype.hasOwnProperty.call(tl, type) ? tl[type] : null;
+        const display = t || { icon: '📢', label: 'Уведомление', badge: '', target: '' };
+        const hasTarget = display.target && n.relatedId;
         const rb = n.isRead
             ? '<button class="notif-action-btn read" title="Прочитано" disabled>✓</button>'
             : '<button class="notif-action-btn" onclick="event.stopPropagation(); markNotificationRead(\'' + escapeForOnclick(n.id) + '\')" title="Пометить">✓</button>';
-        const badgeHtml = t.badge ? '<span class="notification-target-badge ' + t.badge + '">' + t.target + '</span>' : '';
+        const badgeHtml = display.badge ? '<span class="notification-target-badge ' + display.badge + '">' + display.target + '</span>' : '';
         const targetClass = hasTarget ? 'has-target' : '';
-        html += '<div class="notification-item type-' + n.type + ' ' + (n.isRead ? '' : 'unread') + ' ' + targetClass + '" onclick="handleNotificationClick(\'' + escapeForOnclick(n.id) + '\',\'' + escapeForOnclick(n.relatedId || '') + '\',\'' + escapeForOnclick(n.type) + '\')">';
-        html += '<div style="flex:1;"><div class="notification-header"><span class="notification-type ' + n.type + '">' + t.icon + ' ' + t.label + badgeHtml + '</span><span class="notification-date">' + escapeHtml(n.date) + '</span></div><div class="notification-message">' + escapeHtml(n.message) + '</div></div>';
+        html += '<div class="notification-item type-' + type + ' ' + (n.isRead ? '' : 'unread') + ' ' + targetClass + '" onclick="handleNotificationClick(\'' + escapeForOnclick(n.id) + '\',\'' + escapeForOnclick(n.relatedId || '') + '\',\'' + escapeForOnclick(n.type) + '\')">';
+        html += '<div style="flex:1;"><div class="notification-header"><span class="notification-type ' + type + '">' + display.icon + ' ' + display.label + badgeHtml + '</span><span class="notification-date">' + escapeHtml(n.date) + '</span></div><div class="notification-message">' + escapeHtml(n.message) + '</div></div>';
         html += '<div style="display:flex;flex-direction:column;gap:2px;margin-left:6px;">' + rb + '<button class="notif-action-btn delete" onclick="event.stopPropagation(); deleteNotification(\'' + escapeForOnclick(n.id) + '\')" title="Удалить">✕</button></div>';
         html += '</div>';
     }
@@ -131,7 +136,7 @@ function renderNotificationsList(ns) {
 
 async function markNotificationRead(id) {
     try {
-        await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'markNotificationRead', notificationId: id, nickname: currentUser }), redirect: 'follow' });
+        await apiRequest({ action: 'markNotificationRead', notificationId: id, nickname: currentUser });
         loadNotifications();
     } catch (e) {}
 }
@@ -139,7 +144,7 @@ async function markNotificationRead(id) {
 async function deleteNotification(id) {
     if (!confirm('Удалить уведомление?')) return;
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'deleteNotification', notificationId: id, nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'deleteNotification', notificationId: id, nickname: currentUser });
         const res = await r.json();
         if (res.success) loadNotifications();
         else alert('❌ ' + res.message);
@@ -148,7 +153,7 @@ async function deleteNotification(id) {
 
 async function handleNotificationClick(id, rid, t) {
     try {
-        await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'markNotificationRead', notificationId: id, nickname: currentUser }), redirect: 'follow' });
+        await apiRequest({ action: 'markNotificationRead', notificationId: id, nickname: currentUser });
     } catch (e) {}
     let targetTab = 'home';
     let targetAction = null;
@@ -197,7 +202,7 @@ async function handleNotificationClick(id, rid, t) {
 
 async function markAllNotificationsRead() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'clearAllNotifications', nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'clearAllNotifications', nickname: currentUser });
         const res = await r.json();
         if (res.success) loadNotifications();
     } catch (e) {}
