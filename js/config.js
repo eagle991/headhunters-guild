@@ -1,19 +1,16 @@
 // ============================================================
-// ⚙️ КОНФИГУРАЦИЯ RF ONLINE NEXT v17.20 (ЭТАП 2 — БЕЗ КЛЮЧЕЙ)
+// ⚙️ КОНФИГУРАЦИЯ RF ONLINE NEXT v17.20
 // ============================================================
 
 const APP_VERSION = '17.20';
-const SCRIPT_URL_BASE = 'https://script.google.com/macros/s/AKfycbwZ2np1XdgdFSsZfAN4FfIOAooR8pKchjjgWE3Oug22c6UcmasKIBMAikWrbmBefSa8/exec';
+const SCRIPT_URL_BASE = 'REPLACE_WITH_TEST_APPS_SCRIPT_URL';
 const SCRIPT_URL = SCRIPT_URL_BASE + '?v=' + APP_VERSION + '&_t=' + Date.now();
 const NOTIFICATION_POLL_INTERVAL = 20000;
-
-// ❌ ADMIN_KEY и MOD_KEY БОЛЬШЕ НЕТ НА КЛИЕНТЕ!
-// Они хранятся в защищённом хранилище Google Apps Script (PropertiesService).
-// Получить ключи можно только через функцию showSecretKeys() в редакторе Apps Script.
 
 // ============================================================
 // 🌍 ГЛОБАЛЬНОЕ СОСТОЯНИЕ
 // ============================================================
+
 let currentUser = null;
 let currentRole = null;
 
@@ -90,5 +87,5 @@ let guildRecognizedNicks = [];
 // Зум
 let currentZoomLevel = 1;
 
-console.log('%c🌌 RF ONLINE NEXT v' + APP_VERSION + ' (SECURE MODE — ЭТАП 2)', 'color: #10b981; font-size: 16px; font-weight: bold;');
-console.log('%c✅ Конфигурация загружена (без секретных ключей)', 'color: #10b981; font-size: 12px;');
+console.log('%c🌌 RF ONLINE NEXT v' + APP_VERSION, 'color: #2563eb; font-size: 16px; font-weight: bold;');
+console.log('%c✅ Конфигурация загружена', 'color: #10b981; font-size: 12px;');
