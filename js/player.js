@@ -4,7 +4,7 @@
 
 async function loadPlayerData() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPlayerData', nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getPlayerData', nickname: currentUser });
         const res = await r.json();
         const f = document.getElementById('playerDataForm');
         const am = document.getElementById('approvedMessage');
@@ -79,7 +79,7 @@ async function savePlayerData(e) {
             collections: document.getElementById('collections').value,
             profession: document.getElementById('profession').value
         };
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload), redirect: 'follow' });
+        const r = await apiRequest(payload);
         const res = await r.json();
         if (m) {
             if (res.success) { m.className = 'message success'; m.innerText = res.message; setTimeout(loadPlayerData, 1000); }
@@ -94,7 +94,7 @@ async function loadUserEmail() {
     const i = document.getElementById('userEmail');
     if (!i) return;
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getUserEmail', nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getUserEmail', nickname: currentUser });
         const res = await r.json();
         if (res.success) i.value = res.email || '';
     } catch (e) {}
@@ -110,7 +110,7 @@ async function saveUserEmail() {
         return;
     }
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'saveUserEmail', nickname: currentUser, email: em }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'saveUserEmail', nickname: currentUser, email: em });
         const res = await r.json();
         if (m) {
             if (res.success) { m.className = 'message success'; m.innerText = '✅ Email сохранён'; }
@@ -129,7 +129,7 @@ async function loadFriends() {
     const s = document.getElementById('friendsSection');
     if (s) s.style.display = 'block';
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getFriends', nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getFriends', nickname: currentUser });
         const res = await r.json();
         if (res.success) {
             const fr = res.friends || [];
@@ -156,7 +156,7 @@ async function addFriend() {
     const f = i.value.trim();
     if (!f) { alert('Введите ник друга'); return; }
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'addFriend', nickname: currentUser, friend: f }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'addFriend', nickname: currentUser, friend: f });
         const res = await r.json();
         if (res.success) { alert('✅ ' + res.message); i.value = ''; loadFriends(); }
         else alert('❌ ' + res.message);
@@ -166,7 +166,7 @@ async function addFriend() {
 async function removeFriend(f) {
     if (!confirm('Удалить ' + f + ' из друзей?')) return;
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'removeFriend', nickname: currentUser, friend: f }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'removeFriend', nickname: currentUser, friend: f });
         const res = await r.json();
         if (res.success) { alert('✅ Удалён'); loadFriends(); }
         else alert('❌ ' + res.message);
@@ -182,9 +182,9 @@ async function loadCosmeticsShop() {
     const s = document.getElementById('cosmeticsSection');
     if (s) s.style.display = 'block';
     try {
-        const sr = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getCosmeticsShop' }), redirect: 'follow' });
+        const sr = await apiRequest({ action: 'getCosmeticsShop' });
         const sres = await sr.json();
-        const pr = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPlayerCosmetics', nickname: currentUser }), redirect: 'follow' });
+        const pr = await apiRequest({ action: 'getPlayerCosmetics', nickname: currentUser });
         const pres = await pr.json();
         if (sres.success && pres.success) {
             const ownedIds = (pres.owned || []).map(function(o) { return o.id; });
@@ -214,7 +214,7 @@ async function loadCosmeticsShop() {
 async function buyCosmetic(id, price) {
     if (!confirm('Купить за ' + price + ' DKP?')) return;
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'buyCosmetic', nickname: currentUser, itemId: id }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'buyCosmetic', nickname: currentUser, itemId: id });
         const res = await r.json();
         if (res.success) { alert('✅ ' + res.message); loadCosmeticsShop(); loadMyDkp(); loadAchievements(); }
         else alert('❌ ' + res.message);
@@ -223,7 +223,7 @@ async function buyCosmetic(id, price) {
 
 async function equipCosmetic(slot, id) {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'equipCosmetic', nickname: currentUser, slot: slot, itemId: id }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'equipCosmetic', nickname: currentUser, slot: slot, itemId: id });
         const res = await r.json();
         if (res.success) { alert('✅ Экипировано'); loadCosmeticsShop(); }
         else alert('❌ ' + res.message);
@@ -232,7 +232,7 @@ async function equipCosmetic(slot, id) {
 
 async function unequipCosmetic(slot) {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'equipCosmetic', nickname: currentUser, slot: slot, itemId: '' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'equipCosmetic', nickname: currentUser, slot: slot, itemId: '' });
         const res = await r.json();
         if (res.success) { alert('✅ Снято'); loadCosmeticsShop(); }
         else alert('❌ ' + res.message);
@@ -248,7 +248,7 @@ async function loadTwinksInfo() {
     const s = document.getElementById('twinksSection');
     if (s) s.style.display = 'block';
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getMainAccount', nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getMainAccount', nickname: currentUser });
         const res = await r.json();
         if (res.success) {
             const i = document.getElementById('twinksInfo');
@@ -270,7 +270,7 @@ async function linkTwinkAdmin() {
     const msg = document.getElementById('twinksMessage');
     if (!m || !t) { if (msg) { msg.className = 'message error'; msg.innerText = '❌ Заполните поля'; msg.style.display = 'block'; } return; }
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'linkTwink', mainNick: m, twinkNick: t }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'linkTwink', mainNick: m, twinkNick: t });
         const res = await r.json();
         if (msg) {
             if (res.success) { msg.className = 'message success'; msg.innerText = '✅ ' + res.message; document.getElementById('twinkMainNick').value = ''; document.getElementById('twinkTwinkNick').value = ''; }
@@ -295,7 +295,7 @@ async function loadAchievements() {
     const s = document.getElementById('achievementsSection');
     if (s) s.style.display = 'block';
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getAchievements', nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getAchievements', nickname: currentUser });
         const res = await r.json();
         if (res.success) {
             const unlockedIds = (res.unlocked || []).map(function(a) { return a.id; });
@@ -320,7 +320,7 @@ async function loadPlayerLevel() {
     const s = document.getElementById('levelSection');
     if (s) s.style.display = 'block';
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPlayerLevel', nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getPlayerLevel', nickname: currentUser });
         const res = await r.json();
         if (res.success) {
             const d = document.getElementById('levelDisplay');
@@ -334,7 +334,7 @@ async function loadDailyBonus() {
     const s = document.getElementById('dailyBonusSection');
     if (s) s.style.display = 'block';
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getDailyBonusStatus', nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getDailyBonusStatus', nickname: currentUser });
         const res = await r.json();
         if (res.success) {
             const rewards = [50, 75, 100, 150, 200, 300, 500];
@@ -364,7 +364,7 @@ async function claimDailyBonus() {
     btn.disabled = true;
     btn.innerHTML = '<span class="loader"></span> ...';
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'claimDailyBonus', nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'claimDailyBonus', nickname: currentUser });
         const res = await r.json();
         if (res.success) { alert('🎁 ' + res.message + '\n\nСледующий бонус: ' + res.nextReward + ' DKP'); loadDailyBonus(); loadMyDkp(); loadPlayerLevel(); }
         else { alert('❌ ' + res.message); btn.disabled = false; btn.innerHTML = '🎁 Забрать бонус'; }
@@ -376,7 +376,7 @@ async function loadPersonalStats() {
     const s = document.getElementById('personalStatsSection');
     if (s) s.style.display = 'block';
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPersonalStats', nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getPersonalStats', nickname: currentUser });
         const res = await r.json();
         if (res.success && res.stats) {
             const st = res.stats;
@@ -400,8 +400,8 @@ async function viewPlayerCabinet(nickname) {
     modal.classList.remove('hidden');
     try {
         const [dataRes, skillsRes] = await Promise.all([
-            fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPlayerData', nickname: nickname }), redirect: 'follow' }).then(r => r.json()),
-            fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPlayerSkills', nickname: nickname }), redirect: 'follow' }).then(r => r.json())
+            apiRequest({ action: 'getPlayerData', nickname: nickname }).then(r => r.json()),
+            apiRequest({ action: 'getPlayerSkills', nickname: nickname }).then(r => r.json())
         ]);
         let html = '';
         const colorMap = { 'Белый': '#94a3b8', 'Зеленый': 'var(--success)', 'Синий': 'var(--accent)', 'Фиолетовый': '#6b4aa8', 'Желтый': 'var(--gold)', 'Красный': 'var(--danger)' };
@@ -420,7 +420,7 @@ async function viewPlayerCabinet(nickname) {
         } else html += '<div class="empty-state">Данные не найдены</div>';
         if (window._playerGuilds && window._playerGuilds[nickname]) {
             const g = window._playerGuilds[nickname];
-            html += '<div style="margin-top:10px;padding:8px;background:var(--warning-soft);border:1px solid var(--warning);border-radius:var(--radius-sm);font-size:11px;"><b>🏰 Гильдия:</b> ' + (g.emblemData ? '<img src="' + g.emblemData + '" class="guild-emblem-badge">' : g.guildIcon) + ' ' + escapeHtml(g.guildName) + '</div>';
+            html += '<div style="margin-top:10px;padding:8px;background:var(--warning-soft);border:1px solid var(--warning);border-radius:var(--radius-sm);font-size:11px;"><b>🏰 Гильдия:</b> ' + (g.emblemData ? '<img src="' + safeImageAttribute(g.emblemData) + '" class="guild-emblem-badge">' : g.guildIcon) + ' ' + escapeHtml(g.guildName) + '</div>';
         }
         if (skillsRes.success && skillsRes.data && skillsRes.data.skills && skillsRes.data.skills.length > 0) {
             html += '<div style="margin-top:12px;"><div class="panel-title" style="font-size:11px;">🎯 Навыки (' + skillsRes.data.skills.length + ')</div><div class="approved-skills">';
