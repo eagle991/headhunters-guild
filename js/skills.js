@@ -4,10 +4,10 @@
 
 async function loadPlayerSkills() {
     try {
-        const sr = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getSkills' }), redirect: 'follow' });
+        const sr = await apiRequest({ action: 'getSkills' });
         const sres = await sr.json();
         if (sres.success) allSkills = sres.skills;
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPlayerSkills', nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getPlayerSkills', nickname: currentUser });
         const res = await r.json();
         const f = document.getElementById('skillsForm');
         const am = document.getElementById('skillsApprovedMessage');
@@ -98,11 +98,7 @@ function buildSkillsForm() {
 
 async function loadApprovedSkillIconWithColor(n, containerId, borderColor) {
     try {
-        const r = await fetch(SCRIPT_URL, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'getSkillIcon', skillName: n }),
-            redirect: 'follow'
-        });
+        const r = await apiRequest({ action: 'getSkillIcon', skillName: n });
         const res = await r.json();
         const c = document.getElementById(containerId);
         
@@ -112,7 +108,7 @@ async function loadApprovedSkillIconWithColor(n, containerId, borderColor) {
         }
         
         if (res.success && res.iconData) {
-            c.innerHTML = '<img src="' + res.iconData + '" style="width:100%;height:100%;object-fit:cover;">';
+            c.innerHTML = '<img src="' + safeImageAttribute(res.iconData) + '" style="width:100%;height:100%;object-fit:cover;">';
             c.style.border = '2px solid ' + borderColor;
         } else {
             c.innerHTML = '<span class="icon-placeholder" style="font-size:8px;">Нет</span>';
@@ -137,7 +133,7 @@ async function savePlayerSkills(e) {
     const sel = [];
     for (let i = 0; i < cbs.length; i++) { if (cbs[i].checked) sel.push(allSkills[i].name); }
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'savePlayerSkills', nickname: currentUser, skills: sel }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'savePlayerSkills', nickname: currentUser, skills: sel });
         const res = await r.json();
         if (m) {
             if (res.success) { m.className = 'message success'; m.innerText = res.message; setTimeout(loadPlayerSkills, 1000); }
@@ -154,7 +150,7 @@ async function savePlayerSkills(e) {
 async function loadAdminSkills() {
     try {
         const an = isFeatureEnabled('skillRarity') ? 'getSkillsWithRarity' : 'getSkills';
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: an }), redirect: 'follow' });
+        const r = await apiRequest({ action: an });
         const res = await r.json();
         const l = document.getElementById('adminSkillsList');
         if (!l) return;
@@ -193,11 +189,7 @@ async function loadAdminSkills() {
 
 async function loadSkillIconWithColor(n, borderColor) {
     try {
-        const r = await fetch(SCRIPT_URL, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'getSkillIcon', skillName: n }),
-            redirect: 'follow'
-        });
+        const r = await apiRequest({ action: 'getSkillIcon', skillName: n });
         const res = await r.json();
         const sn = n.replace(/[^a-zA-Z0-9а-яА-Я]/g, '_');
         const c = document.getElementById('skillIcon_' + sn);
@@ -208,7 +200,7 @@ async function loadSkillIconWithColor(n, borderColor) {
         }
         
         if (res.success && res.iconData) {
-            c.innerHTML = '<img src="' + res.iconData + '" style="width:100%;height:100%;object-fit:cover;">';
+            c.innerHTML = '<img src="' + safeImageAttribute(res.iconData) + '" style="width:100%;height:100%;object-fit:cover;">';
             c.style.border = '2px solid ' + borderColor;
         } else {
             c.innerHTML = '<span class="icon-placeholder">Нет</span>';
@@ -221,7 +213,7 @@ async function loadSkillIconWithColor(n, borderColor) {
 
 async function setSkillColor(n, c) {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'setSkillColor', skillName: n, color: c, role: currentRole }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'setSkillColor', skillName: n, color: c, role: currentRole });
         const res = await r.json();
         if (res.success) loadAdminSkills();
         else alert('❌ ' + res.message);
@@ -233,7 +225,7 @@ async function addSkill(e) {
     const i = document.getElementById('newSkillName');
     const m = document.getElementById('adminSkillsMessage');
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'addSkill', skillName: i.value }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'addSkill', skillName: i.value });
         const res = await r.json();
         if (m) {
             if (res.success) { m.className = 'message success'; m.innerText = res.message; i.value = ''; setTimeout(function() { loadAdminSkills(); m.style.display = 'none'; }, 800); }
@@ -246,7 +238,7 @@ async function removeSkill(n) {
     if (!confirm('Удалить "' + n + '"?')) return;
     const m = document.getElementById('adminSkillsMessage');
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'removeSkill', skillName: n }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'removeSkill', skillName: n });
         const res = await r.json();
         if (m) {
             if (res.success) { m.className = 'message success'; m.innerText = res.message; setTimeout(function() { loadAdminSkills(); m.style.display = 'none'; }, 800); }
@@ -257,7 +249,7 @@ async function removeSkill(n) {
 
 async function loadPendingSkills() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPendingSkills' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getPendingSkills' });
         const res = await r.json();
         const l = document.getElementById('pendingSkillsList');
         if (!l) return;
@@ -278,7 +270,7 @@ async function loadPendingSkills() {
 
 async function approveSkills(n) {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'approveSkills', nickname: n }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'approveSkills', nickname: n });
         const res = await r.json();
         if (res.success) { alert('✅ ' + res.message); loadPendingSkills(); }
     } catch (e) {}
@@ -286,7 +278,7 @@ async function approveSkills(n) {
 
 async function rejectSkills(n) {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'rejectSkills', nickname: n }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'rejectSkills', nickname: n });
         const res = await r.json();
         if (res.success) { alert('✅ ' + res.message); loadPendingSkills(); }
     } catch (e) {}
