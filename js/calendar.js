@@ -4,7 +4,7 @@
 
 async function loadCalendarPlayers() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getAllPlayersForValidation' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getAllPlayersForValidation' });
         const res = await r.json();
         const s = document.getElementById('calendarPlayerFilter');
         if (res.success && s) {
@@ -30,7 +30,7 @@ async function loadCalendar() {
     const p = document.getElementById('calendarPlayerFilter').value;
     if (!s || !e) { alert('Выберите даты'); return; }
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getAttendance', startDate: s, endDate: e, nickname: p || null }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getAttendance', startDate: s, endDate: e, nickname: p || null });
         const res = await r.json();
         if (res.success) renderCalendar(res.records, s, e, p);
         else alert('Ошибка: ' + res.message);
@@ -43,7 +43,7 @@ async function loadMyCalendar() {
     if (!s || !e) { alert('Выберите даты'); return; }
     document.getElementById('calendarPlayerFilter').value = currentUser;
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getAttendance', startDate: s, endDate: e, nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getAttendance', startDate: s, endDate: e, nickname: currentUser });
         const res = await r.json();
         if (res.success) renderCalendar(res.records, s, e, currentUser);
         else alert('Ошибка: ' + res.message);
@@ -112,7 +112,7 @@ function renderCalendar(recs, sd, ed, pf) {
 
 async function loadTodayActivity() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getTodayActivity' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getTodayActivity' });
         const res = await r.json();
         const b = document.getElementById('todayActivityBlock');
         if (!b) return;
@@ -141,7 +141,7 @@ async function loadTodayActivity() {
 
 async function loadWeeklyActivity() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getWeeklyActivity' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getWeeklyActivity' });
         const res = await r.json();
         const b = document.getElementById('weeklyActivityBlock');
         if (!b) return;
@@ -163,7 +163,7 @@ async function loadWeeklyActivity() {
 
 async function loadEventStats() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getEventStats' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getEventStats' });
         const res = await r.json();
         const b = document.getElementById('eventStatsBlock');
         if (!b) return;
@@ -188,7 +188,7 @@ async function loadEventStats() {
 
 async function loadRecentWinners() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getAuctionHistory', limit: 10 }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getAuctionHistory', limit: 10 });
         const res = await r.json();
         if (!res.success) return;
         recentAuctionHistory = res.history || [];
@@ -223,7 +223,7 @@ async function loadMyLootHistory() {
     const b = document.getElementById('myLootHistory');
     if (!b) return;
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPlayerUnifiedLootHistory', nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getPlayerUnifiedLootHistory', nickname: currentUser });
         const res = await r.json();
         if (!res.success || !res.history || res.history.length === 0) { b.innerHTML = '<div class="empty-state">Вы ещё ничего не получали</div>'; return; }
         let html = '';
