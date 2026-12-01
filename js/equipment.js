@@ -4,13 +4,13 @@
 
 async function loadPlayerItems() {
     try {
-        const sr = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getEquipmentSections' }), redirect: 'follow' });
+        const sr = await apiRequest({ action: 'getEquipmentSections' });
         const sres = await sr.json();
         if (sres.success) equipmentSections = sres.sections;
-        const ir = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getItems' }), redirect: 'follow' });
+        const ir = await apiRequest({ action: 'getItems' });
         const ires = await ir.json();
         if (ires.success) allItems = ires.items;
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPlayerItems', nickname: currentUser }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getPlayerItems', nickname: currentUser });
         const res = await r.json();
         const f = document.getElementById('equipmentForm');
         const am = document.getElementById('equipmentApprovedMessage');
@@ -149,7 +149,7 @@ async function savePlayerItems(e) {
     const m = document.getElementById('equipmentMessage');
     if (b) { b.disabled = true; b.innerHTML = '<span class="loader"></span> ...'; }
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'savePlayerItems', nickname: currentUser, selections: playerItemSelections }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'savePlayerItems', nickname: currentUser, selections: playerItemSelections });
         const res = await r.json();
         if (m) {
             if (res.success) { m.className = 'message success'; m.innerText = res.message; setTimeout(function() { loadPlayerItems(); m.style.display = 'none'; }, 1000); }
@@ -174,7 +174,7 @@ function renderMmorpgInventory() {
     if (cn) cn.innerText = currentUser;
     const silhouette = document.getElementById('characterSilhouette');
     if (silhouette && myPlayerData.bioSuitIcon) {
-        silhouette.innerHTML = '<img src="' + myPlayerData.bioSuitIcon + '" alt="' + escapeHtml(myPlayerData.bioSuitName || 'Биокостюм') + '">';
+        silhouette.innerHTML = '<img src="' + safeImageAttribute(myPlayerData.bioSuitIcon) + '" alt="' + escapeHtml(myPlayerData.bioSuitName || 'Биокостюм') + '">';
         silhouette.classList.add('has-biosuit');
         silhouette.style.borderColor = getIconBorderColor(myPlayerData.bioSuitColor || 'Белый');
     } else if (silhouette) {
@@ -236,7 +236,7 @@ function renderMmorpgInventory() {
 async function loadAdminItems() {
     try {
         if (equipmentSections.length === 0) await loadEquipmentSectionsDynamic();
-        const ir = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getItems' }), redirect: 'follow' });
+        const ir = await apiRequest({ action: 'getItems' });
         const ires = await ir.json();
         if (ires.success) allItems = ires.items;
         const ns = document.getElementById('newItemSection');
@@ -280,11 +280,7 @@ function renderAdminItems() {
 
 async function loadItemIcon(id) {
     try {
-        const r = await fetch(SCRIPT_URL, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'getItemIcon', itemId: Number(id) }),
-            redirect: 'follow'
-        });
+        const r = await apiRequest({ action: 'getItemIcon', itemId: Number(id) });
         const res = await r.json();
         const c = document.getElementById('itemIcon_' + id);
         
@@ -296,7 +292,7 @@ async function loadItemIcon(id) {
         if (res.success && res.iconData) {
             const it = allItems.find(function(x) { return x.id === id; });
             const bc = it ? getIconBorderColor(it.color) : 'var(--border)';
-            c.innerHTML = '<img src="' + res.iconData + '" style="width:100%;height:100%;object-fit:cover;border-radius:3px;">';
+            c.innerHTML = '<img src="' + safeImageAttribute(res.iconData) + '" style="width:100%;height:100%;object-fit:cover;border-radius:3px;">';
             c.style.border = '2px solid ' + bc;
         } else {
             c.innerHTML = '<span class="icon-placeholder">Нет</span>';
@@ -320,7 +316,7 @@ async function addItem(e) {
         color: document.getElementById('newItemColor').value
     };
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(p), redirect: 'follow' });
+        const r = await apiRequest(p);
         const res = await r.json();
         if (m) {
             if (res.success) { m.className = 'message success'; m.innerText = res.message; document.getElementById('newItemName').value = ''; setTimeout(function() { loadAdminItems(); m.style.display = 'none'; }, 800); }
@@ -332,7 +328,7 @@ async function addItem(e) {
 async function removeItem(id) {
     if (!confirm('Удалить?')) return;
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'removeItem', itemId: id }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'removeItem', itemId: id });
         const res = await r.json();
         if (res.success) { alert('✅ ' + res.message); loadAdminItems(); }
         else alert('❌ ' + res.message);
@@ -341,10 +337,10 @@ async function removeItem(id) {
 
 async function loadPendingEquipment() {
     try {
-        const ir = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getItems' }), redirect: 'follow' });
+        const ir = await apiRequest({ action: 'getItems' });
         const ires = await ir.json();
         if (ires.success) allItems = ires.items;
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getPendingItems' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getPendingItems' });
         const res = await r.json();
         const l = document.getElementById('pendingEquipmentList');
         if (!l) return;
@@ -375,7 +371,7 @@ async function loadPendingEquipment() {
 
 async function approveEquipment(n) {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'approveItems', nickname: n }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'approveItems', nickname: n });
         const res = await r.json();
         if (res.success) { alert('✅ ' + res.message); loadPendingEquipment(); }
     } catch (e) {}
@@ -383,7 +379,7 @@ async function approveEquipment(n) {
 
 async function rejectEquipment(n) {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'rejectItems', nickname: n }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'rejectItems', nickname: n });
         const res = await r.json();
         if (res.success) { alert('✅ ' + res.message); loadPendingEquipment(); }
     } catch (e) {}
@@ -395,7 +391,7 @@ async function rejectEquipment(n) {
 
 async function loadEquipmentSectionsDynamic() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getEquipmentSectionsList' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getEquipmentSectionsList' });
         const res = await r.json();
         if (res.success && res.sections && res.sections.length > 0) equipmentSections = res.sections;
         else equipmentSections = ['Оружие','Шея','Грудь','Штаны','Колени','Венец','Серьга','Ожерелье','Браслет','Кольцо','Привод','Звездочет','Руки','Биокостюм','Ровер','Материал'];
@@ -408,7 +404,7 @@ async function loadEquipmentSectionsDynamic() {
 
 async function loadAuctionSectionsDynamic() {
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'getEquipmentSectionsList' }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'getEquipmentSectionsList' });
         const res = await r.json();
         const sel = document.getElementById('auctionItemSection');
         if (sel && res.success && res.sections && res.sections.length > 0) {
@@ -424,7 +420,7 @@ async function addEquipmentSection() {
     const name = document.getElementById('newSectionName').value.trim();
     if (!name) { alert('Введите название'); return; }
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'addEquipmentSection', name: name }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'addEquipmentSection', name: name });
         const res = await r.json();
         if (res.success) { alert('✅ ' + res.message); document.getElementById('newSectionName').value = ''; loadEquipmentSectionsDynamic(); loadAuctionSectionsDynamic(); }
         else alert('❌ ' + res.message);
@@ -434,7 +430,7 @@ async function addEquipmentSection() {
 async function deleteEquipmentSection(name) {
     if (!confirm('Удалить раздел "' + name + '"?')) return;
     try {
-        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'deleteEquipmentSection', name: name }), redirect: 'follow' });
+        const r = await apiRequest({ action: 'deleteEquipmentSection', name: name });
         const res = await r.json();
         if (res.success) { alert('✅ ' + res.message); loadEquipmentSectionsDynamic(); loadAuctionSectionsDynamic(); }
         else alert('❌ ' + res.message);
