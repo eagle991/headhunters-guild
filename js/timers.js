@@ -1,15 +1,17 @@
 // ============================================================
-// ⏰ ТАЙМЕРЫ МЕРОПРИЯТИЙ — ПОЛНАЯ ВЕРСИЯ (ЭТАП 4)
+// ⏰ ТАЙМЕРЫ МЕРОПРИЯТИЙ — ПОЛНАЯ ВЕРСИЯ
 // ============================================================
 
 const DAYS_OF_WEEK = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
 const DAYS_OF_WEEK_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+
 let eventTimersData = [];
 let eventTimersInterval = null;
 
 // ============================================================
 // ⚙️ ГЛОБАЛЬНЫЕ НАСТРОЙКИ ТАЙМЕРОВ
 // ============================================================
+
 let timerSettings = {
     eventDurationMinutes: 120,
     showPassedTimers: true,
@@ -23,7 +25,8 @@ let timerSettings = {
 
 async function loadTimerSettings() {
     try {
-        const res = await API.silent('getTimerSettings');
+        const r = await apiRequest({ action: 'getTimerSettings' });
+        const res = await r.json();
         if (res.success && res.settings) {
             timerSettings = Object.assign({}, timerSettings, res.settings);
             applyTimerSettingsToForm();
@@ -43,6 +46,7 @@ function applyTimerSettingsToForm() {
     const colorActive = document.getElementById('timerColorActive');
     const colorPassed = document.getElementById('timerColorPassed');
     const colorUpcoming = document.getElementById('timerColorUpcoming');
+    
     if (duration) duration.value = timerSettings.eventDurationMinutes;
     if (showPassed) showPassed.checked = timerSettings.showPassedTimers;
     if (sortActive) sortActive.checked = timerSettings.sortActiveFirst;
@@ -58,6 +62,7 @@ function applyTimerSettingsToStyles() {
     root.style.setProperty('--timer-color-active', timerSettings.statusColorActive);
     root.style.setProperty('--timer-color-passed', timerSettings.statusColorPassed);
     root.style.setProperty('--timer-color-upcoming', timerSettings.statusColorUpcoming);
+    
     if (!timerSettings.pulseAnimation) {
         document.body.classList.add('no-pulse');
     } else {
@@ -65,9 +70,9 @@ function applyTimerSettingsToStyles() {
     }
 }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.call + ❌ role не отправляем
 async function saveTimerSettings() {
     const msg = document.getElementById('timerSettingsMessage');
+    
     const settings = {
         eventDurationMinutes: Number(document.getElementById('timerEventDuration').value) || 120,
         showPassedTimers: document.getElementById('timerShowPassed').checked,
@@ -79,42 +84,56 @@ async function saveTimerSettings() {
         statusColorUpcoming: document.getElementById('timerColorUpcoming').value
     };
     
-    const res = await API.call('saveTimerSettings', {
-        savedBy: currentUser,
-        eventDurationMinutes: settings.eventDurationMinutes,
-        showPassedTimers: settings.showPassedTimers,
-        sortActiveFirst: settings.sortActiveFirst,
-        pulseAnimation: settings.pulseAnimation,
-        enableNotifications: settings.enableNotifications,
-        statusColorActive: settings.statusColorActive,
-        statusColorPassed: settings.statusColorPassed,
-        statusColorUpcoming: settings.statusColorUpcoming
-    }, { debounce: true, silent: true });
-    
-    if (msg) {
-        if (res.success) {
-            msg.className = 'message success';
-            msg.innerText = '✅ ' + res.message;
-            timerSettings = settings;
-            applyTimerSettingsToStyles();
-            renderEventTimers();
-        } else {
-            msg.className = 'message error';
-            msg.innerText = '❌ ' + res.message;
+    try {
+        const r = await apiRequest({
+                action: 'saveTimerSettings',
+                role: currentRole,
+                savedBy: currentUser,
+                eventDurationMinutes: settings.eventDurationMinutes,
+                showPassedTimers: settings.showPassedTimers,
+                sortActiveFirst: settings.sortActiveFirst,
+                pulseAnimation: settings.pulseAnimation,
+                enableNotifications: settings.enableNotifications,
+                statusColorActive: settings.statusColorActive,
+                statusColorPassed: settings.statusColorPassed,
+                statusColorUpcoming: settings.statusColorUpcoming
+            });
+        const res = await r.json();
+        
+        if (msg) {
+            if (res.success) {
+                msg.className = 'message success';
+                msg.innerText = '✅ ' + res.message;
+                timerSettings = settings;
+                applyTimerSettingsToStyles();
+                renderEventTimers();
+            } else {
+                msg.className = 'message error';
+                msg.innerText = '❌ ' + res.message;
+            }
         }
+    } catch (e) {
+        if (msg) { msg.className = 'message error'; msg.innerText = '❌ Ошибка'; msg.style.display = 'block'; }
     }
+    
     if (msg) { msg.style.display = 'block'; setTimeout(function() { msg.style.display = 'none'; }, 3000); }
 }
 
 // ============================================================
 // 📥 ЗАГРУЗКА ТАЙМЕРОВ
 // ============================================================
+
 async function loadEventTimers() {
     const container = document.getElementById('eventTimersContainer');
     if (!container) return;
+    
+    // Загружаем настройки параллельно
     await loadTimerSettings();
+    
     try {
-        const res = await API.silent('getEventTimers');
+        const r = await apiRequest({ action: 'getEventTimers' });
+        const res = await r.json();
+        
         if (res.success && res.timers && res.timers.length > 0) {
             eventTimersData = res.timers.filter(function(t) { return t.active !== false; });
             renderEventTimers();
@@ -141,55 +160,76 @@ function stopEventTimersUpdate() {
 }
 
 // ============================================================
-// 🧮 РАСЧЁТ СЛЕДУЮЩЕГО СОБЫТИЯ
+// 🧮 РАСЧЁТ СЛЕДУЮЩЕГО СОБЫТИЯ (ИСПРАВЛЕНО)
 // ============================================================
+
 function calculateNextEvent(timer) {
     const now = new Date();
     const timeParts = timer.time.split(':');
     const hours = Number(timeParts[0]);
     const minutes = Number(timeParts[1]);
     const targetDay = timer.dayOfWeek;
+    
     if (timer.isBiweekly && timer.baseDate) {
+        // 🔁 ДВУХНЕДЕЛЬНЫЕ ТАЙМЕРЫ
         const baseDate = new Date(timer.baseDate + 'T00:00:00');
+        
+        // Находим первое событие (базовая дата + время)
         let firstEvent = new Date(baseDate);
         firstEvent.setHours(hours, minutes, 0, 0);
+        
+        // Если базовая дата не совпадает с нужным днём недели — корректируем
         let safety = 0;
         while (firstEvent.getDay() !== targetDay && safety < 8) {
             firstEvent.setDate(firstEvent.getDate() + 1);
             safety++;
         }
+        
+        // Если первое событие уже прошло — ищем следующее
         if (firstEvent <= now) {
             const msPerTwoWeeks = 14 * 24 * 60 * 60 * 1000;
             const periodsPassed = Math.floor((now - firstEvent) / msPerTwoWeeks);
             let nextEvent = new Date(firstEvent);
             nextEvent.setDate(nextEvent.getDate() + (periodsPassed + 1) * 14);
             nextEvent.setHours(hours, minutes, 0, 0);
+            
+            // Страховка: если всё ещё в прошлом
             if (nextEvent <= now) {
                 nextEvent.setDate(nextEvent.getDate() + 14);
             }
+            
             return nextEvent;
         }
+        
         return firstEvent;
     } else {
+        // 📅 ЕЖЕНЕДЕЛЬНЫЕ ТАЙМЕРЫ
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         let daysUntil = targetDay - today.getDay();
+        
         if (daysUntil < 0) daysUntil += 7;
+        
         const nextDate = new Date(today);
         nextDate.setDate(nextDate.getDate() + daysUntil);
         nextDate.setHours(hours, minutes, 0, 0);
+        
         if (nextDate <= now) {
             nextDate.setDate(nextDate.getDate() + 7);
         }
+        
         return nextDate;
     }
 }
 
 // ============================================================
-// 🎯 ОПРЕДЕЛЕНИЕ СТАТУСА ТАЙМЕРА
+// 🎯 ОПРЕДЕЛЕНИЕ СТАТУСА ТАЙМЕРА (ИСПРАВЛЕНО)
 // ============================================================
+
 function getTimerStatus(timer, now) {
     const nextEvent = calculateNextEvent(timer);
     const eventDurationMs = (timerSettings.eventDurationMinutes || 120) * 60 * 1000;
+    
+    // 🟢 ПРОВЕРКА: ИДЁТ ЛИ СОБЫТИЕ СЕЙЧАС?
     if (now >= nextEvent && now < new Date(nextEvent.getTime() + eventDurationMs)) {
         return {
             status: 'active',
@@ -197,6 +237,8 @@ function getTimerStatus(timer, now) {
             endsAt: new Date(nextEvent.getTime() + eventDurationMs)
         };
     }
+    
+    // 🔴 ПРОВЕРКА: БЫЛО ЛИ СОБЫТИЕ СЕГОДНЯ И УЖЕ ПРОШЛО?
     const timeParts = timer.time.split(':');
     const hours = Number(timeParts[0]);
     const minutes = Number(timeParts[1]);
@@ -204,6 +246,7 @@ function getTimerStatus(timer, now) {
     const todayEvent = new Date(today);
     todayEvent.setHours(hours, minutes, 0, 0);
     const todayEventEnd = new Date(todayEvent.getTime() + eventDurationMs);
+    
     if (todayEvent.getDay() === timer.dayOfWeek && 
         now >= todayEventEnd && 
         now < new Date(today.getTime() + 24 * 60 * 60 * 1000)) {
@@ -212,6 +255,8 @@ function getTimerStatus(timer, now) {
             nextEvent: nextEvent
         };
     }
+    
+    // 🔵 ИНАЧЕ: ОЖИДАНИЕ
     return {
         status: 'upcoming',
         nextEvent: nextEvent
@@ -219,21 +264,29 @@ function getTimerStatus(timer, now) {
 }
 
 // ============================================================
-// 🎨 РЕНДЕРИНГ ТАЙМЕРОВ
+// 🎨 РЕНДЕРИНГ ТАЙМЕРОВ (С УЧЁТОМ НАСТРОЕК)
 // ============================================================
+
 function renderEventTimers() {
     const container = document.getElementById('eventTimersContainer');
     if (!container || eventTimersData.length === 0) return;
+    
     const now = new Date();
     let html = '';
+    
+    // Добавляем статус к каждому таймеру
     const timersWithStatus = eventTimersData.map(function(t) {
         const statusInfo = getTimerStatus(t, now);
         return Object.assign({}, t, statusInfo);
     });
+    
+    // Фильтрация прошедших (если отключено в настройках)
     let filteredTimers = timersWithStatus;
     if (!timerSettings.showPassedTimers) {
         filteredTimers = timersWithStatus.filter(function(t) { return t.status !== 'passed'; });
     }
+    
+    // Сортировка
     if (timerSettings.sortActiveFirst) {
         filteredTimers.sort(function(a, b) {
             const statusOrder = { active: 0, upcoming: 1, passed: 2 };
@@ -245,23 +298,29 @@ function renderEventTimers() {
     } else {
         filteredTimers.sort(function(a, b) { return a.nextEvent - b.nextEvent; });
     }
+    
     for (let idx = 0; idx < filteredTimers.length; idx++) {
         const timer = filteredTimers[idx];
         const statusClass = 'status-' + timer.status;
         const statusLabel = timer.status === 'active' ? '🟢 ИДЁТ' : (timer.status === 'passed' ? '🔴 ПРОШЛО' : '🔵 ОЖИДАНИЕ');
         const statusBadgeClass = timer.status;
+        
         const countdown = timer.status === 'active'
             ? getTimeUntil(timer.endsAt, now)
             : getTimeUntil(timer.nextEvent, now);
+        
         const countdownLabel = timer.status === 'active' ? 'До окончания:' : 'До начала:';
+        
         const nextDateStr = timer.nextEvent.toLocaleDateString('ru-RU', {
             weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'
         });
+        
         html += '<div class="event-timer-card ' + statusClass + '">';
         html += '<div class="event-timer-header">';
         html += '<div class="event-timer-name">' + escapeHtml(timer.name) + '</div>';
         html += '<div class="event-timer-status-badge ' + statusBadgeClass + '">' + statusLabel + '</div>';
         html += '</div>';
+        
         html += '<div class="event-timer-schedule">';
         html += '<span class="schedule-icon">📅</span>';
         html += '<span class="schedule-day">' + DAYS_OF_WEEK[timer.dayOfWeek] + '</span>';
@@ -270,43 +329,55 @@ function renderEventTimers() {
             html += '<span class="schedule-biweekly">2 нед.</span>';
         }
         html += '</div>';
+        
         html += '<div class="event-timer-countdown">';
         html += '<div class="countdown-label">' + countdownLabel + '</div>';
         html += '<div class="countdown-value">' + countdown + '</div>';
         html += '<div class="countdown-next">📆 ' + nextDateStr + '</div>';
         html += '</div>';
+        
         html += '<div class="event-timer-footer">';
         html += '<span>🔁 ' + (timer.isBiweekly ? 'Каждые 2 недели' : 'Еженедельно') + '</span>';
         html += '</div>';
+        
         html += '</div>';
     }
+    
     container.innerHTML = html;
 }
 
 function getTimeUntil(targetDate, now) {
     const diff = targetDate - now;
     if (diff <= 0) return '00:00:00';
+    
     const hours = Math.floor(diff / (1000 * 60 * 60));
     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
     const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+    
     if (hours >= 24) {
         const days = Math.floor(hours / 24);
         const remainHours = hours % 24;
         return days + 'д ' + String(remainHours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
     }
+    
     return String(hours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
 }
 
 // ============================================================
 // ⚙️ АДМИНКА ТАЙМЕРОВ
 // ============================================================
+
 async function loadAdminTimers() {
     await loadTimerSettings();
+    
     const list = document.getElementById('adminTimersList');
     if (!list) return;
     list.innerHTML = '<div style="text-align:center;padding:16px;color:var(--accent);">Загрузка...</div>';
+    
     try {
-        const res = await API.silent('getEventTimers');
+        const r = await apiRequest({ action: 'getEventTimers' });
+        const res = await r.json();
+        
         if (res.success && res.timers && res.timers.length > 0) {
             let html = '';
             for (let i = 0; i < res.timers.length; i++) {
@@ -315,6 +386,7 @@ async function loadAdminTimers() {
                 const statusBadge = t.active !== false
                     ? '<span style="color:var(--success);font-size:8px;">✅ Активен</span>'
                     : '<span style="color:var(--text-dim);font-size:8px;">⚠️ Скрыт</span>';
+                
                 html += '<div style="background:var(--bg-soft);border:1px solid var(--border);border-left:4px solid var(--accent);padding:8px;border-radius:var(--radius-sm);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">';
                 html += '<div style="flex:1;">';
                 html += '<div style="font-family:var(--font-display);font-size:12px;font-weight:700;color:var(--text-main);margin-bottom:3px;">⏰ ' + escapeHtml(t.name) + ' ' + statusBadge + '</div>';
@@ -343,7 +415,6 @@ async function loadAdminTimers() {
     }
 }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.call + ❌ role не отправляем
 async function createEventTimer() {
     const name = document.getElementById('newTimerName').value.trim();
     const time = document.getElementById('newTimerTime').value;
@@ -351,36 +422,46 @@ async function createEventTimer() {
     const type = document.getElementById('newTimerType').value;
     const baseDate = document.getElementById('newTimerBaseDate').value;
     const msg = document.getElementById('adminTimersMessage');
+    
     if (!name || !time) {
         if (msg) { msg.className = 'message error'; msg.innerText = '❌ Заполните все поля'; msg.style.display = 'block'; }
         return;
     }
+    
     if (type === 'biweekly' && !baseDate) {
         if (msg) { msg.className = 'message error'; msg.innerText = '❌ Укажите базовую дату'; msg.style.display = 'block'; }
         return;
     }
     
-    const res = await API.call('createEventTimer', {
-        name: name,
-        time: time,
-        dayOfWeek: dayOfWeek,
-        isBiweekly: type === 'biweekly',
-        baseDate: type === 'biweekly' ? baseDate : '',
-        createdBy: currentUser
-    }, { debounce: true, silent: true });
-    
-    if (msg) {
-        if (res.success) {
-            msg.className = 'message success';
-            msg.innerText = '✅ ' + res.message;
-            document.getElementById('newTimerName').value = '';
-            loadAdminTimers();
-            loadEventTimers();
-        } else {
-            msg.className = 'message error';
-            msg.innerText = '❌ ' + res.message;
+    try {
+        const r = await apiRequest({
+                action: 'createEventTimer',
+                name: name,
+                time: time,
+                dayOfWeek: dayOfWeek,
+                isBiweekly: type === 'biweekly',
+                baseDate: type === 'biweekly' ? baseDate : '',
+                createdBy: currentUser,
+                role: currentRole
+            });
+        const res = await r.json();
+        
+        if (msg) {
+            if (res.success) {
+                msg.className = 'message success';
+                msg.innerText = '✅ ' + res.message;
+                document.getElementById('newTimerName').value = '';
+                loadAdminTimers();
+                loadEventTimers();
+            } else {
+                msg.className = 'message error';
+                msg.innerText = '❌ ' + res.message;
+            }
         }
+    } catch (e) {
+        if (msg) { msg.className = 'message error'; msg.innerText = '❌ Ошибка'; msg.style.display = 'block'; }
     }
+    
     if (msg) { msg.style.display = 'block'; setTimeout(function() { msg.style.display = 'none'; }, 3000); }
 }
 
@@ -393,8 +474,10 @@ function openEditTimerModal(id, name, time, dayOfWeek, isBiweekly, baseDate, act
     document.getElementById('editTimerBaseDate').value = baseDate || '';
     document.getElementById('editTimerActive').checked = active;
     toggleEditTimerBiweekly();
+    
     const msg = document.getElementById('editTimerMessage');
     if (msg) { msg.style.display = 'none'; msg.className = 'message'; }
+    
     document.getElementById('editTimerModal').classList.remove('hidden');
 }
 
@@ -408,7 +491,6 @@ function toggleEditTimerBiweekly() {
     if (row) row.style.display = type === 'biweekly' ? 'flex' : 'none';
 }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.call + ❌ role не отправляем
 async function saveEditTimer() {
     const id = document.getElementById('editTimerId').value;
     const name = document.getElementById('editTimerName').value.trim();
@@ -418,54 +500,73 @@ async function saveEditTimer() {
     const baseDate = document.getElementById('editTimerBaseDate').value;
     const active = document.getElementById('editTimerActive').checked;
     const msg = document.getElementById('editTimerMessage');
+    
     if (!name || !time) {
         if (msg) { msg.className = 'message error'; msg.innerText = '❌ Заполните все поля'; msg.style.display = 'block'; }
         return;
     }
     
-    const res = await API.call('updateEventTimer', {
-        id: id,
-        name: name,
-        time: time,
-        dayOfWeek: dayOfWeek,
-        isBiweekly: type === 'biweekly',
-        baseDate: type === 'biweekly' ? baseDate : '',
-        active: active
-    }, { debounce: true, silent: true });
-    
-    if (msg) {
-        if (res.success) {
-            msg.className = 'message success';
-            msg.innerText = '✅ ' + res.message;
-            msg.style.display = 'block';
-            setTimeout(function() {
-                closeEditTimerModal();
-                loadAdminTimers();
-                loadEventTimers();
-            }, 1000);
-        } else {
-            msg.className = 'message error';
-            msg.innerText = '❌ ' + res.message;
-            msg.style.display = 'block';
+    try {
+        const r = await apiRequest({
+                action: 'updateEventTimer',
+                id: id,
+                name: name,
+                time: time,
+                dayOfWeek: dayOfWeek,
+                isBiweekly: type === 'biweekly',
+                baseDate: type === 'biweekly' ? baseDate : '',
+                active: active,
+                role: currentRole
+            });
+        const res = await r.json();
+        
+        if (msg) {
+            if (res.success) {
+                msg.className = 'message success';
+                msg.innerText = '✅ ' + res.message;
+                msg.style.display = 'block';
+                setTimeout(function() {
+                    closeEditTimerModal();
+                    loadAdminTimers();
+                    loadEventTimers();
+                }, 1000);
+            } else {
+                msg.className = 'message error';
+                msg.innerText = '❌ ' + res.message;
+                msg.style.display = 'block';
+            }
         }
+    } catch (e) {
+        if (msg) { msg.className = 'message error'; msg.innerText = '❌ Ошибка'; msg.style.display = 'block'; }
     }
 }
 
-// ✅ ИСПРАВЛЕНО (ЭТАП 4): API.confirm + ❌ role не отправляем
 async function deleteEventTimer(id) {
-    const res = await API.confirm('deleteEventTimer', {
-        id: id,
-        deletedBy: currentUser
-    }, 'Удалить таймер?');
-    if (res.success) {
-        loadAdminTimers();
-        loadEventTimers();
+    if (!confirm('Удалить таймер?')) return;
+    try {
+        const r = await apiRequest({
+                action: 'deleteEventTimer',
+                id: id,
+                deletedBy: currentUser,
+                role: currentRole
+            });
+        const res = await r.json();
+        if (res.success) {
+            alert('✅ ' + res.message);
+            loadAdminTimers();
+            loadEventTimers();
+        } else {
+            alert('❌ ' + res.message);
+        }
+    } catch (e) {
+        alert('❌ Ошибка: ' + e.message);
     }
 }
 
 // ============================================================
 // 🖱️ ОБРАБОТЧИКИ ФОРМЫ СОЗДАНИЯ
 // ============================================================
+
 (function initTimerFormHandlers() {
     function attachHandler() {
         const typeSelect = document.getElementById('newTimerType');
@@ -476,6 +577,7 @@ async function deleteEventTimer(id) {
             });
         }
     }
+    
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', attachHandler);
     } else {
