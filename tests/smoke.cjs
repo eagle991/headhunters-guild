@@ -1,0 +1,8 @@
+const fs=require('node:fs'), vm=require('node:vm'), crypto=require('node:crypto'), assert=require('node:assert/strict');
+const ctx={console:{log(){}},PropertiesService:{getScriptProperties:()=>({getProperty:k=> k==='V18_MIGRATION_PAUSE'?null:'test-secret-not-for-production-123456789'})},Utilities:{getUuid:()=>crypto.randomUUID(),computeHmacSha256Signature:(s,k)=>crypto.createHmac('sha256',k).update(s).digest(),base64EncodeWebSafe:b=>Buffer.from(b).toString('base64url')},ContentService:{MimeType:{JSON:'json'},createTextOutput:s=>({setMimeType(){return this},getContent(){return s}})}};
+vm.createContext(ctx); vm.runInContext(require('../tools/backend-source.cjs').source(),ctx);
+const a=ctx.encodePassword_('sample'), b=ctx.encodePassword_('sample'); assert.notEqual(a,b); assert(ctx.verifyPassword_('sample',a)); assert(!ctx.verifyPassword_('wrong',a)); assert(ctx.verifyPassword_('old','old')); assert(!ctx.verifyPassword_('wrong','old'));
+for(const amount of [null,{},'', 'NaN', 'Infinity',-1,0]) assert.equal(JSON.parse(ctx.handlePlaceBid({amount}).getContent()).success,false);
+for(const amount of [null,{},'', 'NaN','Infinity']) assert.equal(JSON.parse(ctx.handleAdjustDKP({amount}).getContent()).success,false);
+let released=0; ctx.LockService={getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>released++})}; ctx.SpreadsheetApp={flush(){}}; ctx.guildRuntimeActivated_=()=>true;ctx.dispatchRequest_=()=>42; assert.equal(ctx.doPost({}),42); assert.equal(released,1); ctx.dispatchRequest_=()=>{throw Error('test')}; assert.throws(()=>ctx.doPost({})); assert.equal(released,2);
+console.log('Smoke checks passed (mock Apps Script; no live requests).');

@@ -1,0 +1,15 @@
+const fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const props=new Map([['RF_PASSWORD_PEPPER','test-only-secret-not-for-production-123456789']]);
+const rows=[[],['Legacy',123456,'Игрок','','','active'],['Blocked','secret','Игрок','','','banned'],['Guest','guest','Гость','','','active'],['Mod','mod','Модератор','','','active'],['Admin','admin','Админ','','','active']];
+const ctx={console:{log(){},error(){}},PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k),setProperty:(k,v)=>props.set(k,v),deleteProperty:k=>props.delete(k)})},Utilities:{getUuid:()=>crypto.randomUUID(),computeHmacSha256Signature:(s,k)=>crypto.createHmac('sha256',k).update(s).digest(),base64EncodeWebSafe:b=>Buffer.from(b).toString('base64url')},ContentService:{MimeType:{JSON:'json'},createTextOutput:s=>({setMimeType(){return this},getContent(){return s}})}};
+vm.createContext(ctx);vm.runInContext(require('../tools/backend-source.cjs').source(),ctx);
+ctx.getSheet=()=>({getDataRange:()=>({getValues:()=>rows}),getRange:(r,c)=>({setValue:v=>rows[r-1][c-1]=v})});ctx.logAction=()=>{};ctx.handleAddXP=()=>{};
+const login=(nickname,password)=>JSON.parse(ctx.handleLogin({nickname,password}).getContent());
+assert(!login('Legacy','wrong').success);assert.equal(rows[1][1],123456);
+const a=login('legacy','123456');assert(a.success);assert(rows[1][1].startsWith('rfh1$'));assert(login('Legacy','123456').success);assert(!login('Legacy','wrong').success);assert(!login('Blocked','secret').success);
+const gate=(token,action,role='Админ')=>ctx.authorizeRequest_({sessionToken:token,action,role});
+assert(gate(a.sessionToken,'setUserRole').error);assert(gate(a.sessionToken,'adjustDKP').error);
+const g=login('Guest','guest'),m=login('Mod','mod'),ad=login('Admin','admin');assert(gate(g.sessionToken,'placeBid').error);assert(!gate(m.sessionToken,'approvePlayer').error);assert(gate(m.sessionToken,'adjustDKP').error);assert(gate(m.sessionToken,'setUserRole').error);assert(!gate(ad.sessionToken,'setUserRole').error);assert(gate(null,'adjustDKP').error);
+rows[1][2]='Модератор';assert(!gate(a.sessionToken,'approvePlayer').error);assert(gate(a.sessionToken,'adjustDKP').error);rows[1][5]='banned';assert.equal(ctx.sessionUser_(a.sessionToken),null);
+const key=ctx.sessionKey_(m.sessionToken);props.set(key,JSON.stringify({nickname:'Mod',expires:Date.now()-1}));assert.equal(ctx.sessionUser_(m.sessionToken),null);assert(!props.has(key));
+console.log('Account migration, role checks, ban and expiry passed (mocked sheets).');

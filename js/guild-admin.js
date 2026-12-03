@@ -38,7 +38,8 @@ async function loadGuildAdminMembers() {
             if (m.name !== currentUser) {
                 html += '<div class="member-actions">';
                 if (isLeader) {
-                    if (m.role === 'member' && officersCount < 4) html += '<button class="member-action-btn" onclick="promoteToOfficer(\'' + escapeForOnclick(window._myGuild.id) + '\', \'' + escapeForOnclick(m.name) + '\')" title="Назначить офицером">⭐</button>';
+                    if (m.role === 'member') html += '<button class="member-action-btn" onclick="promoteToOfficer(\'' + escapeForOnclick(window._myGuild.id) + '\', \'' + escapeForOnclick(m.name) + '\')" title="Назначить офицером">⭐</button>';
+                    if (m.role === 'officer') html += '<button class="member-action-btn" onclick="editGuildOfficerPermissionsV18(\'' + escapeForOnclick(m.name) + '\')" title="Полномочия">⚙️</button>';
                     if (m.role === 'officer') html += '<button class="member-action-btn danger" onclick="demoteFromOfficer(\'' + escapeForOnclick(window._myGuild.id) + '\', \'' + escapeForOnclick(m.name) + '\')" title="Снять офицера">📉</button>';
                     html += '<button class="member-action-btn" onclick="transferLeadership(\'' + escapeForOnclick(window._myGuild.id) + '\', \'' + escapeForOnclick(m.name) + '\')" title="Передать лидерство">👑</button>';
                 }
@@ -65,10 +66,27 @@ async function loadGuildAdminSettings() {
         html += '<div class="guild-setting-item"><div class="guild-setting-label">📉 Отрицательный баланс</div><div class="guild-setting-value"><label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="guildSettingAllowNegative"' + (s.allow_negative_balance ? ' checked' : '') + '><span style="font-size:11px;">Разрешить</span></label></div></div>';
         html += '<div class="guild-setting-item"><div class="guild-setting-label">🔨 Аукционы гильдии</div><div class="guild-setting-value"><label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="guildSettingAuctionEnabled"' + (s.guild_auction_enabled ? ' checked' : '') + '><span style="font-size:11px;">Включить</span></label></div></div>';
         html += '<div class="guild-setting-item"><div class="guild-setting-label">📸 Требовать скриншоты</div><div class="guild-setting-value"><label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="guildSettingRequireScreenshots"' + (s.require_screenshots ? ' checked' : '') + '><span style="font-size:11px;">Требовать</span></label></div></div>';
+        html += '<div class="guild-setting-item"><label>Коэффициент повторных покупок <input type="checkbox" id="guildRepeatEnabled" '+(s.repeat_purchase_enabled?'checked':'')+'></label></div><div class="guild-setting-item"><label>Множитель <input type="number" id="guildRepeatBase" min="1.1" max="10" step="0.1" value="'+s.repeat_purchase_base+'"></label></div><div class="guild-setting-item"><label>Предел <input type="number" id="guildRepeatMax" min="2" max="20" value="'+s.repeat_purchase_max+'"></label></div>';
+        for(const [key,label] of [['guild_auction_notifications_enabled','Уведомления подписчикам торгов'],['guild_auction_auto_extend','Продление торгов (3 минуты, максимум 5 раз)'],['guild_auction_allow_repeat_skill','Повторная покупка навыка']]) html += '<div class="guild-setting-item"><label>'+label+' <input type="checkbox" id="'+key+'" '+(s[key]?'checked':'')+'></label></div>';
+        html += '<div class="guild-setting-item"><label>Запрет повторной покупки, дней (0 — нет) <input type="number" id="guildAuctionRepeatBan" min="0" max="365" value="'+s.guild_auction_repeat_ban_days+'"></label></div>';
+        html += '<div class="guild-setting-item"><label>При равной ставке <select id="guildAuctionPriorityMode">'+[['bid_only','Только сумма ставки (по умолчанию)'],['attendance','Выше посещаемость'],['enhancement_high','Выше заточка'],['enhancement_low','Ниже заточка'],['armor_high','Выше тир брони'],['armor_low','Ниже тир брони'],['combined_high','40/30/30: сильная экипировка'],['combined_low','40/30/30: слабая экипировка']].map(([v,t])=>'<option value="'+v+'" '+(s.guild_auction_priority_mode===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label><small>Фиксируется для новых лотов. Большая ставка всегда выигрывает.</small></div>';
+        html += '<div class="guild-setting-item"><label>Рейтинг гильдии (справочно) <input type="checkbox" id="guildRatingEnabled" '+(s.guild_rating_enabled?'checked':'')+'></label></div>';
+        html += '<div class="guild-setting-item"><label>Период посещаемости, дней <input type="number" id="guildRatingDays" min="1" max="365" value="'+s.guild_rating_days+'"></label></div>';
+        html += '<div class="guild-setting-item"><label>Разделы брони (через запятую) <input type="text" id="guildRatingArmor" value="'+escapeHtml(s.guild_rating_armor_sections.join(', '))+'"></label></div>';
+        for(const [key,label] of [['guild_daily_bonus_enabled','Ежедневные бонусы DKP'],['guild_achievement_rewards_enabled','DKP за достижения'],['guild_cosmetics_enabled','Покупка косметики за DKP']]) html += '<div class="guild-setting-item"><label>'+label+' <input type="checkbox" id="'+key+'" '+(s[key]?'checked':'')+'></label></div>';
+        html += '<div class="guild-setting-item"><label>Очередь выдачи <input type="checkbox" id="guildQueueEnabled" '+(s.guild_queue_enabled?'checked':'')+'></label></div>';
+        html += '<div class="guild-setting-item"><label>Штрафы за пропуски <input type="checkbox" id="guildPenaltyEnabled" '+(s.penalty_enabled?'checked':'')+'></label></div>';
+        html += '<div class="guild-setting-item"><label>Автоматически <input type="checkbox" id="guildPenaltyAuto" '+(s.penalty_automatic?'checked':'')+'></label></div>';
+        html += '<div class="guild-setting-item"><label>Период, дней <input type="number" id="guildPenaltyDays" min="1" max="90" value="'+s.penalty_period_days+'"></label></div>';
+        html += '<div class="guild-setting-item"><label>Порог пропусков, % <input type="number" id="guildPenaltyMiss" min="0" max="100" value="'+s.penalty_miss_percent+'"></label></div>';
+        html += '<div class="guild-setting-item"><label>Способ <select id="guildPenaltyMode"><option value="percent" '+(s.penalty_mode==='percent'?'selected':'')+'>Процент баланса</option><option value="fixed" '+(s.penalty_mode==='fixed'?'selected':'')+'>Фиксированные DKP</option></select></label></div>';
+        html += '<div class="guild-setting-item"><label>Штраф, % <input type="number" id="guildPenaltyPercent" min="0" max="100" step="0.01" value="'+s.penalty_percent+'"></label></div>';
+        html += '<div class="guild-setting-item"><label>Фиксированные DKP <input type="number" id="guildPenaltyFixed" min="0" max="1000000000" step="0.01" value="'+s.penalty_fixed_amount+'"></label></div>';
         html += '</div>';
         html += '<button class="submit-btn" style="margin-top:12px;" onclick="saveGuildAdminSettings()">💾 Сохранить</button>';
         html += '<div id="guildAdminSettingsMessage" class="message"></div>';
         panel.innerHTML = html;
+        if(window._myGuild.role==='leader'){const preview=document.createElement('div');preview.id='guildPenaltyPreview';const admin=document.createElement('div');admin.id='guildPenaltyAdmin';panel.append(guildAdminBtnV18('Предварительный расчет штрафов',loadGuildPenaltyPreviewV18),preview,guildAdminBtnV18('Индивидуальные штрафы и уважительные причины',()=>loadGuildPenaltyAdminV18()),admin);}
     } catch (e) { panel.innerHTML = '<div class="empty-state">❌ Ошибка</div>'; }
 }
 
@@ -76,10 +94,19 @@ async function saveGuildAdminSettings() {
     const msg = document.getElementById('guildAdminSettingsMessage');
     if (msg) { msg.className = 'message'; msg.innerText = '⏳ Сохранение...'; msg.style.display = 'block'; }
     const settings = {
-        dkp_per_event: Number(document.getElementById('guildSettingDkpPerEvent').value) || 100,
+        dkp_per_event: Number(document.getElementById('guildSettingDkpPerEvent').value),
         allow_negative_balance: document.getElementById('guildSettingAllowNegative').checked,
+        guild_auction_priority_mode:document.getElementById('guildAuctionPriorityMode').value,
+        guild_rating_enabled:document.getElementById('guildRatingEnabled').checked,guild_rating_days:Number(document.getElementById('guildRatingDays').value),guild_rating_armor_sections:document.getElementById('guildRatingArmor').value.split(',').map(v=>v.trim()).filter(Boolean),
+        guild_daily_bonus_enabled:document.getElementById('guild_daily_bonus_enabled').checked,
+        guild_achievement_rewards_enabled:document.getElementById('guild_achievement_rewards_enabled').checked,
+        guild_cosmetics_enabled:document.getElementById('guild_cosmetics_enabled').checked,
+        guild_queue_enabled: document.getElementById('guildQueueEnabled').checked,
         guild_auction_enabled: document.getElementById('guildSettingAuctionEnabled').checked,
-        require_screenshots: document.getElementById('guildSettingRequireScreenshots').checked
+        require_screenshots: document.getElementById('guildSettingRequireScreenshots').checked,
+        guild_auction_notifications_enabled:document.getElementById('guild_auction_notifications_enabled').checked,guild_auction_auto_extend:document.getElementById('guild_auction_auto_extend').checked,guild_auction_allow_repeat_skill:document.getElementById('guild_auction_allow_repeat_skill').checked,guild_auction_repeat_ban_days:Number(document.getElementById('guildAuctionRepeatBan').value),
+        repeat_purchase_enabled:document.getElementById('guildRepeatEnabled').checked,repeat_purchase_base:Number(document.getElementById('guildRepeatBase').value),repeat_purchase_max:Number(document.getElementById('guildRepeatMax').value),
+        penalty_enabled:document.getElementById('guildPenaltyEnabled').checked,penalty_automatic:document.getElementById('guildPenaltyAuto').checked,penalty_period_days:Number(document.getElementById('guildPenaltyDays').value),penalty_miss_percent:Number(document.getElementById('guildPenaltyMiss').value),penalty_mode:document.getElementById('guildPenaltyMode').value,penalty_percent:Number(document.getElementById('guildPenaltyPercent').value),penalty_fixed_amount:Number(document.getElementById('guildPenaltyFixed').value)
     };
     try {
         const r = await apiRequest({ action: 'saveGuildSettings', guildId: window._myGuild.id, requester: currentUser, settings: settings });
@@ -90,4 +117,74 @@ async function saveGuildAdminSettings() {
             setTimeout(() => { msg.style.display = 'none'; }, 2000);
         }
     } catch (e) { if (msg) { msg.className = 'message error'; msg.innerText = '❌ Ошибка'; msg.style.display = 'block'; } }
+}
+
+async function guildAdminApiV18(action, payload={}) {
+    if(!window._myGuild)throw new Error('Нет гильдии');
+    const res=await (await apiRequest({...payload,action,guildId:window._myGuild.id})).json();
+    if(!res.success)throw new Error(res.message||'Ошибка сервера');return res;
+}
+function guildAdminBtnV18(label,fn){const b=document.createElement('button');b.type='button';b.className='guild-action-btn-mini';b.textContent=label;b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){alert(e.message);}finally{b.disabled=false;}};return b;}
+async function loadGuildEvents(){
+    const panels=['guildAdminEventsList','guildEventsList'].map(id=>document.getElementById(id)).filter(Boolean);
+    try{const {events}=await guildAdminApiV18('getGuildEvents');for(const panel of panels){panel.replaceChildren();for(const e of events){const div=document.createElement('div');div.className='guild-member-item';const t=document.createElement('span');t.textContent=e.name+' · '+e.dkp+' DKP';div.append(t,guildAdminBtnV18('Изменить',async()=>{const name=prompt('Название',e.name);if(name===null)return;const dkp=prompt('DKP',e.dkp);if(dkp===null||!dkp.trim())return;await guildAdminApiV18('updateGuildEvent',{eventId:e.id,newName:name,newDkp:Number(dkp)});await loadGuildEvents();}),guildAdminBtnV18('Удалить',async()=>{if(confirm('Удалить мероприятие? История заявок сохраняется.')){await guildAdminApiV18('deleteGuildEvent',{eventId:e.id});await loadGuildEvents();}}));panel.append(div);}if(!events.length)panel.textContent='Нет мероприятий';}}catch(e){panels.forEach(x=>x.textContent=e.message);}
+}
+function showGuildEventModal(){document.getElementById('guildEventModal').classList.remove('hidden');loadGuildEvents();}
+function closeGuildEventModal(){document.getElementById('guildEventModal').classList.add('hidden');}
+async function createGuildEvent(){try{const d=document.getElementById('newGuildEventDkp').value;if(!d.trim())throw new Error('Введите DKP');await guildAdminApiV18('createGuildEvent',{name:document.getElementById('newGuildEventName').value,dkp:Number(d),description:document.getElementById('newGuildEventDescription').value});await loadGuildEvents();}catch(e){alert(e.message);}}
+async function loadGuildPendingDkp(){
+    const panel=document.getElementById('guildAdminPendingList');if(!panel)return;panel.textContent='Загрузка...';
+    try{const {submissions}=await guildAdminApiV18('getGuildPendingDKP');panel.replaceChildren();for(const s of submissions){const div=document.createElement('div');div.className='guild-dkp-panel';const t=document.createElement('p');t.textContent=s.eventName+' · '+s.eventDkp+' DKP · '+s.submitter+' · '+s.nicks.join(', ');div.append(t);for(const src of s.screenshots){if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(src))continue;const img=document.createElement('img');img.src=src;img.style.maxWidth='150px';img.onclick=()=>openScreenshotZoom(src);div.append(img);}div.append(guildAdminBtnV18('Подтвердить',async()=>{if(confirm('Начислить DKP участникам?')){await guildAdminApiV18('approveGuildDKP',{submissionId:s.id});await loadGuildPendingDkp();}}),guildAdminBtnV18('Отклонить',async()=>{if(confirm('Отклонить заявку?')){await guildAdminApiV18('rejectGuildDKP',{submissionId:s.id});await loadGuildPendingDkp();}}));panel.append(div);}if(!submissions.length)panel.textContent='Нет ожидающих заявок';}catch(e){panel.textContent=e.message;}
+}
+async function editGuildOfficerPermissionsV18(nick){
+    try{const r=await guildAdminApiV18('getGuildOfficerPermissions',{targetPlayer:nick});const labels={dkp:'Ручное DKP',events:'Мероприятия',raid_review:'Проверка рейдов',invitations:'Приглашения',kick:'Исключение участников',auctions:'Аукционы',queue:'Очередь выдачи'};const permissions=[];for(const key of Object.keys(labels)){if(confirm(nick+' — '+labels[key]+'?\nСейчас: '+(r.permissions.includes(key)?'разрешено':'запрещено')+'\nOK = разрешить, Отмена = запретить'))permissions.push(key);}if(confirm('Сохранить выбранные разрешения?'))await guildAdminApiV18('setGuildOfficerPermissions',{targetPlayer:nick,permissions});}catch(e){alert(e.message);}
+}
+
+async function loadGuildPenaltyPreviewV18(){
+    const panel=document.getElementById('guildPenaltyPreview');if(!panel)return;panel.textContent='Загрузка...';
+    try{const r=await guildAdminApiV18('previewGuildPenalties');panel.replaceChildren();
+        if(!r.enabled||!r.results.length){panel.textContent=r.enabled?'Нет необработанных рейдов в завершенном периоде':'Штрафы отключены. Сначала сохраните настройки.';return;}
+        for(const row of r.results){const p=document.createElement('p');p.textContent=`${row.nick}: пропуски ${row.missed}/${row.eligible}, штраф ${row.amount} DKP, баланс ${row.balance} → ${row.balance-row.amount}`;panel.append(p);}
+        panel.append(guildAdminBtnV18('Подтвердить расчет',async()=>{if(!confirm('Зафиксировать расчет и списать указанные штрафы?'))return;await guildAdminApiV18('applyGuildPenalties',{signature:r.signature});await loadGuildPenaltyPreviewV18();}));
+    }catch(e){panel.textContent=e.message;}
+}
+
+// Leader-only penalty controls. All supplied content is rendered as text.
+async function loadGuildPenaltyAdminV18(offset=0,filter=''){
+    const panel=document.getElementById('guildPenaltyAdmin');if(!panel)return;
+    const guildId=window._myGuild?.id;panel.textContent='Загрузка...';
+    try{
+        const r=await guildAdminApiV18('getGuildPenaltyAdmin',{offset,targetPlayer:filter});
+        if(window._myGuild?.id!==guildId||!panel.isConnected)return;
+        panel.replaceChildren();
+        const line=(text,tag='p',parent=panel)=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;};
+        const group=(label)=>{const el=document.createElement('div');el.className='guild-dkp-panel';panel.append(el);line(label,'h4',el);return el;};
+        const refresh=async()=>{const prev=document.getElementById('guildPenaltyPreview');if(prev)prev.textContent='Данные изменены. Обновите предварительный расчет.';await loadGuildPenaltyAdminV18(offset,filter);};
+        const reason=()=>{const s=prompt('Причина изменения (1–300 символов)');if(s===null)return null;if(!s.trim()||s.trim().length>300)throw new Error('Введите причину (1–300 символов)');return s.trim();};
+        const modeLabels={inherit:'Общие настройки',disabled:'Без штрафов',percent:'Процент баланса',fixed:'Фиксированные DKP'};
+        const ruleGroup=group('Индивидуальные правила (текущий состав)');
+        const member=document.createElement('select'),mode=document.createElement('select'),amount=document.createElement('input'),threshold=document.createElement('input');
+        for(const m of r.members)member.add(new Option(m.nick,m.nick));
+        for(const [v,label] of Object.entries(modeLabels))mode.add(new Option(label,v));
+        for(const el of [amount,threshold]){el.type='number';el.min='0';el.step='0.01';}
+        threshold.max='100';
+        function field(parent,label,el){const l=document.createElement('label');l.className='guild-setting-item';l.append(document.createTextNode(label+' '),el);parent.append(l);}
+        field(ruleGroup,'Игрок',member);field(ruleGroup,'Правило',mode);field(ruleGroup,'Размер штрафа',amount);field(ruleGroup,'Порог пропусков, %',threshold);
+        const toggle=()=>{const disabled=['inherit','disabled'].includes(mode.value);amount.disabled=disabled;threshold.disabled=disabled;amount.max=mode.value==='percent'?'100':'1000000000';};
+        const selectRule=()=>{const m=r.members.find(x=>x.nick===member.value);if(!m)return;mode.value=m.rule.mode;amount.value=m.rule.amount;threshold.value=m.rule.threshold;toggle();};member.onchange=selectRule;mode.onchange=toggle;selectRule();
+        const save=guildAdminBtnV18('Сохранить индивидуальное правило',async()=>{const disabled=['inherit','disabled'].includes(mode.value);if(!disabled&&(!amount.value.trim()||!threshold.value.trim()||!amount.checkValidity()||!threshold.checkValidity()))throw new Error('Проверьте размер и порог штрафа');const why=reason();if(why===null)return;await guildAdminApiV18('setGuildPenaltyOverride',{targetPlayer:member.value,mode:mode.value,amount:disabled?0:Number(amount.value),threshold:disabled?0:Number(threshold.value),reason:why});await refresh();});save.disabled=!r.members.length;ruleGroup.append(save);
+        line('Общие период и переключатель штрафов действуют для всех. Правило относится к текущему членству; при повторном вступлении нужны новые настройки.','p',ruleGroup);
+        const search=document.createElement('input');search.type='text';search.placeholder='Никнейм (точное совпадение)';search.maxLength=256;search.value=filter;field(panel,'Фильтр истории',search);panel.append(guildAdminBtnV18('Найти',()=>loadGuildPenaltyAdminV18(0,search.value.trim())));
+        const abs=group('Пропуски и уважительные причины');
+        if(!r.absences.length)line('Нет записей на этой странице.','p',abs);
+        for(const a of r.absences){const row=document.createElement('div');row.className='guild-member-item';line(`${a.nick} · ${a.event} · ${new Date(a.date).toLocaleString('ru-RU')} · ${a.status==='excused'?'уважительная причина':'пропуск'}`,'span',row);row.append(guildAdminBtnV18(a.status==='missed'?'Уважительная причина':'Вернуть пропуск',async()=>{const why=reason();if(why===null)return;await guildAdminApiV18('setGuildAttendanceExcuse',{submissionId:a.submissionId,targetPlayer:a.nick,joined:a.joined,status:a.status==='missed'?'excused':'missed',reason:why});await refresh();}));abs.append(row);}
+        line('Изменение посещаемости не пересчитывает уже проведенное списание. При необходимости верните штраф отдельно.','p',abs);
+        const penalties=group('Списанные штрафы');
+        if(!r.penalties.length)line('Нет списаний на этой странице.','p',penalties);
+        for(const p of r.penalties){const row=document.createElement('div');row.className='guild-member-item';line(`${p.nick} · ${p.amount} DKP · ${new Date(p.start).toLocaleDateString('ru-RU')} — ${new Date(p.end).toLocaleDateString('ru-RU')}${p.refunded?' · возвращен':''}`,'span',row);if(!p.refunded)row.append(guildAdminBtnV18('Вернуть DKP',async()=>{if(!confirm(`Вернуть ${p.amount} DKP игроку ${p.nick} в этой гильдии?`))return;const why=reason();if(why===null)return;await guildAdminApiV18('refundGuildPenalty',{runId:p.runId,targetPlayer:p.nick,joined:p.joined,reason:why});await refresh();}));penalties.append(row);}
+        const audit=group('Журнал изменений');if(!r.audit.length)line('Нет изменений на этой странице.','p',audit);
+        for(const a of r.audit)line(`${new Date(a.date).toLocaleString('ru-RU')} · ${a.actor} · ${a.nick} · ${{attendance:'Посещаемость',refund:'Возврат',rule:'Правило'}[a.action]||a.action} · ${a.previous} → ${a.next} · ${a.reason}`,'p',audit);
+        if(offset>0)panel.append(guildAdminBtnV18('Предыдущая страница',()=>loadGuildPenaltyAdminV18(Math.max(0,offset-50),filter)));
+        line(`Страница ${offset/50+1}`);if(r.hasMore)panel.append(guildAdminBtnV18('Следующая страница',()=>loadGuildPenaltyAdminV18(offset+50,filter)));
+    }catch(e){panel.textContent=e.message;}
 }

@@ -1,0 +1,12 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const c=vm.createContext({Utilities:{newBlob:s=>({getBytes:()=>Buffer.from(s,'utf8')})}});
+vm.runInContext(require('../tools/backend-source.cjs').source(),c);
+const v={'RF_AUCTION_EDIT_A':'abc','RF_AUCTION_ARCHIVE_B':'xyz','SECRET':'\u044f'};
+const r=c.summarizePropertyStorage_(v);
+assert.equal(r.count,3);assert.equal(r.auctionJournalCount,2);
+assert.equal(r.estimatedBytes,Object.entries(v).reduce((n,[k,v])=>n+Buffer.byteLength(k+v),0));
+assert.equal(r.largestValueBytes,3);assert.equal(r.reviewRecommended,false);
+assert.equal(c.summarizePropertyStorage_({a:'x'.repeat(8000)}).reviewRecommended,true);
+assert.equal(c.summarizePropertyStorage_({a:'x'.repeat(400000)}).reviewRecommended,true);
+assert.equal(JSON.stringify(r).includes('SECRET'),false);
+console.log('Property storage diagnostic passed');

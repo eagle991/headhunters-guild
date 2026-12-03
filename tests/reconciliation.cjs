@@ -1,0 +1,21 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const ctx={};vm.createContext(ctx);vm.runInContext(require('../tools/backend-source.cjs').source(),ctx);
+const a=Array(26).fill('');a[0]='A';a[10]='P';a[13]='active';
+const rows={Auctions:[[],a],DKP:[[],['P',90,JSON.stringify([{type:'auction_win',auctionId:'A',amount:-10}])]],AuctionWins:[[]],AuctionHistory:[[]]};
+ctx.SpreadsheetApp={openById:()=>({getSheetByName:n=>({getDataRange:()=>({getValues:()=>rows[n]})})})};ctx.LockService={getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})};
+let r=ctx.auditAuctionReconciliation();assert.equal(r.issues[0].code,'active_with_debit');assert.equal(r.issues[0].wins,0);rows.AuctionWins.push(['W','A','item','P','',10]);rows.AuctionHistory.push(['H','A','','','','','','','','','P',10]);a[13]='completed';assert.equal(ctx.auditAuctionReconciliation().issues.length,0);rows.AuctionHistory.push(['H2','A']);assert.equal(ctx.auditAuctionReconciliation().issues[0].code,'duplicate_records');console.log('Reconciliation checks passed');
+
+rows.AuctionHistory.pop(); rows.AuctionWins[1][5]=11; assert.ok(ctx.auditAuctionReconciliation().issues.some(x=>x.code==='amount_mismatch')); rows.AuctionWins[1][5]=10; rows.AuctionWins[1][3]='Other'; assert.ok(ctx.auditAuctionReconciliation().issues.some(x=>x.code==='winner_mismatch')); rows.AuctionWins[1][3]='p'; assert.equal(ctx.auditAuctionReconciliation().issues.length,0); rows.AuctionWins.push(['W2','missing']); assert.ok(ctx.auditAuctionReconciliation().issues.some(x=>x.code==='orphan_auction_reference')); console.log('Extended reconciliation checks passed');
+rows.AuctionWins.pop(); rows.AuctionHistory.pop(); rows.AuctionWins.pop(); a[13]='active';
+let plan=ctx.planAuctionRecovery(); assert.equal(plan.proposals.length,1); assert.equal(plan.proposals[0].actions.length,3); assert.equal(plan.readOnly,true);
+rows.DKP.push(['Q',0,'broken']); assert.equal(ctx.planAuctionRecovery().proposals.length,0); rows.DKP.pop();
+rows.AuctionWins.push(['W','A','item','Other','',10]); assert.equal(ctx.planAuctionRecovery().proposals.length,0);
+console.log('Recovery plan checks passed');
+rows.AuctionWins.pop(); a[13]='completed'; rows.DKP[1][2]=JSON.stringify([{type:'auction_win',auctionId:'A',amount:-10,date:'2025-01-01T00:00:00Z'}]);
+ctx.SpreadsheetApp={flush(){},openById:()=>({getSheetByName:n=>({getDataRange:()=>({getValues:()=>rows[n]}),appendRow:r=>rows[n].push(r)})})};
+assert.throws(()=>ctx.recoverAuctionRecords('A','wrong'));
+assert.equal(ctx.recoverAuctionRecords('A','RECOVER:A').changed,true);
+assert.equal(rows.AuctionWins.length,2);assert.equal(rows.DKP[1][1],90);
+assert.equal(ctx.recoverAuctionRecords('A','RECOVER:A').changed,false);
+a[13]='active';assert.throws(()=>ctx.recoverAuctionRecords('A','RECOVER:A'));
+console.log('Controlled recovery checks passed');

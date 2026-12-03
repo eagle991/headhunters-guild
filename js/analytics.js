@@ -5,15 +5,11 @@
 async function loadAnalytics() {
     const adminDashboard = document.getElementById('adminDashboard');
     const playerAnalytics = document.getElementById('playerAnalytics');
-    if (currentRole === 'Админ' || currentRole === 'Модератор') {
-        if (adminDashboard) adminDashboard.style.display = 'block';
-        if (playerAnalytics) playerAnalytics.style.display = 'none';
-        await loadAdminDashboard();
-    } else {
-        if (adminDashboard) adminDashboard.style.display = 'none';
-        if (playerAnalytics) playerAnalytics.style.display = 'block';
-        await loadPlayerAnalytics();
-    }
+    const legacyExport = document.getElementById('legacyAdminExport');
+    if (legacyExport) legacyExport.style.display = currentRole === 'Админ' ? 'flex' : 'none';
+    if (adminDashboard) adminDashboard.style.display = 'block';
+    if (playerAnalytics) playerAnalytics.style.display = 'block';
+    await Promise.all([loadAdminDashboard(), loadPlayerAnalytics()]);
 }
 
 async function loadAdminDashboard() {
@@ -26,24 +22,26 @@ async function loadAdminDashboard() {
         const res = await r.json();
         if (res.success) {
             const d = res.dashboard;
-            grid.innerHTML = '<div class="dashboard-grid"><div class="dashboard-card"><div class="dashboard-icon">👥</div><div class="dashboard-value">' + d.totalPlayers + '</div><div class="dashboard-label">Всего игроков</div></div><div class="dashboard-card"><div class="dashboard-icon">🟢</div><div class="dashboard-value success">' + d.activeToday + '</div><div class="dashboard-label">Активны сегодня</div></div><div class="dashboard-card"><div class="dashboard-icon">💰</div><div class="dashboard-value dkp">' + d.totalDKPDistributed.toLocaleString('ru-RU') + '</div><div class="dashboard-label">Распределено DKP</div></div><div class="dashboard-card"><div class="dashboard-icon">💸</div><div class="dashboard-value">' + d.totalDKPSpent.toLocaleString('ru-RU') + '</div><div class="dashboard-label">Потрачено DKP</div></div><div class="dashboard-card"><div class="dashboard-icon">💼</div><div class="dashboard-value">' + d.totalDKPBalance.toLocaleString('ru-RU') + '</div><div class="dashboard-label">Общий баланс DKP</div></div><div class="dashboard-card"><div class="dashboard-icon">🔨</div><div class="dashboard-value">' + d.completedAuctions + '/' + d.totalAuctions + '</div><div class="dashboard-label">Аукционов</div></div><div class="dashboard-card"><div class="dashboard-icon">🏰</div><div class="dashboard-value">' + d.totalGuilds + '</div><div class="dashboard-label">Гильдий</div></div><div class="dashboard-card"><div class="dashboard-icon">🚫</div><div class="dashboard-value danger">' + d.bannedPlayers + '</div><div class="dashboard-label">Заблокировано</div></div></div>';
+            grid.innerHTML = '<div class="dashboard-grid"><div class="dashboard-card"><div class="dashboard-icon">👥</div><div class="dashboard-value">' + d.totalPlayers + '</div><div class="dashboard-label">Всего игроков</div></div><div class="dashboard-card"><div class="dashboard-icon">🟢</div><div class="dashboard-value success">' + d.activeToday + '</div><div class="dashboard-label">Участвовали сегодня</div></div><div class="dashboard-card"><div class="dashboard-icon">💰</div><div class="dashboard-value dkp">' + d.totalDKPDistributed.toLocaleString('ru-RU') + '</div><div class="dashboard-label">Начислено за рейды и вручную</div></div><div class="dashboard-card"><div class="dashboard-icon">💸</div><div class="dashboard-value">' + d.totalDKPSpent.toLocaleString('ru-RU') + '</div><div class="dashboard-label">Потрачено на торгах</div></div><div class="dashboard-card"><div class="dashboard-icon">💼</div><div class="dashboard-value">' + d.totalDKPBalance.toLocaleString('ru-RU') + '</div><div class="dashboard-label">Доступно участникам DKP</div></div><div class="dashboard-card"><div class="dashboard-icon">🔨</div><div class="dashboard-value">' + d.completedAuctions + '/' + d.totalAuctions + '</div><div class="dashboard-label">Аукционов</div></div><div class="dashboard-card"><div class="dashboard-icon">🏰</div><div class="dashboard-value">' + d.reservedDKP.toLocaleString('ru-RU') + '</div><div class="dashboard-label">В резерве DKP</div></div><div class="dashboard-card"><div class="dashboard-icon">🚫</div><div class="dashboard-value danger">' + d.activeAuctions + '</div><div class="dashboard-label">Активные торги</div></div></div>';
             if (popularList) {
                 if (d.popularItems && d.popularItems.length > 0) {
                     let html = '<div class="popular-items-list">';
                     for (let i = 0; i < d.popularItems.length; i++) {
                         const item = d.popularItems[i];
                         const rc = i < 3 ? 'top-' + (i + 1) : '';
-                        html += '<div class="popular-item"><div class="popular-item-rank ' + rc + '">#' + (i + 1) + '</div><div class="popular-item-name">' + escapeHtml(item.name) + '</div><div class="popular-item-count">' + item.count + ' раз</div></div>';
+                        html += '<div class="popular-item"><div class="popular-item-rank ' + rc + '">#' + (i + 1) + '</div><div class="popular-item-name">' + escapeHtml(item.name) + '</div><div class="popular-item-count">' + item.count + ' шт.</div></div>';
                     }
                     html += '</div>';
                     popularList.innerHTML = html;
                 } else popularList.innerHTML = '<div class="empty-state">Нет данных</div>';
             }
-        }
-    } catch (e) { grid.innerHTML = '<div class="empty-state">❌ Ошибка</div>'; }
+        } else { grid.innerHTML = '<div class="empty-state">Вступите в гильдию для просмотра статистики</div>'; if (popularList) popularList.innerHTML = ''; }
+    } catch (e) { if (popularList) popularList.innerHTML = ''; grid.innerHTML = '<div class="empty-state">❌ Ошибка</div>'; }
 }
 
 async function loadPlayerAnalytics() {
+    for (const id of ['auctionWins','auctionLosses','totalSpent','attendanceRate','attendedEvents','missedEvents','excusedEvents']) { const el=document.getElementById(id); if (el) el.innerText='—'; }
+    const winsBlock=document.getElementById('myWinsList'); if(winsBlock) winsBlock.innerHTML='<div class="empty-state">Нет данных</div>';
     try {
         if (myPlayerData && myPlayerData.bm) {
             const bmEl = document.getElementById('currentBM');
@@ -74,6 +72,7 @@ async function loadPlayerAnalytics() {
             const el4 = document.getElementById('attendanceRate'); if (el4) el4.innerText = s.attendanceRate + '%';
             const el5 = document.getElementById('attendedEvents'); if (el5) el5.innerText = s.attended;
             const el6 = document.getElementById('missedEvents'); if (el6) el6.innerText = s.missed;
+            const el7 = document.getElementById('excusedEvents'); if (el7) el7.innerText = s.excused;
         }
     } catch (e) { console.error('loadPlayerAnalytics error:', e); }
 }

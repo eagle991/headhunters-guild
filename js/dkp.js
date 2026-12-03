@@ -1,29 +1,60 @@
 // ============================================================
-// 💰 DKP ГЛОБАЛЬНЫЕ
+// 💰 DKP ТЕКУЩЕЙ ГИЛЬДИИ
 // ============================================================
 
-async function loadMyDkp() {
+async function loadMyDkp(options = {}) {
+    const append = options.append === true;
+    if (!append) { window._dkpHistoryGeneration = (window._dkpHistoryGeneration || 0) + 1; window._dkpHistoryLoading = false; }
+    const generation = window._dkpHistoryGeneration || 0;
+    if (append && window._dkpHistoryLoading) return;
+    const cursor = append ? window._dkpHistoryCursor : null;
+    if (append && cursor == null) return;
+    window._dkpHistoryLoading = true;
     try {
-        const r = await apiRequest({ action: 'getPlayerDKP', nickname: currentUser });
+        const payload = { action: 'getPlayerDKP', nickname: currentUser, limit: 50 };
+        if (cursor != null) payload.cursor = cursor;
+        const r = await apiRequest(payload);
         const res = await r.json();
+        if (generation !== (window._dkpHistoryGeneration || 0)) return;
         if (res.success) {
             myDkpData = res.data;
             const bal = document.getElementById('myDkpBalance');
             if (bal) bal.innerText = Number(res.data.balance).toLocaleString('ru-RU');
             const badge = document.getElementById('userDkpBadge');
             if (badge) badge.innerText = '💰 ' + Number(res.data.balance).toLocaleString('ru-RU') + ' DKP';
-            renderDkpHistory(res.data.history || []);
+            renderDkpHistory(res.data.history || [], append, res.data.historyHasMore === true);
+            window._dkpHistoryCursor = res.data.historyCursor == null ? null : res.data.historyCursor;
+            window._dkpHistoryHasMore = res.data.historyHasMore === true;
             loadFrozenDkpInfo();
+        } else if (!append) {
+            myDkpData={balance:0,history:[]};window._currentDkpHistory=[];window._dkpHistoryCursor=null;window._dkpHistoryHasMore=false;
+            for(const id of ['myDkpBalance','userDkpBadge']){const el=document.getElementById(id);if(el)el.textContent='—';}
+            const fb=document.getElementById('frozenDkpBlock');if(fb)fb.replaceChildren();
+            const h=document.getElementById('myDkpHistory');if(h)h.textContent=res.message||'Нет доступа к DKP';
+        } else {
+            const more=document.getElementById('loadMoreDkpHistory');
+            if(more){more.disabled=false;more.textContent='Не удалось загрузить. Повторить';}
         }
-    } catch (e) { console.error(e); }
+    } catch (e) {
+        console.error(e);
+        if (append) { const more=document.getElementById('loadMoreDkpHistory'); if(more){more.disabled=false;more.textContent='Не удалось загрузить. Повторить';} }
+    } finally { if (generation === (window._dkpHistoryGeneration || 0)) window._dkpHistoryLoading = false; }
 }
 
-function renderDkpHistory(h) {
+function loadMoreDkpHistory() {
+    const more=document.getElementById('loadMoreDkpHistory');
+    if(more){more.disabled=true;more.textContent='Загрузка...';}
+    return loadMyDkp({append:true});
+}
+
+function renderDkpHistory(h, append = false, hasMore = false) {
     const l = document.getElementById('myDkpHistory');
     if (!l) return;
-    if (!h || h.length === 0) { l.innerHTML = '<div class="empty-state">История пуста</div>'; return; }
-    const sorted = h.slice().sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
-    const iam = currentRole === 'Админ' || currentRole === 'Модератор';
+    const incoming = Array.isArray(h) ? h : [];
+    const combined = append ? (window._currentDkpHistory || []).concat(incoming) : incoming.slice();
+    if (combined.length === 0) { window._currentDkpHistory=[]; l.innerHTML = '<div class="empty-state">История пуста</div>'; return; }
+    const sorted = combined.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+    const iam = false; // Guild financial history is immutable in this screen.
     let html = '';
     for (let i = 0; i < sorted.length; i++) {
         const x = sorted[i];
@@ -35,17 +66,20 @@ function renderDkpHistory(h) {
         else if (x.type === 'manual_sub') tl = '💸 ' + (x.reason || 'Списание');
         else if (x.type === 'auction_win') tl = '🔨 ' + (x.reason || 'Победа на аукционе');
         else if (x.type === 'penalty') tl = '⚠️ ' + (x.reason || 'Штраф');
+        else if (x.type === 'guild_treasury_distribution') tl = '🏰 ' + (x.reason || 'Выдача из казны');
         else if (x.type === 'guild_donation') tl = '🏰 ' + (x.reason || 'Пожертвование');
         else if (x.type === 'guild_disband_refund' || x.type === 'guild_delete_refund') tl = '💰 ' + (x.reason || 'Возврат DKP');
         else if (x.type === 'guild_event_earn') tl = '🎯 ' + (x.event || 'Мероприятие гильдии');
+        else if (x.type === 'guild_legacy_opening') tl = 'Перенос начального остатка DKP';
         else if (x.type === 'guild_manual_add') tl = '💵 ' + (x.reason || 'Начисление в гильдии');
         else if (x.type === 'guild_manual_sub') tl = '💸 ' + (x.reason || 'Списание в гильдии');
         else tl = x.reason || x.event || 'Операция';
         let ah = '';
         if (iam) ah = '<div class="history-actions"><button class="history-action-btn" onclick="event.stopPropagation(); openDkpDetailsModal(' + i + ')" title="Детали">📋</button><button class="history-action-btn" onclick="event.stopPropagation(); openEditDkpEntryModal(' + i + ')" title="Ред.">✎</button><button class="history-action-btn danger" onclick="event.stopPropagation(); deleteDkpHistoryEntry(' + i + ')" title="Удалить">🗑</button></div>';
         else ah = '<div class="history-actions"><button class="history-action-btn" onclick="event.stopPropagation(); openDkpDetailsModal(' + i + ')" title="Детали">📋</button></div>';
-        html += '<div class="dkp-history-item ' + ic + '" onclick="openDkpDetailsModal(' + i + ')"><div class="history-info"><div class="history-event">' + tl + '</div><div class="history-date">' + d + '</div></div><div class="history-amount ' + (pos ? 'positive' : 'negative') + '">' + (pos ? '+' : '') + x.amount + '</div>' + ah + '</div>';
+        html += '<div class="dkp-history-item ' + escapeHtml(ic) + '" onclick="openDkpDetailsModal(' + i + ')"><div class="history-info"><div class="history-event">' + escapeHtml(tl) + '</div><div class="history-date">' + d + '</div></div><div class="history-amount ' + (pos ? 'positive' : 'negative') + '">' + (pos ? '+' : '') + escapeHtml(x.amount) + '</div>' + ah + '</div>';
     }
+    if (hasMore) html += '<div style="display:flex;justify-content:center;padding:12px;"><button id="loadMoreDkpHistory" class="btn-back" onclick="loadMoreDkpHistory()">Загрузить ещё</button></div>';
     l.innerHTML = html;
     window._currentDkpHistory = sorted;
 }
@@ -59,7 +93,7 @@ async function openDkpDetailsModal(i) {
     if (c) c.innerHTML = '<div style="text-align:center;padding:16px;color:var(--accent);">Загрузка...</div>';
     if (m) m.classList.remove('hidden');
     try {
-        const r = await apiRequest({ action: 'getDkpHistoryDetails', nickname: currentUser, entryDate: en.date, entryType: en.type });
+        const r = await apiRequest({ action: 'getDkpHistoryDetails', nickname: currentUser, entryDate: en.date, entryType: en.type, entryAmount: en.amount });
         const res = await r.json();
         if (res.success && c) {
             const e = res.entry;
@@ -130,6 +164,7 @@ async function deleteDkpHistoryEntry(i) {
     try {
         const r = await apiRequest({ action: 'deleteDkpHistoryEntry', nickname: currentUser, entryDate: en.date, entryType: en.type, entryAmount: en.amount, role: currentRole });
         const res = await r.json();
+        if (generation !== (window._dkpHistoryGeneration || 0)) return;
         if (res.success) { alert('✅ ' + res.message); loadMyDkp(); }
         else alert('❌ ' + res.message);
     } catch (e) { alert('❌ Ошибка: ' + e.message); }
@@ -166,15 +201,17 @@ async function loadFrozenDkpInfo() {
 
 async function loadEventsForSelect() {
     try {
-        const r = await apiRequest({ action: 'getEvents' });
+        const s0=document.getElementById('dkpEventSelect'); if(s0)s0.innerHTML='<option value="">— Выберите —</option>';
+        const roster=await loadRaidRosterV18();
+        const r = await apiRequest({ action: 'getGuildEvents', guildId:roster.guildId });
         const res = await r.json();
         if (res.success) {
-            allEvents = res.events;
+            const raidEvents = res.events;
             const s = document.getElementById('dkpEventSelect');
             if (s) {
                 let html = '<option value="">— Выберите —</option>';
-                for (let i = 0; i < allEvents.length; i++) {
-                    const e = allEvents[i];
+                for (let i = 0; i < raidEvents.length; i++) {
+                    const e = raidEvents[i];
                     html += '<option value="' + escapeHtml(e.id) + '" data-dkp="' + e.dkp + '" data-name="' + escapeHtml(e.name) + '">' + escapeHtml(e.name) + ' (+' + e.dkp + ')</option>';
                 }
                 s.innerHTML = html;
@@ -239,6 +276,7 @@ async function loadGuildDkp() {
 
 async function loadGuildDkpRanking() {
     const list = document.getElementById('guildDkpMembersList');
+    const adminList=document.getElementById('guildAdminDkpRanking');
     if (!list || !window._myGuild) return;
     list.innerHTML = '<div style="text-align:center;padding:16px;color:var(--accent);">Загрузка...</div>';
     try {
@@ -254,7 +292,8 @@ async function loadGuildDkpRanking() {
             html += '<div class="guild-dkp-member"><div class="rank ' + rc + '">#' + rk + '</div><div class="nick" style="cursor:pointer;" onclick="viewPlayerCabinet(\'' + escapeForOnclick(m.nickname) + '\')">' + escapeHtml(m.nickname) + '</div><div class="balance">' + m.balance.toLocaleString('ru-RU') + '</div></div>';
         }
         list.innerHTML = html || '<div class="empty-state">Нет данных</div>';
-    } catch (e) { list.innerHTML = '<div class="empty-state">❌ Ошибка</div>'; }
+        if(adminList)adminList.innerHTML=list.innerHTML;
+    } catch (e) { list.innerHTML = '<div class="empty-state">❌ Ошибка</div>'; if(adminList)adminList.textContent='Ошибка'; }
 }
 
 function showAdjustGuildDkpModal() {
@@ -265,6 +304,9 @@ function showAdjustGuildDkpModal() {
     document.getElementById('adjustGuildDkpAmount').value = '';
     document.getElementById('adjustGuildDkpReason').value = '';
     document.getElementById('adjustGuildDkpModal').classList.remove('hidden');
+    const guildId=window._myGuild.id;
+    let pending;
+    try { pending=getPendingGuildFinancialOperation('adjustGuildDKP'); } catch (e) { if(msg){msg.innerText=e.message;msg.style.display='block';} }
     apiRequest({ action: 'getGuildMembersList', guildId: window._myGuild.id })
         .then(r => r.json())
         .then(res => {
@@ -273,6 +315,12 @@ function showAdjustGuildDkpModal() {
                 let html = '<option value="">— Выберите —</option>';
                 for (const m of res.members) html += '<option value="' + escapeHtml(m.name) + '">' + escapeHtml(m.name) + ' (' + m.role + ')</option>';
                 sel.innerHTML = html;
+                if(pending && pending.payload.guildId===guildId && window._myGuild && window._myGuild.id===guildId){
+                    sel.value=pending.payload.targetPlayer;
+                    document.getElementById('adjustGuildDkpAmount').value=pending.payload.amount;
+                    document.getElementById('adjustGuildDkpReason').value=pending.payload.reason;
+                    if(msg){msg.className='message';msg.innerText='Предыдущая операция не подтверждена. Повтор с этими же данными проверит прежний ID.';msg.style.display='block';}
+                }
             }
         });
 }
@@ -284,15 +332,15 @@ async function executeAdjustGuildDkp() {
     const amount = document.getElementById('adjustGuildDkpAmount').value;
     const reason = document.getElementById('adjustGuildDkpReason').value;
     const msg = document.getElementById('adjustGuildDkpMessage');
-    if (!player || !amount) { if (msg) { msg.className = 'message error'; msg.innerText = '❌ Заполните поля'; msg.style.display = 'block'; } return; }
+    if (!player || !amount || !Number.isFinite(Number(amount)) || Number(amount)===0 || Math.abs(Number(amount))>1000000000) { if (msg) { msg.className = 'message error'; msg.innerText = '❌ Заполните поля'; msg.style.display = 'block'; } return; }
     try {
-        const r = await apiRequest({ action: 'adjustGuildDKP', guildId: window._myGuild.id, requester: currentUser, targetPlayer: player, amount: Number(amount), reason: reason });
-        const res = await r.json();
+        const res = await requestGuildFinancialOperation({ action: 'adjustGuildDKP', guildId: window._myGuild.id, requester: currentUser, targetPlayer: player, amount: Number(amount), reason: reason });
         if (msg) {
-            if (res.success) { msg.className = 'message success'; msg.innerText = '✅ ' + res.message; setTimeout(function() { closeAdjustGuildDkpModal(); loadGuildDkp(); }, 1200); }
+            msg.style.display = 'block';
+            if (res.success) { msg.className = 'message success'; msg.innerText = '✅ ' + res.message; closeAdjustGuildDkpModal(); loadGuildDkp(); loadMyDkp(); }
             else { msg.className = 'message error'; msg.innerText = '❌ ' + res.message; }
         }
-    } catch (e) { if (msg) { msg.className = 'message error'; msg.innerText = '❌ Ошибка'; msg.style.display = 'block'; } }
+    } catch (e) { if (msg) { msg.className = 'message error'; msg.innerText = '❌ ' + e.message + '. Проверьте историю; повтор с теми же данными использует прежний ID.'; msg.style.display = 'block'; } }
 }
 
 function showGuildDkpHistoryModal() {
@@ -320,6 +368,8 @@ async function loadGuildDkpHistory() {
             const pos = h.amount > 0;
             let tl = h.reason || h.event || 'Операция';
             if (h.type === 'guild_event_earn') tl = '🎯 ' + (h.event || 'Мероприятие');
+            else if (h.type === 'guild_legacy_opening') tl = 'Перенос начального остатка DKP';
+            else if (h.type === 'guild_treasury_distribution') tl = '🏰 ' + (h.reason || 'Выдача из казны');
             else if (h.type === 'guild_manual_add') tl = '💵 ' + (h.reason || 'Начисление');
             else if (h.type === 'guild_manual_sub') tl = '💸 ' + (h.reason || 'Списание');
             html += '<div class="dkp-history-item ' + h.type + '"><div class="history-info"><div class="history-event">' + escapeHtml(tl) + '</div><div class="history-date">' + d + '</div></div><div class="history-amount ' + (pos ? 'positive' : 'negative') + '">' + (pos ? '+' : '') + h.amount + '</div></div>';
@@ -330,14 +380,8 @@ async function loadGuildDkpHistory() {
 
 function showGuildSubmitDkpModal() {
     if (!window._myGuild) return;
-    document.getElementById('guildSubmitDkpModal').classList.remove('hidden');
-    guildUploadedScreenshots = [];
-    guildRecognizedNicks = [];
-    const preview = document.getElementById('guildScreenshotsPreview');
-    if (preview) preview.innerHTML = '';
-    const nb = document.getElementById('guildRecognizedNicksBlock');
-    if (nb) nb.classList.add('hidden');
-    loadGuildEventsForSubmit();
+    switchDkpMode('global');switchDkpTab('submit',null);
+    loadEventsForSelect();
 }
 
 function closeGuildSubmitDkpModal() { document.getElementById('guildSubmitDkpModal').classList.add('hidden'); }

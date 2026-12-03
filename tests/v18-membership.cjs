@@ -1,0 +1,15 @@
+const vm=require('node:vm'), assert=require('node:assert/strict');
+const {source}=require('../tools/backend-source.cjs');
+let writes=0;
+const rows={GuildMembers:[['GuildID','PlayerName','Role','JoinedAt'],['A','Alice','member'],['B','Bob','leader']],GuildDKP:[['Nickname','GuildID','Balance','History'],['Alice','A',40,'[]']],GuildInvitations:[['ID','GuildID','InviterName','InviteeName','Status','CreatedAt','ExpiresAt'],['I','B','Bob','Alice','pending',new Date(),new Date(Date.now()+100000)]]};
+const ctx=vm.createContext({}); vm.runInContext(source(),ctx);
+ctx.createResponse=x=>x; ctx.getSheet=name=>{assert.ok(rows[name],name);return {getDataRange:()=>({getValues:()=>rows[name]}),appendRow:()=>writes++,deleteRow:()=>writes++,getRange:()=>({setValue:()=>writes++})}};
+assert.equal(ctx.handleJoinGuild({guildId:'B',playerName:'ALICE'}).success,false);
+assert.equal(ctx.handleJoinGuild({guildId:'A',playerName:'Alice'}).success,false);
+assert.equal(ctx.handleAcceptInvitation({invitationId:'I',playerName:'Alice'}).success,false);
+assert.equal(ctx.handleInviteToGuild({guildId:'B',inviter:'Bob',invitee:'Alice'}).success,false);
+assert.equal(writes,0);
+assert.equal(ctx.prepareGuildJoinBalance_('A','ALICE').exists,true);
+assert.equal(ctx.prepareGuildJoinBalance_('B','Alice').exists,false);
+rows.GuildDKP.push(['ALICE','A',1,'[]']);assert.equal(ctx.prepareGuildJoinBalance_('A','Alice').ok,false);
+console.log('v18 membership: 8 assertions passed (mock Sheets).');

@@ -1,0 +1,1098 @@
+{
+  "scope": "Central gate; guild routes require unique membership and specific leader/officer permissions. Matrix uses a guild leader fixture.",
+  "actions": {
+    "acceptInvitation": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "addEquipmentSection": [
+      "moderator",
+      "admin"
+    ],
+    "addEvent": [
+      "moderator",
+      "admin"
+    ],
+    "addFriend": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "addItem": [
+      "moderator",
+      "admin"
+    ],
+    "addSkill": [
+      "moderator",
+      "admin"
+    ],
+    "addXP": [],
+    "adjustDKP": [],
+    "adjustGuildDKP": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "applyGuildPenalties": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "applyPenalties": [],
+    "approveAuctionDeletion": [],
+    "approveDKP": [],
+    "approveDeletion": [
+      "moderator",
+      "admin"
+    ],
+    "approveGuildDKP": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "approveItems": [
+      "moderator",
+      "admin"
+    ],
+    "approveMultipleDKP": [],
+    "approvePlayer": [
+      "moderator",
+      "admin"
+    ],
+    "approveSkills": [
+      "moderator",
+      "admin"
+    ],
+    "archiveDKP": [],
+    "banUser": [
+      "admin"
+    ],
+    "bidGuildAuction": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "buyCosmetic": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "cancelAuction": [],
+    "cancelGuildAuction": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "cancelInvitation": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "checkAuctionEligibility": [],
+    "claimDailyBonus": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "clearActionLog": [
+      "admin"
+    ],
+    "clearAllNotifications": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "closeGuildAuction": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "completeAuction": [],
+    "correctGuildAuctionPrice": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "correctGuildAuctionWinner": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "createAnnouncement": [
+      "moderator",
+      "admin"
+    ],
+    "createAuction": [],
+    "createEventTimer": [
+      "moderator",
+      "admin"
+    ],
+    "createGuild": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "createGuildAuction": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "createGuildEvent": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "createQueueItem": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "deleteAnnouncement": [
+      "moderator",
+      "admin"
+    ],
+    "deleteCharacterScreenshot": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "deleteCompletedAuction": [],
+    "deleteDkpHistoryEntry": [],
+    "deleteDkpSubmission": [],
+    "deleteEquipmentSection": [
+      "moderator",
+      "admin"
+    ],
+    "deleteEventIcon": [
+      "moderator",
+      "admin"
+    ],
+    "deleteEventTimer": [
+      "moderator",
+      "admin"
+    ],
+    "deleteEventWithHistory": [],
+    "deleteGuild": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "deleteGuildEmblem": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "deleteGuildEvent": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "deleteItemIcon": [
+      "moderator",
+      "admin"
+    ],
+    "deleteNotification": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "deleteProfessionIcon": [
+      "moderator",
+      "admin"
+    ],
+    "deleteQueueItem": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "deleteSiteBackground": [
+      "moderator",
+      "admin"
+    ],
+    "deleteSkillIcon": [
+      "moderator",
+      "admin"
+    ],
+    "deleteUser": [
+      "moderator",
+      "admin"
+    ],
+    "deliverGuildAuction": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "demoteFromOfficer": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "disbandGuild": [
+      "admin"
+    ],
+    "distributeGuildTreasury": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "donateToGuild": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "editAnnouncement": [
+      "moderator",
+      "admin"
+    ],
+    "editCompletedAuction": [],
+    "editDkpHistoryEntry": [],
+    "equipCosmetic": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "exportData": [
+      "admin"
+    ],
+    "getAchievements": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getActionLog": [
+      "moderator",
+      "admin"
+    ],
+    "getActiveAuctions": [],
+    "getAdminDashboard": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getAllAnnouncements": [
+      "moderator",
+      "admin"
+    ],
+    "getAllDKP": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getAllPlayers": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getAllPlayersBioColors": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getAllPlayersForAuction": [],
+    "getAllPlayersForValidation": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getAllProfessionIcons": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getAllUsers": [
+      "moderator",
+      "admin"
+    ],
+    "getAnnouncements": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getAttendance": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getAuctionDeletionRequests": [],
+    "getAuctionDetails": [],
+    "getAuctionHistory": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getAuctionPriorityList": [],
+    "getAuctionRating": [],
+    "getAuctionSettings": [],
+    "getAuctionSubscriptionStatus": [],
+    "getAuctionWins": [],
+    "getCharacterScreenshots": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getCompletedAuctions": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getCosmeticsShop": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getDailyBonusStatus": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getDeletionRequests": [
+      "moderator",
+      "admin"
+    ],
+    "getDkpHistoryDetails": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getDkpSubmission": [],
+    "getEquipmentSections": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getEquipmentSectionsList": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getEquipmentTop": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getEventCoefficientSettings": [],
+    "getEventIcon": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getEventStats": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getEventTimers": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getEvents": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getFriends": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuildActivityStatus": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuildAuctionCorrections": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuildAuctionRating": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuildAuctionSubscription": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuildAuctionWinnerCandidates": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuildDKP": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuildDKPHistory": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuildEmblem": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuildEvents": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuildInfo": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuildMembersList": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuildOfficerPermissions": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuildPenaltyAdmin": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuildPendingDKP": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuildPlayerDossier": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuildSettings": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuildTransactions": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuilds": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getGuildsRating": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getInactiveGuilds": [
+      "moderator",
+      "admin"
+    ],
+    "getInfoContent": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getItemIcon": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getItems": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getItemsWithIcons": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getMainAccount": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getMissingItems": [
+      "moderator",
+      "admin"
+    ],
+    "getMyGuild": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getMyGuildRoster": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getMyInvitations": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getNextAuctionNumber": [],
+    "getNotificationTarget": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getNotifications": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getPenaltySettings": [],
+    "getPendingDKP": [],
+    "getPendingGuildInvitations": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getPendingItems": [
+      "moderator",
+      "admin"
+    ],
+    "getPendingPlayers": [
+      "moderator",
+      "admin"
+    ],
+    "getPendingSkills": [
+      "moderator",
+      "admin"
+    ],
+    "getPersonalStats": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getPlayerAttendanceStats": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getPlayerAuctionStats": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getPlayerBioColor": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getPlayerCosmetics": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getPlayerDKP": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getPlayerData": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getPlayerDkpInfo": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getPlayerEventCoefSettings": [],
+    "getPlayerForCompare": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getPlayerItems": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getPlayerLevel": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getPlayerLootHistory": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getPlayerPenaltySettings": [],
+    "getPlayerSkills": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getPlayerTier": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getPlayerUnifiedLootHistory": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getProfessionIcon": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getQueueItems": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getQueuePriority": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getRepeatPurchaseInfo": [],
+    "getSimilarNickname": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getSiteBackground": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getSiteFeatures": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getSkillIcon": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getSkills": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getSkillsWithRarity": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getTimerSettings": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getTodayActivity": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getTopAbsentees": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getTopGuilds": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getUnifiedLootStats": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getUserEmail": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getVersion": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "getWeeklyActivity": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "inviteToGuild": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "joinGuild": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "kickFromGuild": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "leaveGuild": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "linkTwink": [
+      "moderator",
+      "admin"
+    ],
+    "listGuildAuctions": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "login": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "logoutSession": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "markItemGiven": [],
+    "markNotificationRead": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "markQueueItemGiven": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "placeBid": [],
+    "previewGuildPenalties": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "promoteToOfficer": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "quoteGuildAuction": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "refundGuildPenalty": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "register": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "registerGuest": [
+      "anonymous",
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "rejectAuctionDeletion": [],
+    "rejectDKP": [],
+    "rejectDeletion": [
+      "moderator",
+      "admin"
+    ],
+    "rejectGuildDKP": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "rejectInvitation": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "rejectItems": [
+      "moderator",
+      "admin"
+    ],
+    "rejectMultipleDKP": [],
+    "rejectPlayer": [
+      "moderator",
+      "admin"
+    ],
+    "rejectSkills": [
+      "moderator",
+      "admin"
+    ],
+    "removeEvent": [
+      "moderator",
+      "admin"
+    ],
+    "removeFriend": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "removeItem": [
+      "moderator",
+      "admin"
+    ],
+    "removeSkill": [
+      "moderator",
+      "admin"
+    ],
+    "saveAuctionSettings": [],
+    "saveCharacterScreenshot": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "saveEventCoefficientSettings": [],
+    "saveEventIcon": [
+      "moderator",
+      "admin"
+    ],
+    "saveGuildScreenshot": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "saveGuildSettings": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "saveItemIcon": [
+      "moderator",
+      "admin"
+    ],
+    "savePenaltySettings": [],
+    "savePlayerData": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "savePlayerEventCoefSettings": [],
+    "savePlayerItems": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "savePlayerPenaltySettings": [],
+    "savePlayerSkills": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "saveProfessionIcon": [
+      "moderator",
+      "admin"
+    ],
+    "saveScreenshot": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "saveSiteBackground": [
+      "moderator",
+      "admin"
+    ],
+    "saveSkillIcon": [
+      "moderator",
+      "admin"
+    ],
+    "saveTimerSettings": [
+      "moderator",
+      "admin"
+    ],
+    "saveUserEmail": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "sessionInfo": [
+      "guest",
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "setGuildAttendanceExcuse": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "setGuildAuctionSubscription": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "setGuildOfficerPermissions": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "setGuildPenaltyOverride": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "setSkillColor": [
+      "moderator",
+      "admin"
+    ],
+    "setSkillRarity": [
+      "moderator",
+      "admin"
+    ],
+    "setUserRole": [
+      "admin"
+    ],
+    "submitDKP": [],
+    "submitGuildDKP": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "subscribeToAuction": [],
+    "toggleSiteFeature": [
+      "admin"
+    ],
+    "transferGuildLeadership": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "unbanUser": [
+      "admin"
+    ],
+    "unlinkTwink": [
+      "moderator",
+      "admin"
+    ],
+    "unsubscribeFromAuction": [],
+    "updateDkpSubmission": [],
+    "updateEvent": [
+      "moderator",
+      "admin"
+    ],
+    "updateEventTimer": [
+      "moderator",
+      "admin"
+    ],
+    "updateGuild": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "updateGuildEvent": [
+      "player",
+      "moderator",
+      "admin"
+    ],
+    "updateInfoContent": [
+      "admin"
+    ],
+    "upgradeRole": [
+      "guest"
+    ],
+    "uploadGuildEmblem": [
+      "player",
+      "moderator",
+      "admin"
+    ]
+  }
+}

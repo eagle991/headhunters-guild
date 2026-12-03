@@ -8,7 +8,10 @@ async function loadQueueItems() {
         const res = await r.json();
         const l = document.getElementById('queueItemsList');
         if (!l) return;
-        if (res.success && res.items.length > 0) {
+        const addTab=document.getElementById('tabQueueAdd');if(addTab)addTab.classList.toggle('hidden',!res.success||!res.canManage||!res.enabled);
+        if(!res.success){window._queueGuildId=null;l.textContent=res.message||'Очередь недоступна';return;}
+        window._queueGuildId=res.guildId;
+        if (res.items.length > 0) {
             let html = '';
             for (let i = 0; i < res.items.length; i++) {
                 const it = res.items[i];
@@ -19,7 +22,7 @@ async function loadQueueItems() {
                 html += '</div><div class="queue-item-meta">Получатель: <span class="queue-item-recipient" onclick="viewPlayerCabinet(\'' + escapeForOnclick(it.recipient) + '\')">' + renderPlayerNickWithBioColor(it.recipient, null, true, true) + '</span>';
                 if (it.notes) html += ' | 📝 ' + escapeHtml(it.notes);
                 html += '</div></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;">' + sb;
-                if (currentRole === 'Админ' || currentRole === 'Модератор') {
+                if (res.canManage) {
                     html += '<button class="btn-edit" style="width:auto;margin-top:0;font-size:9px;padding:3px 6px;" onclick="markQueueItemGiven(\'' + escapeForOnclick(it.id) + '\',' + (it.status !== 'given') + ')">' + (it.status === 'given' ? '↩ Отменить' : '✓ Выдать') + '</button>';
                     html += '<button class="btn-remove" onclick="deleteQueueItem(\'' + escapeForOnclick(it.id) + '\')">🗑</button>';
                 }
@@ -27,7 +30,7 @@ async function loadQueueItems() {
             }
             l.innerHTML = html;
         } else l.innerHTML = '<div class="empty-state">Очередь пуста</div>';
-    } catch (e) {}
+    } catch (e) {const l=document.getElementById('queueItemsList');if(l)l.textContent='Ошибка загрузки очереди';const tab=document.getElementById('tabQueueAdd');if(tab)tab.classList.add('hidden');window._queueGuildId=null;}
 }
 
 async function loadAllItemsForQueueSelect() {
@@ -79,9 +82,10 @@ function fillQueueItemDetails() {
 
 async function loadPlayersForQueue() {
     try {
-        const r = await apiRequest({ action: 'getAllPlayersForValidation' });
+        const r = await apiRequest({ action: 'getMyGuildRoster' });
         const res = await r.json();
         const s = document.getElementById('queueRecipient');
+        if(s&&!res.success){s.replaceChildren();return;}
         if (res.success && s) {
             let html = '<option value="">— Выберите игрока —</option>';
             for (let i = 0; i < res.nicks.length; i++) html += '<option value="' + escapeHtml(res.nicks[i]) + '">' + escapeHtml(res.nicks[i]) + '</option>';
@@ -109,7 +113,7 @@ async function createQueueItem() {
     queueCreationPending = true;
     try {
         const r = await apiRequest({
-                action: 'createQueueItem',
+                action: 'createQueueItem', guildId: window._queueGuildId || undefined,
                 itemName: iname, recipient: rec, itemSection: isec, itemTier: itier,
                 itemColor: icol, itemEnhancement: Number(ienh), isPrime: ip, isBoss: ib,
                 notes: n, createdBy: currentUser
@@ -127,7 +131,7 @@ async function createQueueItem() {
 async function markQueueItemGiven(id, g) {
     if (!confirm((g ? 'Выдать' : 'Отменить') + '?')) return;
     try {
-        const r = await apiRequest({ action: 'markQueueItemGiven', queueId: id, given: g, role: currentRole });
+        const r = await apiRequest({ action: 'markQueueItemGiven', guildId: window._queueGuildId || undefined, queueId: id, given: g, role: currentRole });
         const res = await r.json();
         if (res.success) { alert(res.message); loadQueueItems(); loadMyUnifiedLootHistory(); }
         else alert('Ошибка: ' + res.message);
@@ -137,7 +141,7 @@ async function markQueueItemGiven(id, g) {
 async function deleteQueueItem(id) {
     if (!confirm('Удалить?')) return;
     try {
-        const r = await apiRequest({ action: 'deleteQueueItem', queueId: id, role: currentRole });
+        const r = await apiRequest({ action: 'deleteQueueItem', guildId: window._queueGuildId || undefined, queueId: id, role: currentRole });
         const res = await r.json();
         if (res.success) { alert(res.message); loadQueueItems(); }
         else alert('Ошибка: ' + res.message);
@@ -188,7 +192,7 @@ async function loadMyUnifiedLootHistory() {
             const sb = h.type === 'auction' ? '<span class="source-badge auction">🔨 Аукцион</span>' : '<span class="source-badge queue">📦 Очередь</span>';
             html += '<div class="loot-item ' + (h.itemGiven ? 'given' : 'not-given') + '"><div class="loot-info"><div class="loot-name">' + escapeHtml(h.itemName) + '</div><div class="loot-date">' + escapeHtml(h.itemSection) + ' | ' + escapeHtml(h.itemTier) + ' | ' + escapeHtml(h.itemColor);
             if (h.itemEnhancement > 0) html += ' +' + h.itemEnhancement;
-            html += ' | ' + escapeHtml(h.date) + '</div><div style="margin-top:2px;">' + sb + '</div></div>';
+            html += ' | ' + escapeHtml(h.date ? new Date(h.date).toLocaleString('ru-RU') : '') + '</div><div style="margin-top:2px;">' + sb + '</div></div>';
             if (h.type === 'auction') html += '<div class="loot-amount">' + h.amount + ' DKP</div>';
             else html += '<div class="loot-amount" style="color:var(--success);">Бесплатно</div>';
             html += '</div>';

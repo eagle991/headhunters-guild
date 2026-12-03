@@ -1,0 +1,32 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const ctx=vm.createContext({console:{log(){}}});vm.runInContext(require('../tools/backend-source.cjs').source().replace("const SHEET_ID = 'REPLACE_WITH_TEST_SPREADSHEET_ID';","const SHEET_ID = 'TEST_COPY_ID';"),ctx);
+const id='TEST_COPY_ID',pause='V18_MIGRATION_PAUSE',start='V18_MAINTENANCE_START_CONFIRM',end='V18_MAINTENANCE_END_CONFIRM';
+let dbId=id,held=false,busy=false,released=0,dispatches=0,reads=0,ready=false,propertyFailure=false;
+const properties=new Map(),ss={getId:()=>dbId};
+ctx.PropertiesService={getScriptProperties:()=>({getProperties:()=>Object.fromEntries(properties),getProperty:k=>{assert(held,'property check must occur inside ScriptLock');if(propertyFailure)throw Error('property failure');return properties.get(k)??null;},setProperty:(k,v)=>properties.set(k,v),deleteProperty:k=>properties.delete(k)})};
+ctx.LockService={getScriptLock:()=>({tryLock:()=>{if(busy)return false;assert(!held);held=true;return true;},releaseLock:()=>{assert(held);held=false;released++;}})};
+ctx.getSpreadsheet_=()=>ss;ctx.SpreadsheetApp={flush(){}};ctx.ScriptApp={getProjectTriggers:()=>[]};ctx.createResponse=x=>x;
+ctx.dispatchRequest_=()=>{assert(held);dispatches++;return {success:true};};
+ctx.guildAuctionRows_=()=>{reads++;return [[]];};ctx.getSheet=()=>{reads++;return {getDataRange:()=>({getValues:()=>[[]]})};};
+ctx.guildLegacyDispositionPlan_=()=>({canResume:true,requiresConfirmation:false});
+ctx.guildMigrationReadiness_=()=>({allSchemaStagesReady:ready,audit:{errors:ready?0:1}});
+assert.equal(ctx.statusGuildMigrationMaintenanceV18().paused,false);assert.equal(ctx.doPost({}).code,'RUNTIME_NOT_READY');properties.set('V18_RUNTIME_ACTIVATION',ctx.guildRuntimeActivationValue_());assert(ctx.doPost({}).success);assert.equal(dispatches,1);
+assert.throws(()=>ctx.beginGuildMigrationMaintenanceV18(),/START_CONFIRM/);properties.set(start,'wrong');assert.throws(()=>ctx.beginGuildMigrationMaintenanceV18(),/START_CONFIRM/);
+properties.set(start,id);dbId='other';assert.throws(()=>ctx.beginGuildMigrationMaintenanceV18(),/configuration/);dbId=id;
+properties.set(end,id);properties.set('V18_SCHEMA_PREPARE_CONFIRM',id);properties.set('V18_DKP_ARCHIVE_INDEX_CONFIRM','stale');properties.set('V18_LEGACY_DKP_CONFIRM','stale');assert(ctx.beginGuildMigrationMaintenanceV18().changed);assert(!properties.has('V18_SCHEMA_PREPARE_CONFIRM'));assert(!properties.has('V18_DKP_ARCHIVE_INDEX_CONFIRM'));assert(!properties.has('V18_LEGACY_DKP_CONFIRM'));assert(!properties.has(start));assert(!properties.has(end));assert.equal(properties.get(pause),id);assert(!properties.has('V18_RUNTIME_ACTIVATION'));assert(!ctx.beginGuildMigrationMaintenanceV18().changed);
+for(const action of ['getVersion','login','getGuildDKP','adjustGuildDKP','getEventTimers','register','logoutSession']){const result=ctx.doPost({postData:{contents:JSON.stringify({action})}});assert.equal(result.success,false);assert.equal(result.code,'MIGRATION_MAINTENANCE');}
+assert.equal(dispatches,1);assert.equal(ctx.autoCloseGuildAuctions(),0);assert.equal(ctx.sendGuildAuctionReminders(),0);assert.equal(ctx.autoApplyGuildPenalties().length,0);assert.equal(reads,0);
+assert.equal(ctx.statusGuildMigrationMaintenanceV18().configurationMatches,true);assert.throws(()=>ctx.endGuildMigrationMaintenanceV18(),/END_CONFIRM/);properties.set(end,id);assert.throws(()=>ctx.endGuildMigrationMaintenanceV18(),/not ready/);assert(properties.has(pause));
+properties.set(pause,'corrupt');assert.equal(ctx.doPost({}).code,'MIGRATION_MAINTENANCE');assert.equal(ctx.statusGuildMigrationMaintenanceV18().configurationMatches,false);assert.throws(()=>ctx.endGuildMigrationMaintenanceV18(),/beginGuildMigrationMaintenanceV18/);properties.set(pause,id);
+propertyFailure=true;assert.throws(()=>ctx.doPost({}),/property failure/);assert(!held);assert.equal(dispatches,1);propertyFailure=false;
+ready=true;busy=true;assert.throws(()=>ctx.endGuildMigrationMaintenanceV18(),/busy/);assert(properties.has(pause));busy=false;
+const resumed=ctx.endGuildMigrationMaintenanceV18();assert.equal(resumed.paused,false);assert.equal(resumed.productionApproved,false);assert(!properties.has(pause));assert(!properties.has(end));assert(!resumed.runtimeActivated);assert.equal(ctx.doPost({}).code,'RUNTIME_NOT_READY');assert.equal(dispatches,1);assert.equal(ctx.autoCloseGuildAuctions(),0);assert.equal(ctx.sendGuildAuctionReminders(),0);assert.equal(ctx.autoApplyGuildPenalties().length,0);assert.equal(reads,0);properties.set('V18_RUNTIME_ACTIVATION',ctx.guildRuntimeActivationValue_());assert(ctx.doPost({}).success);assert.equal(dispatches,2);
+assert.equal(ctx.autoCloseGuildAuctions(),0);assert.equal(ctx.sendGuildAuctionReminders(),0);assert.equal(ctx.autoApplyGuildPenalties().length,0);assert.equal(reads,3);
+// Every migration write entry point requires the persistent pause, even with a valid one-time confirmation.
+const names=[['prepareGuildMigrationV18','guildMigrationPreparePlan_'],['prepareGuildIdentityV18','identityMigrationPlan_'],['prepareGuildCatalogReferencesV18','catalogReferenceMigrationPlan_'],['prepareGuildAccountReferencesV18','guildAccountReferencePlan_'],['prepareGuildHistoryReferencesV18','guildHistoryReferencePlan_'],['prepareGuildLedgerReferencesV18','guildLedgerReferencePlan_'],['prepareGuildDkpArchiveIndexV18','guildDkpArchiveIndexPlan_'],['importGuildLegacyDkpV18','guildLegacyImportPlan_']];
+let writes=0;ctx.guildAtomicWrite_=()=>{writes++;};for(const [fn,plan] of names){ctx[plan]=()=>({report:{canApply:true},requests:[{}],headers:[],pending:[]});assert.throws(()=>ctx[fn](),/beginGuildMigrationMaintenanceV18/,fn);}
+assert.equal(writes,0);assert(!held);assert(released>20);
+const router=fs.readFileSync('backend/Router.gs','utf8');for(const name of ['beginGuildMigrationMaintenanceV18','endGuildMigrationMaintenanceV18','statusGuildMigrationMaintenanceV18'])assert(!router.includes(name));
+// Startup session validation must distinguish temporary maintenance from invalid credentials.
+const app=fs.readFileSync('js/app.js','utf8');assert(app.includes("if (!['MIGRATION_MAINTENANCE','CLIENT_VERSION_MISMATCH','RUNTIME_NOT_READY'].includes(res.code)) localStorage.removeItem('rf_session_token');"));
+console.log('Migration pause: lock ordering, all API actions closed before dispatch, three jobs skipped, 8 write gates, confirmation, fail closed, restart and session retention (mock; not live).');

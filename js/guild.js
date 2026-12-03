@@ -13,7 +13,7 @@ async function loadMyGuild() {
             const roleLabel = res.role === 'leader' ? '👑 Лидер' : res.role === 'officer' ? '⭐ Офицер' : '👤 Участник';
             const iconHtml = res.emblemData
                 ? '<img src="' + safeImageAttribute(res.emblemData) + '" style="width:50px;height:50px;border-radius:var(--radius-sm);border:2px solid var(--accent);object-fit:cover;">'
-                : '<div style="font-size:28px;width:50px;height:50px;display:flex;align-items:center;justify-content:center;background:var(--bg-soft);border:2px solid var(--accent);border-radius:var(--radius-sm);">' + res.guildIcon + '</div>';
+                : '<div style="font-size:28px;width:50px;height:50px;display:flex;align-items:center;justify-content:center;background:var(--bg-soft);border:2px solid var(--accent);border-radius:var(--radius-sm);">' + escapeHtml(res.guildIcon) + '</div>';
             block.innerHTML = '<div class="guild-card" style="cursor:pointer;" onclick="showGuildInfo(\'' + escapeForOnclick(res.guildId) + '\')"><div class="guild-header">' + iconHtml + '<div class="guild-info"><div class="guild-name">' + escapeHtml(res.guildName) + '</div><div class="guild-leader">Ваша роль: <span class="guild-member-role ' + res.role + '" style="font-size:8px;padding:1px 4px;">' + roleLabel + '</span></div></div><button class="btn-edit" style="width:auto;margin-top:0;">👁 Открыть</button></div></div>';
             
             const headerIndicator = document.getElementById('headerGuildIndicator');
@@ -21,7 +21,7 @@ async function loadMyGuild() {
             const headerName = document.getElementById('headerGuildName');
             if (headerIndicator) {
                 headerIndicator.classList.remove('hidden');
-                if (headerIcon) headerIcon.innerHTML = res.emblemData ? '<img src="' + safeImageAttribute(res.emblemData) + '" style="width:14px;height:14px;object-fit:cover;border-radius:2px;">' : (res.guildIcon || '🏰');
+                if (headerIcon) headerIcon.innerHTML = res.emblemData ? '<img src="' + safeImageAttribute(res.emblemData) + '" style="width:14px;height:14px;object-fit:cover;border-radius:2px;">' : escapeHtml(res.guildIcon || '🏰');
                 if (headerName) headerName.innerText = res.guildName;
             }
             
@@ -56,8 +56,8 @@ async function loadGuilds() {
                 const isMyGuild = window._myGuild && window._myGuild.id === guild.id;
                 const iconHtml = guild.emblemData
                     ? '<img src="' + safeImageAttribute(guild.emblemData) + '" class="guild-emblem" alt="' + escapeHtml(guild.name) + '">'
-                    : '<div class="guild-icon">' + guild.icon + '</div>';
-                html += '<div class="guild-card" style="' + (isMyGuild ? 'border-color:var(--success);' : '') + '"><div class="guild-header">' + iconHtml + '<div class="guild-info"><div class="guild-name">' + escapeHtml(guild.name) + ' ' + (isMyGuild ? '<span style="color:var(--success);font-size:9px;">← Ваша</span>' : '') + '</div><div class="guild-leader">👑 Лидер: ' + escapeHtml(guild.leader) + '</div></div><button class="submit-btn" style="width:auto;padding:5px 10px;" onclick="showGuildInfo(\'' + escapeForOnclick(guild.id) + '\')">👁 Подробнее</button></div><div style="font-size:10px;color:var(--text-dim);margin-bottom:8px;font-style:italic;">' + escapeHtml(guild.description || 'Нет описания') + '</div><div class="guild-stats"><div class="guild-stat"><div class="guild-stat-label">Участников</div><div class="guild-stat-value">' + guild.membersCount + '/50</div></div><div class="guild-stat"><div class="guild-stat-label">Казна</div><div class="guild-stat-value" style="color:var(--dkp);">' + guild.dkp + '</div></div><div class="guild-stat"><div class="guild-stat-label">Рейтинг</div><div class="guild-stat-value">' + guild.totalRating.toLocaleString('ru-RU') + '</div></div><div class="guild-stat"><div class="guild-stat-label">Создана</div><div class="guild-stat-value" style="font-size:9px;">' + guild.createdAt + '</div></div></div></div>';
+                    : '<div class="guild-icon">' + escapeHtml(guild.icon) + '</div>';
+                html += '<div class="guild-card" style="' + (isMyGuild ? 'border-color:var(--success);' : '') + '"><div class="guild-header">' + iconHtml + '<div class="guild-info"><div class="guild-name">' + escapeHtml(guild.name) + ' ' + (isMyGuild ? '<span style="color:var(--success);font-size:9px;">← Ваша</span>' : '') + '</div><div class="guild-leader">👑 Лидер: ' + escapeHtml(guild.leader) + '</div></div><button class="submit-btn" style="width:auto;padding:5px 10px;" onclick="showGuildInfo(\'' + escapeForOnclick(guild.id) + '\')">👁 Подробнее</button></div><div style="font-size:10px;color:var(--text-dim);margin-bottom:8px;font-style:italic;">' + escapeHtml(guild.description || 'Нет описания') + '</div><div class="guild-stats"><div class="guild-stat"><div class="guild-stat-label">Участников</div><div class="guild-stat-value">' + guild.membersCount + '/50</div></div><div class="guild-stat"><div class="guild-stat-label">Казна</div><div class="guild-stat-value" style="color:var(--dkp);">' + (guild.dkp==null?'—':guild.dkp) + '</div></div><div class="guild-stat"><div class="guild-stat-label">Рейтинг</div><div class="guild-stat-value">' + guild.totalRating.toLocaleString('ru-RU') + '</div></div><div class="guild-stat"><div class="guild-stat-label">Создана</div><div class="guild-stat-value" style="font-size:9px;">' + guild.createdAt + '</div></div></div></div>';
             }
             container.innerHTML = html;
         } else container.innerHTML = '<div class="empty-state">Нет гильдий. Создайте первую!</div>';
@@ -80,7 +80,7 @@ async function loadGuildsRating() {
                 const percent = maxRating > 0 ? Math.round((g.totalRating / maxRating) * 100) : 0;
                 const iconHtml = g.emblemData
                     ? '<img src="' + safeImageAttribute(g.emblemData) + '" style="width:32px;height:32px;border-radius:3px;border:1px solid var(--accent);object-fit:cover;">'
-                    : '<div style="font-size:20px;">' + g.icon + '</div>';
+                    : '<div style="font-size:20px;">' + escapeHtml(g.icon) + '</div>';
                 html += '<div class="popular-item" style="cursor:pointer;" onclick="showGuildInfo(\'' + escapeForOnclick(g.id) + '\')"><div class="popular-item-rank ' + rc + '">#' + rk + '</div>' + iconHtml + '<div style="flex:1;min-width:0;"><div class="popular-item-name">' + escapeHtml(g.name) + '</div><div style="font-size:9px;color:var(--text-dim);">👑 ' + escapeHtml(g.leader) + ' | 👥 ' + g.membersCount + '</div><div class="guild-rating-bar"><div class="guild-rating-fill" style="width:' + percent + '%;"></div></div></div><div class="popular-item-count">' + g.totalRating.toLocaleString('ru-RU') + '</div></div>';
             }
             container.innerHTML = html;
@@ -145,17 +145,18 @@ async function showGuildInfo(guildId) {
         const officersCount = members.filter(m => m.role === 'officer').length;
         const iconHtml = guild.emblemData
             ? '<img src="' + safeImageAttribute(guild.emblemData) + '" class="guild-emblem large" alt="' + escapeHtml(guild.name) + '">'
-            : '<div class="guild-icon" style="font-size:40px;width:70px;height:70px;">' + guild.icon + '</div>';
+            : '<div class="guild-icon" style="font-size:40px;width:70px;height:70px;">' + escapeHtml(guild.icon) + '</div>';
         let html = '<div class="guild-header" style="margin-bottom:16px;">' + iconHtml;
         html += '<div class="guild-info"><div class="guild-name" style="font-size:18px;">' + escapeHtml(guild.name) + '</div>';
         html += '<div class="guild-leader" style="font-size:11px;">👑 Лидер: ' + escapeHtml(guild.leader) + '</div>';
         html += '<div style="font-size:10px;color:var(--text-dim);margin-top:2px;">Создана: ' + guild.createdAt + '</div></div></div>';
         html += '<div style="background:var(--bg-soft);padding:10px;border-radius:var(--radius-sm);margin-bottom:12px;border:1px solid var(--border);"><div style="font-size:10px;color:var(--text-dim);margin-bottom:4px;font-weight:700;">📜 ОПИСАНИЕ:</div><div style="font-size:12px;line-height:1.4;">' + escapeHtml(guild.description || 'Нет описания') + '</div></div>';
-        html += '<div class="guild-stats" style="margin-bottom:12px;"><div class="guild-stat"><div class="guild-stat-label">Рейтинг</div><div class="guild-stat-value">' + res.totalRating.toLocaleString('ru-RU') + '</div></div><div class="guild-stat"><div class="guild-stat-label">Казна</div><div class="guild-stat-value" style="color:var(--dkp);">' + guild.dkp + ' DKP</div></div><div class="guild-stat"><div class="guild-stat-label">Участников</div><div class="guild-stat-value">' + members.length + '/50</div></div><div class="guild-stat"><div class="guild-stat-label">Офицеров</div><div class="guild-stat-value">' + officersCount + '/4</div></div></div>';
+        html += '<div class="guild-stats" style="margin-bottom:12px;"><div class="guild-stat"><div class="guild-stat-label">Рейтинг</div><div class="guild-stat-value">' + res.totalRating.toLocaleString('ru-RU') + '</div></div><div class="guild-stat"><div class="guild-stat-label">Казна</div><div class="guild-stat-value" style="color:var(--dkp);">' + (guild.dkp==null?'—':guild.dkp) + ' DKP</div></div><div class="guild-stat"><div class="guild-stat-label">Участников</div><div class="guild-stat-value">' + members.length + '/50</div></div><div class="guild-stat"><div class="guild-stat-label">Офицеров</div><div class="guild-stat-value">' + officersCount + '</div></div></div>';
         if (isMyGuild && canManage) {
             html += '<div class="guild-management-section"><div class="guild-management-title">⚙️ Управление</div><div class="guild-action-buttons">';
             html += '<button class="guild-action-btn" onclick="showEditGuildModal(\'' + escapeForOnclick(guildId) + '\', \'' + escapeForOnclick(guild.name) + '\', \'' + escapeForOnclick(guild.description) + '\', \'' + escapeForOnclick(guild.icon) + '\')">✏️ Редактировать</button>';
             html += '<button class="guild-action-btn" onclick="showTransferLeadershipModal(\'' + escapeForOnclick(guildId) + '\')">👑 Передать лидерство</button>';
+            if (isLeader) html += '<button class="guild-action-btn" onclick="showTreasuryDistribution(\'' + escapeForOnclick(guildId) + '\')">💰 Выдать из казны</button>';
             html += '<button class="guild-action-btn" onclick="showInviteToGuildModal(\'' + escapeForOnclick(guildId) + '\')">📨 Пригласить</button>';
             html += '</div></div>';
         } else if (isMyGuild && canInvite) {
@@ -170,7 +171,7 @@ async function showGuildInfo(guildId) {
             if (isMyGuild && m.name !== currentUser) {
                 html += '<div class="member-actions">';
                 if (isLeader) {
-                    if (m.role === 'member' && officersCount < 4) html += '<button class="member-action-btn" onclick="promoteToOfficer(\'' + escapeForOnclick(guildId) + '\', \'' + escapeForOnclick(m.name) + '\')" title="Назначить офицером">⭐</button>';
+                    if (m.role === 'member') html += '<button class="member-action-btn" onclick="promoteToOfficer(\'' + escapeForOnclick(guildId) + '\', \'' + escapeForOnclick(m.name) + '\')" title="Назначить офицером">⭐</button>';
                     if (m.role === 'officer') html += '<button class="member-action-btn danger" onclick="demoteFromOfficer(\'' + escapeForOnclick(guildId) + '\', \'' + escapeForOnclick(m.name) + '\')" title="Снять офицера">📉</button>';
                     html += '<button class="member-action-btn" onclick="transferLeadership(\'' + escapeForOnclick(guildId) + '\', \'' + escapeForOnclick(m.name) + '\')" title="Передать лидерство">👑</button>';
                 }
@@ -217,21 +218,49 @@ async function leaveGuild(guildId) {
 }
 
 function showDonateModal(guildId) {
-    const amount = prompt('Введите сумму DKP для пожертвования:');
+    let pending;
+    try { pending=getPendingGuildFinancialOperation('donateToGuild'); } catch(e) { alert(e.message); return; }
+    const retry=pending && pending.payload.guildId===guildId;
+    const amount = prompt(retry?'Предыдущая операция не подтверждена. Повторить с прежней суммой?':'Введите сумму DKP для пожертвования:',retry?String(pending.payload.amount):'');
     if (!amount) return;
-    const n = parseInt(amount);
-    if (isNaN(n) || n <= 0) { alert('Неверная сумма'); return; }
+    const n = Number(amount);
+    if (!Number.isSafeInteger(n) || n <= 0 || n>1000000000) { alert('Неверная сумма'); return; }
     donateToGuild(guildId, n);
 }
 
 async function donateToGuild(guildId, amount) {
     if (!confirm('Пожертвовать ' + amount + ' DKP в казну?')) return;
     try {
-        const r = await apiRequest({ action: 'donateToGuild', guildId: guildId, playerName: currentUser, amount: amount });
-        const res = await r.json();
+        const res = await requestGuildFinancialOperation({ action: 'donateToGuild', guildId: guildId, playerName: currentUser, amount: amount });
         if (res.success) { alert('✅ ' + res.message); showGuildInfo(guildId); loadMyDkp(); }
         else alert('❌ ' + res.message);
     } catch (e) { alert('❌ Ошибка: ' + e.message); }
+}
+
+async function showTreasuryDistribution(guildId) {
+    try {
+        const pending = getPendingGuildFinancialOperation('distributeGuildTreasury');
+        if (pending && pending.payload.guildId !== guildId) throw new Error('Сначала проверьте неподтвержденную операцию прежней гильдии.');
+        const response = await apiRequest({action:'getMyGuildRoster'});
+        const roster = await response.json();
+        if (!roster.success || roster.guildId !== guildId) throw new Error(roster.message || 'Состав недоступен');
+        const raw = prompt('Получатель из состава гильдии: '+roster.nicks.join(', '),pending ? pending.payload.targetPlayer : '');
+        if (raw === null) return;
+        const targetPlayer=roster.nicks.find(n=>n.toLowerCase()===raw.trim().toLowerCase());
+        if (!targetPlayer) throw new Error('Получатель не состоит в гильдии');
+        const value=prompt('Сумма DKP из казны:',pending ? String(pending.payload.amount) : '');
+        if (value===null) return;
+        const amount=Number(value);
+        if (!Number.isFinite(amount)||amount<=0||amount>1000000000) throw new Error('Неверная сумма');
+        const input=prompt('Причина выдачи:',pending ? pending.payload.reason : '');
+        if(input===null)return;
+        const reason=input.trim();
+        if(!reason||reason.length>1000)throw new Error('Укажите причину (до 1000 символов)');
+        if(!confirm('Выдать '+amount+' DKP из казны игроку '+targetPlayer+'?'))return;
+        const res=await requestGuildFinancialOperation({action:'distributeGuildTreasury',guildId,requester:currentUser,targetPlayer,amount,reason});
+        if(!res.success)throw new Error(res.message||'Операция отклонена');
+        alert('✅ '+res.message);showGuildInfo(guildId);loadMyDkp();
+    }catch(e){alert('❌ '+e.message);}
 }
 
 async function showGuildTransactions(guildId) {
@@ -248,7 +277,9 @@ async function showGuildTransactions(guildId) {
             html += '<div class="guild-transactions-list">';
             for (const t of res.transactions) {
                 const isDonation = t.type === 'donation';
-                html += '<div class="guild-transaction-item ' + (isDonation ? 'donation' : 'withdrawal') + '"><div style="flex:1;"><div style="font-weight:700;font-size:11px;">' + escapeHtml(t.playerName) + '</div><div style="font-size:9px;color:var(--text-dim);">' + escapeHtml(t.reason) + ' • ' + t.date + '</div></div><div class="guild-transaction-amount ' + (isDonation ? 'positive' : 'negative') + '">' + (isDonation ? '+' : '-') + t.amount + ' DKP</div></div>';
+                const isCredit = ['donation','treasury_distribution','event_earn','manual_add','legacy_opening'].includes(t.type);
+                const typeLabel = ({donation:'В казну',treasury_distribution:'Из казны',event_earn:'За рейд',manual_add:'Начисление',manual_sub:'Списание',legacy_opening:'Перенос остатка'})[t.type] || t.type;
+                html += '<div class="guild-transaction-item ' + (isDonation ? 'donation' : 'withdrawal') + '"><div style="flex:1;"><div style="font-weight:700;font-size:11px;">' + escapeHtml(t.playerName) + '</div><div style="font-size:9px;color:var(--text-dim);">' + escapeHtml(typeLabel) + ': ' + escapeHtml(t.reason) + ' • ' + escapeHtml(t.date) + '</div></div><div class="guild-transaction-amount ' + (isCredit ? 'positive' : 'negative') + '">' + (isCredit ? '+' : '-') + t.amount + ' DKP</div></div>';
             }
             html += '</div>';
         } else html += '<div class="empty-state">История пуста</div>';
@@ -335,7 +366,7 @@ async function saveGuildEdit() {
 
 async function deleteCurrentGuild() {
     const guildId = document.getElementById('editGuildId').value;
-    if (!confirm('⚠️ УДАЛИТЬ ГИЛЬДИЮ НАВСЕГДА?\n\nЭто действие необратимо!')) return;
+    if (!confirm('⚠️ АРХИВИРОВАТЬ ГИЛЬДИЮ?\n\nЧленство прекращается; история и DKP остаются в архиве без переноса.')) return;
     const confirmText = prompt('Для подтверждения введите "УДАЛИТЬ" заглавными буквами:');
     if (confirmText !== 'УДАЛИТЬ') { alert('❌ Удаление отменено'); return; }
     const msg = document.getElementById('editGuildMessage');
@@ -410,7 +441,7 @@ async function loadMyInvitations() {
         if (res.invitations.length === 0) { list.innerHTML = '<div class="empty-state">📭 У вас нет активных приглашений</div>'; return; }
         let html = '';
         for (const inv of res.invitations) {
-            html += '<div class="invitation-card"><div class="invitation-header"><div class="invitation-guild-icon">' + inv.guildIcon + '</div><div class="invitation-info"><div class="invitation-guild-name">' + escapeHtml(inv.guildName) + '</div><div class="invitation-meta">📨 От: ' + escapeHtml(inv.inviter) + ' • 👑 Лидер: ' + escapeHtml(inv.guildLeader) + '</div></div></div>';
+            html += '<div class="invitation-card"><div class="invitation-header"><div class="invitation-guild-icon">' + escapeHtml(inv.guildIcon) + '</div><div class="invitation-info"><div class="invitation-guild-name">' + escapeHtml(inv.guildName) + '</div><div class="invitation-meta">📨 От: ' + escapeHtml(inv.inviter) + ' • 👑 Лидер: ' + escapeHtml(inv.guildLeader) + '</div></div></div>';
             if (inv.guildDescription) html += '<div class="invitation-description">"' + escapeHtml(inv.guildDescription) + '"</div>';
             html += '<div class="invitation-timer">⏰ Действует до: ' + inv.expiresAt + '</div>';
             html += '<div class="invitation-actions" style="margin-top:8px;"><button class="submit-btn" style="flex:1;background:var(--success);border-color:var(--success);" onclick="acceptInvitation(\'' + escapeForOnclick(inv.id) + '\')">✅ Принять</button><button class="submit-btn" style="flex:1;background:var(--danger);border-color:var(--danger);" onclick="rejectInvitation(\'' + escapeForOnclick(inv.id) + '\')">❌ Отклонить</button></div></div>';
@@ -597,7 +628,7 @@ async function loadInactiveGuilds() {
         for (const g of res.inactiveGuilds) {
             const daysText = g.daysSinceLastActivity === -1 ? 'никогда' : g.daysSinceLastActivity + ' дн. назад';
             const criticalClass = g.daysSinceLastActivity > 60 ? 'critical' : '';
-            html += '<div class="inactive-guild-item"><div class="inactive-guild-icon">' + (g.icon || '🏰') + '</div><div class="inactive-guild-info"><div class="inactive-guild-name">' + escapeHtml(g.name) + ' <span class="inactive-badge ' + criticalClass + '">Неактивна</span></div><div class="inactive-guild-meta"><span>👑 ' + escapeHtml(g.leader) + '</span><span>👥 ' + g.membersCount + '</span><span>💰 ' + g.dkp + ' DKP</span><span>📅 ' + daysText + '</span></div></div><div style="display:flex;flex-direction:column;gap:4px;"><button class="btn-remove" style="padding:3px 6px;" onclick="confirmDisbandGuild(\'' + escapeForOnclick(g.id) + '\', \'' + escapeForOnclick(g.name) + '\', ' + g.membersCount + ', ' + g.dkp + ')">🗑 Расформировать</button></div></div>';
+            html += '<div class="inactive-guild-item"><div class="inactive-guild-icon">' + escapeHtml(g.icon || '🏰') + '</div><div class="inactive-guild-info"><div class="inactive-guild-name">' + escapeHtml(g.name) + ' <span class="inactive-badge ' + criticalClass + '">Неактивна</span></div><div class="inactive-guild-meta"><span>👑 ' + escapeHtml(g.leader) + '</span><span>👥 ' + g.membersCount + '</span><span>💰 ' + (g.dkp==null?(g.treasurySettled?'Казна урегулирована':'Казна не урегулирована'):g.dkp+' DKP') + '</span><span>📅 ' + daysText + '</span></div></div><div style="display:flex;flex-direction:column;gap:4px;"><button class="btn-remove" style="padding:3px 6px;" onclick="confirmDisbandGuild(\'' + escapeForOnclick(g.id) + '\', \'' + escapeForOnclick(g.name) + '\', ' + g.membersCount + ', ' + g.dkp + ')">🗑 Расформировать</button></div></div>';
         }
         html += '</div>';
         panel.innerHTML = html;
@@ -605,7 +636,7 @@ async function loadInactiveGuilds() {
 }
 
 async function confirmDisbandGuild(guildId, guildName, membersCount, dkp) {
-    if (!confirm('⚠️ РАСФОРМИРОВАТЬ ГИЛЬДИЮ "' + guildName + '"?\n\nЭто действие необратимо!\n\n• Участников: ' + membersCount + '\n• DKP из казны: ' + dkp + '\n\nПродолжить?')) return;
+    if (!confirm('⚠️ РАСФОРМИРОВАТЬ ГИЛЬДИЮ "' + guildName + '"?\n\nЧленство прекращается; история сохраняется без переноса DKP.\n\n• Участников: ' + membersCount + '\n• DKP из казны: ' + (dkp==null?'Скрыто':dkp) + '\n\nПродолжить?')) return;
     try {
         const r = await apiRequest({ action: 'disbandGuild', guildId: guildId, adminName: currentUser });
         const res = await r.json();

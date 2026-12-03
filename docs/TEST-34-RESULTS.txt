@@ -1,0 +1,381 @@
+RF ONLINE NEXT v18 TEST 34 - local Node.js regression
+v22.16.0
+
+
+[0] tests/access-matrix.cjs
+1275 central access checks passed
+
+
+[0] tests/access.cjs
+Access regression checks passed
+
+
+[0] tests/accounts.cjs
+Account migration, role checks, ban and expiry passed (mocked sheets).
+
+
+[0] tests/auction-debit.cjs
+Auction debit retry checks passed
+
+
+[0] tests/auction-edit-api.cjs
+API uncertain execution guard passed
+
+
+[0] tests/auction-edit-errors.cjs
+Public auction error localization and redaction passed
+
+
+[0] tests/auction-edit-journal.cjs
+Auction edit intent journal passed
+
+
+[0] tests/auction-edit-preview.cjs
+Auction edit preview passed
+
+
+[0] tests/auction-edit-repeat.cjs
+Repeat edit journal passed
+
+
+[0] tests/auction-edit-revalidate.cjs
+Auction edit revalidation passed
+
+
+[0] tests/auction-edit.cjs
+Auction edit fail-closed checks passed
+
+
+[0] tests/auction-price-execute.cjs
+Atomic price request construction passed
+
+
+[0] tests/auction-price-reconcile.cjs
+Price execution reconciliation passed
+
+
+[0] tests/auction-refund.cjs
+Auction refund retry passed
+
+
+[0] tests/auction-validation.cjs
+Auction validation checks passed
+
+
+[0] tests/auction-winner-execute.cjs
+Winner transfer requests passed
+
+
+[0] tests/auction-winner-reconcile.cjs
+Winner transfer reconciliation passed
+
+
+[0] tests/contracts.cjs
+{
+  "loadedScripts": 22,
+  "allScripts": 22,
+  "serverActions": 255,
+  "staticClientActions": 191,
+  "missing": [],
+  "missingHandlers": [],
+  "duplicateIds": [],
+  "unloaded": [],
+  "dynamicOrMissing": [
+    "bidAmount",
+    "placeBidBtn",
+    "cooldownTimer",
+    "cooldownBlock",
+    "auctionEndTimeLeft",
+    "auctionEndTimer",
+    "auctionSubscribeBar",
+    "auctionSubscribeBtn",
+    "auctionSubscribersCount",
+    "previewBaseCoef",
+    "previewCoef3",
+    "previewCoef4",
+    "previewCoef5",
+    "queueItemEnhancement",
+    "queueItemPrime",
+    "queueItemBoss",
+    "currentGuildSelect",
+    "currentGuildInfo",
+    "guildPinBtn",
+    "guildAdminSettingsMessage",
+    "guildAuctionPriorityMode",
+    "guildRatingEnabled",
+    "guildRatingDays",
+    "guildRatingArmor",
+    "guild_daily_bonus_enabled",
+    "guild_achievement_rewards_enabled",
+    "guild_cosmetics_enabled",
+    "guildQueueEnabled",
+    "guild_auction_notifications_enabled",
+    "guild_auction_auto_extend",
+    "guild_auction_allow_repeat_skill",
+    "guildAuctionRepeatBan",
+    "guildRepeatEnabled",
+    "guildRepeatBase",
+    "guildRepeatMax",
+    "guildPenaltyEnabled",
+    "guildPenaltyAuto",
+    "guildPenaltyDays",
+    "guildPenaltyMiss",
+    "guildPenaltyMode",
+    "guildPenaltyPercent",
+    "guildPenaltyFixed",
+    "guildPenaltyPreview",
+    "guildPenaltyAdmin",
+    "announcementsTrack",
+    "revertWarning"
+  ]
+}
+
+
+[0] tests/deletion-binding.cjs
+Deletion binding checks passed
+
+
+[0] tests/dkp-status.cjs
+DKP status checks passed
+
+
+[0] tests/event-dkp.cjs
+Event DKP checks passed
+
+
+[0] tests/image-attributes.cjs
+image attribute escaping passed
+
+
+[0] tests/image-url.cjs
+Image URL policy passed
+
+
+[0] tests/integrity.cjs
+Integrity checks passed
+
+
+[0] tests/interface.cjs
+Interface escaping checks passed (simulated attribute decoding, not browser)
+
+
+[0] tests/manual-dkp.cjs
+Manual DKP checks passed
+
+
+[0] tests/modules.cjs
+68 modules; 558 unique functions; three load orders passed
+
+
+[0] tests/privacy.cjs
+Privacy and registration validation checks passed
+
+
+[0] tests/property-storage.cjs
+Property storage diagnostic passed
+
+
+[0] tests/queue.cjs
+Queue missing-field regression passed
+
+
+[0] tests/reconciliation.cjs
+Reconciliation checks passed
+Extended reconciliation checks passed
+Recovery plan checks passed
+Controlled recovery checks passed
+
+
+[0] tests/release-package.cjs
+Release separation and byte parity passed
+
+
+[0] tests/role-keys.cjs
+Role key throttle checks passed
+
+
+[0] tests/security.cjs
+Security checks passed (mock services).
+
+
+[0] tests/session-revocation.cjs
+Session revocation and deletion replay checks passed
+
+
+[0] tests/settings-validation.cjs
+Settings and frozen balance validation passed
+
+
+[0] tests/smoke.cjs
+Smoke checks passed (mock Apps Script; no live requests).
+
+
+[0] tests/stability.cjs
+Stability checks passed
+
+
+[0] tests/stored-dkp.cjs
+Stored DKP checks passed
+
+
+[0] tests/transport.cjs
+Transport checks passed
+
+
+[0] tests/v18-account-reference-migration.cjs
+Account references: explicit preview and confirmation, preserve balances and permissions, reject mismatched ownership, sessions bound, old sessions invalid, new rows bound, deletion protected (mock).
+TEST 29: stale plan / old bare database ID rejected before writes
+
+
+[0] tests/v18-achievement-conditions.cjs
+Achievement conditions: 12 additional rules, foreign/cancelled/undelivered lots, streak loss, duplicate attendance, real friends, membership cutoff, and already-unlocked checks passed.
+
+
+[0] tests/v18-announcements.cjs
+Announcements: active-only public list, chronological ordering, staff authorization and actor binding, input limits, literal cell writes, edit/delete duplicate guard, UI module and elements (mock).
+
+
+[0] tests/v18-auction-operation-replay.cjs
+Auction operation IDs: pre/post commit failure, creation dedup, bid replay after outbid and cancellation, payload and guild collision, extension/holds, audit, reload retry without quote (mock).
+
+
+[0] tests/v18-catalog-reference-migration.cjs
+Catalog references: read-only preview, duplicate and bad UUID rejection, operator confirmation, atomic updates, preserved metadata, stable equipment and icon after row movement, rating and idempotency (mock).
+TEST 29: stale plan / old bare database ID rejected before writes
+
+
+[0] tests/v18-catalog-write-guards.cjs
+Catalog writes: explicit UUID required after preparation, stale row cannot select another item, admin icon target frozen, late upload/preview ignored, correct refresh after deletion (server and mock DOM).
+
+
+[0] tests/v18-character-ocr.cjs
+v18 character OCR text parser: 5 cases passed
+
+
+[0] tests/v18-financial-idempotency.cjs
+Financial operation IDs: commit/lost reply, precommit failure, replay, changed payload and cross-guild collision, UUID binding, donation treasury, malformed journal, reload and overlapping click (mock).
+
+
+[0] tests/v18-guild-account-rewards.cjs
+Account rewards: guild opt-in, actor binding, atomic failure, once per account, no guild hopping, cosmetics ownership and slot validation passed.
+
+
+[0] tests/v18-guild-analytics.cjs
+v18 guild analytics: nine scoped routes, date validation, separate raids, excused absences, membership epochs, auction summaries and mocked calendar rendering passed
+
+
+[0] tests/v18-guild-approval.cjs
+v18 atomic raid approval: cross-guild, missing balance, single batch and repeated approval passed (mock)
+
+
+[0] tests/v18-guild-auction-lots.cjs
+v18 lot catalog, special eligibility, roster, attendance, repeat ban, frozen rules and atomic extension passed (mock)
+
+
+[0] tests/v18-guild-auction-notices.cjs
+v18 auction subscriptions, membership epochs, deduplication, notification recipients, atomic refunds, price correction, stale requests, delivered guard and cross-guild access passed (mock)
+Reminder deadline deduplication, extension, opt-out, expiry and membership isolation passed (mock)
+
+
+[0] tests/v18-guild-auction-priority.cjs
+v18 equal-bid priority: default, seven opt-in modes, frozen scores, roster isolation, no self-ties, missing data, membership epochs, atomic refund and hold passed (mock)
+
+
+[0] tests/v18-guild-auction-winner.cjs
+Winner correction: actual accepted bid, atomic balance transfer, roles, cross-guild, membership epoch, dependent auction guard, stale revision, immutable bids and delivered guard passed (mock)
+
+
+[0] tests/v18-guild-auction.cjs
+v18 auction isolation, pricing, bid hold, insufficient funds and cancel/refund passed (mock)
+
+
+[0] tests/v18-guild-dossier.cjs
+v18 dossier: UTC boundaries, wins vs units, delivery, bid outcomes, reserves, comparison isolation, current/prior membership and approved raid integrity passed
+
+
+[0] tests/v18-guild-item-identity.cjs
+v18 catalog variant identity: row reorder, same-name tiers/flags, legacy fallback, foreign and cancelled lots, stale selection and browser parity passed
+
+
+[0] tests/v18-guild-legacy-bridge.cjs
+Guild compatibility: dispatcher, private balances, holds, raid details, wins, scoped exports and legacy denial passed
+
+
+[0] tests/v18-guild-lifecycle.cjs
+Guild lifecycle: own treasury only, spoofed viewer rejected, activity scope, atomic create/join/leave/accept/kick, literal metadata, bounded raster emblem, blocked archive with obligations, archive history retained, audit and additive schema (mock Sheets).
+
+
+[0] tests/v18-guild-penalties.cjs
+v18 attendance snapshot, penalties, cross-guild isolation, no eligible events, rejoin, repeat execution, fixed cap and disabled mode passed (mock)
+
+
+[0] tests/v18-guild-penalty-admin.cjs
+Individual rules, membership scope, excuses, preview invalidation, idempotent refunds, historical journal and leader access passed (mock)
+
+
+[0] tests/v18-guild-queue.cjs
+v18 queue: isolation, delegated access, validation, delivery, idempotence, undo, audit, quantity, disabled mode passed (mock)
+
+
+[0] tests/v18-guild-ratings.cjs
+v18 guild ratings: scope, attendance, membership epochs, equipment validation, ties, legacy score, held DKP, frozen policies and disabled mode passed (mock)
+
+
+[0] tests/v18-guild-scope.cjs
+v18 guild scope, active roster, roles and settings checks passed
+
+
+[0] tests/v18-guild-treasury.cjs
+Treasury and departure: leader-only transfer, cross-guild and banned target checks, atomic failure, lost reply, replay, changed payload, UUID receipts, conservation, active hold / undelivered award / queue / raid blocks, unrelated and delivered history preserved (mock Sheets).
+Treasury UI: canonical roster recipient, decimal amount, exact retry payload, outsider and cancel rejected (mock prompts/API).
+
+
+[0] tests/v18-history-reference-migration.cjs
+History UUIDs: four tables, read-only preview, invalid dates/accounts/header/pending roster blocked, one-time batch, repeat no-op, preserve data, new writes and roster binding, same-name replacement blocked and cross-guild reads isolated (mock).
+TEST 29: stale plan / old bare database ID rejected before writes
+
+
+[0] tests/v18-identity-migration.cjs
+UUID bootstrap: read-only plan, duplicate/unknown data blocked, one batch, preserved login and balance, stable UUID after row movement, new records, repeat no-op, operator only (mock).
+TEST 29: stale plan / old bare database ID rejected before writes
+
+
+[0] tests/v18-ledger-reference-migration.cjs
+Ledger UUIDs: nine schemas, exact bid evidence, no write on conflict, explicit confirmation, idempotent migration, real bid/hold/refund/queue/manual adjustment paths, replacement UUID rejected and other guild remains readable (mock).
+TEST 29: stale plan / old bare database ID rejected before writes
+
+
+[0] tests/v18-legacy-disposition.cjs
+Legacy disposition: explicit content-bound archive confirmation, changed cell/formula rejection, pending legacy operations and edit journals blocked, import receipts verified, all triggers stopped, no historical values in report, no database writes (mock).
+
+
+[0] tests/v18-membership.cjs
+v18 membership: 8 assertions passed (mock Sheets).
+
+
+[0] tests/v18-migration-audit.cjs
+v18 migration preflight: no writes, duplicate membership/balance, cross-guild references, active legacy lots, malformed schema, trigger review, no secret disclosure (mock).
+
+
+[0] tests/v18-migration-maintenance.cjs
+Migration pause: lock ordering, all API actions closed before dispatch, three jobs skipped, 7 write gates, confirmation, fail closed, restart and session retention (mock; not live).
+
+
+[0] tests/v18-migration-prepare.cjs
+v18 schema preparation: read-only plan, 24 schema definitions, additive header, blocked bad schema/audit, explicit confirmation, one batch, legacy untouched, repeat no-op (mock).
+TEST 29: stale plan / old bare database ID rejected before writes
+
+
+[0] tests/v18-migration-readiness-import.cjs
+Migration readiness and explicit legacy opening balances: actual six dependency plans, no secrets/writes during preview, conflicts, stale confirmation, stopped triggers, two guilds, one batch, retry and durable source receipt (mock).
+
+
+[0] tests/v18-runtime-setup.cjs
+Runtime setup: activation missing/corrupt/wrong version/wrong database rejected; failed installation invalidates prior activation; version preflight without session, mismatched and old clients blocked, maintenance/network failure closed, version cache expiry; operator-only trigger setup, configuration, advanced Sheets, archive receipt, no duplicates, stale confirmation, partial failure cleanup and repeated install (mock).
+
+
+[0] tests/v18-screenshot-storage.cjs
+Screenshot storage: atomic chunk/header writes, legacy read, private ownership, duplicate save, foreign/missing/duplicate fragment rejection, migration header and corruption checks (mock Sheets).
+Screenshot UI: explicit server error blocks profile save, button restored, stale OCR ignored after removal (mock DOM).
+
+TOTAL: 77/77 passed

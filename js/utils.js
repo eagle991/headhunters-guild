@@ -181,7 +181,7 @@ async function loadAndDisplayIcon(type, id, containerId, color) {
             payload = { action: action, skillName: id };
         } else if (type === 'item') {
             action = 'getItemIcon';
-            payload = { action: action, itemId: Number(id) };
+            payload = { action: action, itemId: Number(id), itemUuid: typeof allItems!=='undefined'?allItems.find(x=>x.id===Number(id))?.uuid:undefined };
         } else if (type === 'event') {
             action = 'getEventIcon';
             payload = { action: action, eventId: id };
@@ -227,7 +227,7 @@ function renderPlayerNickWithBioColor(n, r, clickable, showGuild) {
         if (g.emblemData) {
             html += '<img src="' + safeImageAttribute(g.emblemData) + '" class="guild-emblem-badge" title="' + escapeHtml(g.guildName) + '">';
         } else if (g.guildIcon) {
-            html += '<span class="guild-badge" title="' + escapeHtml(g.guildName) + '">' + g.guildIcon + ' ' + escapeHtml(g.guildName) + '</span>';
+            html += '<span class="guild-badge" title="' + escapeHtml(g.guildName) + '">' + escapeHtml(g.guildIcon) + ' ' + escapeHtml(g.guildName) + '</span>';
         }
     }
     if (r) html += getRoleBadge(r);
@@ -325,7 +325,7 @@ async function loadTopByType(type, listId) {
                     const rc = rk <= 3 ? 'rank-' + rk : '';
                     const iconHtml = g.emblemData
                         ? '<img src="' + safeImageAttribute(g.emblemData) + '" style="width:24px;height:24px;border-radius:3px;border:1px solid var(--accent);object-fit:cover;margin-right:4px;vertical-align:middle;">'
-                        : '<span style="font-size:16px;margin-right:4px;">' + g.icon + '</span>';
+                        : '<span style="font-size:16px;margin-right:4px;">' + escapeHtml(g.icon) + '</span>';
                     html += '<div class="top-item ' + rc + '"><div class="top-rank ' + rc + '">#' + rk + '</div><div class="top-nick">' + iconHtml + '<span style="cursor:pointer;" onclick="showGuildInfo(\'' + escapeForOnclick(g.id) + '\')">' + escapeHtml(g.name) + '</span></div><div class="top-value" style="color:var(--dkp);">' + g.totalRating.toLocaleString('ru-RU') + '</div><div style="font-size:9px;color:var(--text-dim);min-width:60px;text-align:right;">👥 ' + g.membersCount + '</div></div>';
                 }
                 html += '</div>';
@@ -379,6 +379,7 @@ async function toggleFeature(name, enabled) {
         const res = await r.json();
         if (res.success) {
             siteFeatures[name] = enabled;
+            if (name === 'announcements') loadAnnouncements();
             loadAdminFeatures();
             alert(res.message);
         } else {
@@ -432,6 +433,11 @@ async function checkForUpdates() {
         const r = await apiRequest({ action: 'getVersion' });
         const res = await r.json();
         if (res.success && res.version) {
+            if (res.version !== APP_VERSION) {
+                if (lastKnownVersion !== res.version && confirm('Версия сервера отличается от версии сайта. Обновить страницу?')) forceReload();
+                lastKnownVersion = res.version;
+                return;
+            }
             if (lastKnownVersion === null) {
                 lastKnownVersion = res.version;
             } else if (lastKnownVersion !== res.version) {

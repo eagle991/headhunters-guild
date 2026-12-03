@@ -1,0 +1,17 @@
+const vm=require('node:vm'),assert=require('node:assert/strict');const ctx=vm.createContext({});vm.runInContext(require('../tools/backend-source.cjs').source(),ctx);
+const now=Date.now(),date=new Date(now-1000).toISOString();
+const rows=[[],['Blade','Weapon',false,0,false,'T3','White'],['Blade','Weapon',false,0,false,'T4','White'],['Blade','Weapon',true,0,false,'T3','White'],['Blade','Weapon',false,0,true,'T3','White']];
+const catalog=i=>ctx.guildAuctionCatalogItem_(rows,i);const a=catalog(1),b=catalog(2),prime=catalog(3),boss=catalog(4);
+const mk=(id,guild,c,status='completed',name='Blade')=>[id,guild,name,1,10,date,status,'Alice',10,'Ann',10,JSON.stringify({enabled:true,base:1.5,max:5,lot:c?{type:'standard',catalog:c,allowed:[],repeatBanDays:7,minAttendance:0}:undefined}),false,date,date];
+const active=mk('new','A',a,'active'),old=mk('old','A',{...a,id:88}),other=mk('other','A',b),p=mk('prime','A',prime),bo=mk('boss','A',boss),foreign=mk('foreign','B',a),cancelled=mk('cancelled','A',a,'cancelled');
+assert.equal(ctx.guildAuctionSameItem_(active,old),true);for(const x of [other,p,bo])assert.equal(ctx.guildAuctionSameItem_(active,x),false);
+assert.equal(ctx.guildAuctionCost_([[],old,other,p,bo,foreign,cancelled],active,'Ann',20).cost,30);assert.equal(ctx.guildAuctionCost_([[],other,p,bo,foreign,cancelled],active,'Ann',20).cost,20);
+assert.doesNotThrow(()=>ctx.guildAuctionCheckLot_(active,'Ann',[[],other,p,bo,foreign,cancelled],now));assert.throws(()=>ctx.guildAuctionCheckLot_(active,'Ann',[[],old],now),/\u041f\u043e\u0432\u0442\u043e\u0440\u043d\u0430\u044f/);
+const legacy=mk('legacy','A',null);assert.equal(ctx.guildAuctionSameItem_(active,legacy),true);assert.equal(ctx.guildAuctionCost_([[],legacy],active,'Ann',20).cost,30);
+const partial={...a};delete partial.isPrime;delete partial.isBoss;assert.equal(ctx.guildAuctionSameItem_(p,mk('partial','A',partial)),true);
+const skill=mk('skill','A',null);skill[11]=JSON.stringify({lot:{type:'skill',targetSkill:'Blade'}});assert.equal(ctx.guildAuctionSameItem_(active,skill),false);
+assert.notEqual(ctx.guildAuctionItemIdentity_(active).key,ctx.guildAuctionItemIdentity_(other).key);assert.equal(ctx.guildAuctionItemIdentity_(active).key,ctx.guildAuctionItemIdentity_(old).key);
+ctx.getSheet=n=>({getDataRange:()=>({getValues:()=>rows})});const cfg={};const key=ctx.guildAuctionCatalogIdentity_(a);
+assert.equal(ctx.guildAuctionLotRules_({item:'Blade',itemId:1,expectedItemIdentity:key},cfg).catalog.tier,'T3');assert.throws(()=>ctx.guildAuctionLotRules_({item:'Blade',itemId:2,expectedItemIdentity:key},cfg));
+const client=require('node:fs').readFileSync(require('node:path').join(__dirname,'../js/auction.js'),'utf8');const fn=client.match(/function guildCatalogIdentityV18\(c\)\{[^\n]+\}/)[0];const browser=vm.createContext({});vm.runInContext(fn,browser);assert.equal(browser.guildCatalogIdentityV18(a),key);
+console.log('v18 catalog variant identity: row reorder, same-name tiers/flags, legacy fallback, foreign and cancelled lots, stale selection and browser parity passed');
