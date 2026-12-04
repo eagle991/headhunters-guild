@@ -1,0 +1,9 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const ctx={};vm.createContext(ctx);vm.runInContext(require('../tools/backend-source.cjs').source(),ctx);
+const writes=[];const rows={Users:[['P','','Игрок'],['Q','','Игрок']],Events:[['E','Event',10]],GuildEvents:[['GE','G','Guild event',20],['OTHER','H','Other',99]],GuildMembers:[['G','P','leader'],['G','Q','member']],GuildScreenshots:[['S','G','P','data:image/png;base64,AAAA']],GuildSettings:[['G','require_screenshots','true']]};
+ctx.Utilities={getUuid:()=> 'unique'};ctx.createResponse=x=>x;ctx.createNotification=()=>{};ctx.getSheet=name=>({getDataRange:()=>({getValues:()=>[[],...(rows[name]||[])]}),appendRow:r=>writes.push([name,r])});
+const base={nickname:'P',submitter:'P',guildId:'G',screenshotIds:['S'],eventName:'forged',eventDkp:999,recognizedNicks:['p','Q']};
+assert.equal(ctx.handleSubmitDKP({...base,eventId:'E'}).success,true);assert.equal(writes[0][1][3],'Event');assert.equal(writes[0][1][4],10);assert.equal(writes[0][1][6],'["P","Q"]');
+assert.equal(ctx.handleSubmitGuildDKP({...base,eventId:'GE'}).success,true);assert.equal(writes[1][1][4],'Guild event');assert.equal(writes[1][1][5],20);
+for(const nicks of [null,[],['P','p'],['P','unknown'],[12]]){assert.equal(ctx.handleSubmitDKP({...base,eventId:'E',recognizedNicks:nicks}).success,false);assert.equal(ctx.handleSubmitGuildDKP({...base,eventId:'GE',recognizedNicks:nicks}).success,false);}
+assert.equal(ctx.handleSubmitDKP({...base,eventId:'missing'}).success,false);assert.equal(ctx.handleSubmitGuildDKP({...base,eventId:'OTHER'}).success,false);assert.equal(ctx.handleSubmitGuildDKP({...base,eventId:'GE',submitter:'outsider'}).success,false);rows.Events[0][2]='bad';assert.equal(ctx.handleSubmitDKP({...base,eventId:'E'}).success,false);assert.equal(writes.length,2);console.log('Event DKP checks passed');

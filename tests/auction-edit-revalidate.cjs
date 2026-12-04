@@ -1,0 +1,17 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const map=new Map();let released=0;
+const props={getProperty:k=>map.get(k)??null,setProperty:(k,v)=>map.set(k,v),deleteProperty:k=>map.delete(k)};
+const c=vm.createContext({PropertiesService:{getScriptProperties:()=>props},LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>released++})}});
+vm.runInContext(require('../tools/backend-source.cjs').source(),c);
+const p={auctionId:'A',newWinner:'Q',proposedFinalDebit:20,changes:[{player:'Q',before:100,after:80}]};
+const r=c.storeAuctionEditIntent_(props,p,'now');
+assert.equal(c.compareAuctionEditIntent_(r,p).valid,true);
+assert.throws(()=>c.compareAuctionEditIntent_(r,{...p,changes:[{player:'Q',before:101,after:81}]}),/Stale/);
+assert.throws(()=>c.cancelAuctionEditJournal('A','wrong'));
+assert.equal(map.size,1);
+assert.equal(c.cancelAuctionEditJournal('A','CANCEL:A').cancelled,true);
+assert.equal(map.size,0);assert.equal(released,1);
+assert.throws(()=>c.cancelAuctionEditJournal('A','CANCEL:A'));assert.equal(released,2);
+map.set('RF_AUCTION_EDIT_A',JSON.stringify({...r,status:'executing'}));
+assert.throws(()=>c.cancelAuctionEditJournal('A','CANCEL:A'));assert.equal(map.size,1);
+console.log('Auction edit revalidation passed');

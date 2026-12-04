@@ -1,0 +1,4 @@
+# Only Apps Script source and manifest are uploaded by clasp.
+**/*
+!*.gs
+!appsscript.json

@@ -347,7 +347,7 @@ function openIconModal(t, id, n) {
     else { if (ti) ti.innerHTML = '⚔ ' + escapeHtml(n); if (sh) sh.innerText = '56×56 px'; }
     if (p) p.innerHTML = '<div style="color:var(--text-dim);">Загрузка...</div>';
     if (m) m.classList.remove('hidden');
-    loadIconPreview(t, id);
+    loadIconPreview(t, currentIconId);
 }
 
 function closeIconModal() {
@@ -366,35 +366,39 @@ async function loadIconPreview(t, id) {
         else if (t === 'profession') r = await apiRequest({ action: 'getProfessionIcon', profession: id });
         else r = await apiRequest({ action: 'getItemIcon', itemId: id });
         const res = await r.json();
+        if (currentIconType !== t || currentIconId !== id) return;
         if (res.success && res.iconData) {
             const sz = t === 'event' ? '200px' : '70px';
             p.innerHTML = '<img src="' + safeImageAttribute(res.iconData) + '" alt="icon" style="max-width:' + sz + ';border-radius:3px;">';
         } else p.innerHTML = '<div style="color:var(--text-dim);">Нет иконки</div>';
-    } catch (e) { p.innerHTML = '<div style="color:var(--danger);">Ошибка</div>'; }
+    } catch (e) { if (currentIconType === t && currentIconId === id) p.innerHTML = '<div style="color:var(--danger);">Ошибка</div>'; }
 }
 
 async function handleIconFileSelect(e) {
     const f = e.target.files[0];
     if (!f) return;
     if (!f.type.startsWith('image/')) { alert('Выберите изображение'); return; }
+    const targetType = currentIconType, targetId = currentIconId;
+    if (!targetType || !targetId) return;
     const rd = new FileReader();
     rd.onload = async function(ev) {
         const b = ev.target.result;
-        const sz = currentIconType === 'event' ? { width: 300, height: 150 } : { width: 56, height: 56 };
+        const sz = targetType === 'event' ? { width: 300, height: 150 } : { width: 56, height: 56 };
         const c = await compressIconImage(b, sz);
+        if (currentIconType !== targetType || currentIconId !== targetId) return;
         try {
             let r;
-            if (currentIconType === 'event') r = await apiRequest({ action: 'saveEventIcon', eventId: currentIconId, iconData: c });
-            else if (currentIconType === 'skill') r = await apiRequest({ action: 'saveSkillIcon', skillName: currentIconId, iconData: c });
-            else if (currentIconType === 'profession') r = await apiRequest({ action: 'saveProfessionIcon', profession: currentIconId, iconData: c });
-            else r = await apiRequest({ action: 'saveItemIcon', itemId: currentIconId, iconData: c });
+            if (targetType === 'event') r = await apiRequest({ action: 'saveEventIcon', eventId: targetId, iconData: c });
+            else if (targetType === 'skill') r = await apiRequest({ action: 'saveSkillIcon', skillName: targetId, iconData: c });
+            else if (targetType === 'profession') r = await apiRequest({ action: 'saveProfessionIcon', profession: targetId, iconData: c });
+            else r = await apiRequest({ action: 'saveItemIcon', itemId: targetId, iconData: c });
             const res = await r.json();
             if (res.success) {
                 alert('Сохранено!');
-                loadIconPreview(currentIconType, currentIconId);
-                if (currentIconType === 'event') loadAdminEvents();
-                else if (currentIconType === 'skill') loadAdminSkills();
-                else if (currentIconType === 'profession') { loadProfessionIconsAdmin(); loadAllProfessionIcons(); }
+                if (currentIconType === targetType && currentIconId === targetId) loadIconPreview(targetType, targetId);
+                if (targetType === 'event') loadAdminEvents();
+                else if (targetType === 'skill') loadAdminSkills();
+                else if (targetType === 'profession') { loadProfessionIconsAdmin(); loadAllProfessionIcons(); }
                 else loadAdminItems();
             } else alert('Ошибка: ' + res.message);
         } catch (err) { alert('Ошибка: ' + err.message); }
@@ -419,20 +423,21 @@ function compressIconImage(b, sz) {
 
 async function deleteCurrentIcon() {
     if (!confirm('Удалить иконку?')) return;
-    if (!currentIconType || !currentIconId) return;
+    const targetType = currentIconType, targetId = currentIconId;
+    if (!targetType || !targetId) return;
     try {
         let r;
-        if (currentIconType === 'event') r = await apiRequest({ action: 'deleteEventIcon', eventId: currentIconId });
-        else if (currentIconType === 'skill') r = await apiRequest({ action: 'deleteSkillIcon', skillName: currentIconId });
-        else if (currentIconType === 'profession') r = await apiRequest({ action: 'deleteProfessionIcon', profession: currentIconId });
-        else r = await apiRequest({ action: 'deleteItemIcon', itemId: currentIconId });
+        if (targetType === 'event') r = await apiRequest({ action: 'deleteEventIcon', eventId: targetId });
+        else if (targetType === 'skill') r = await apiRequest({ action: 'deleteSkillIcon', skillName: targetId });
+        else if (targetType === 'profession') r = await apiRequest({ action: 'deleteProfessionIcon', profession: targetId });
+        else r = await apiRequest({ action: 'deleteItemIcon', itemId: targetId });
         const res = await r.json();
         if (res.success) {
             alert('Удалена!');
-            closeIconModal();
-            if (currentIconType === 'event') loadAdminEvents();
-            else if (currentIconType === 'skill') loadAdminSkills();
-            else if (currentIconType === 'profession') { loadProfessionIconsAdmin(); loadAllProfessionIcons(); }
+            if (currentIconType === targetType && currentIconId === targetId) closeIconModal();
+            if (targetType === 'event') loadAdminEvents();
+            else if (targetType === 'skill') loadAdminSkills();
+            else if (targetType === 'profession') { loadProfessionIconsAdmin(); loadAllProfessionIcons(); }
             else loadAdminItems();
         } else alert('Ошибка: ' + res.message);
     } catch (e) { alert('Ошибка: ' + e.message); }

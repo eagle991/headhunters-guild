@@ -1,0 +1,32 @@
+// Compatibility API for v17 screens. Never reads the legacy financial sheets.
+function guildLegacyBalanceRows_(id) {
+  const roster=new Map(guildRoster_(id).map(n=>[n.toLowerCase(),n]));
+  const seen=new Set(),result=[];
+  const rows=getSheet('GuildDKP',['Nickname','GuildID','Balance','History']).getDataRange().getValues();
+  guildCheckBoundBalances_(rows,id);
+  for(const r of rows.slice(1)) {
+    const key=String(r[0]).toLowerCase();if(r[1]!==id||!roster.has(key))continue;
+    if(seen.has(key)||r[2]===''||!Number.isFinite(Number(r[2])))throw new Error('Неоднозначный баланс DKP');
+    seen.add(key);result.push({nickname:roster.get(key),balance:Number(r[2]),historyRow:r});
+  }
+  if(seen.size!==roster.size)throw new Error('Не найден баланс участника гильдии');
+  return result;
+}
+function guildLegacyOwnBalance_(data){const r=guildLegacyBalanceRows_(data.guildId).find(x=>x.nickname.toLowerCase()===data.requester.toLowerCase());if(!r)throw new Error('Баланс участника не найден');const history=guildDkpHistoryRead_(r.historyRow);if(!Array.isArray(history))throw new Error('Повреждена история DKP');return {balance:r.balance,history};}
+function guildLegacyOwnBalancePage_(data){
+  const rows=guildLegacyBalanceRows_(data.guildId),own=rows.find(x=>x.nickname.toLowerCase()===data.requester.toLowerCase());
+  if(!own)throw new Error('Баланс участника не найден');
+  const page=guildDkpHistoryPageRead_(own.historyRow,data.limit,data.cursor);
+  return {balance:own.balance,history:page.history,historyTotal:page.total,historyCursor:page.cursor,historyHasMore:page.hasMore};
+}
+function handleGuildLegacyPlayerDKP(data){return createResponse({success:true,data:guildLegacyOwnBalancePage_(data)});}
+function handleGuildLegacyAllDKP(data){return createResponse({success:true,players:guildLegacyBalanceRows_(data.guildId).map(({nickname,balance})=>({nickname,balance})).sort((a,b)=>b.balance-a.balance||a.nickname.localeCompare(b.nickname))});}
+function handleGuildLegacyDkpInfo(data){const own=guildLegacyBalanceRows_(data.guildId).find(x=>x.nickname.toLowerCase()===data.requester.toLowerCase());if(!own)throw new Error('Баланс участника не найден');const available=own.balance;const activeBids=guildAuctionRows_(data.guildId).slice(1).filter(r=>r[1]===data.guildId&&r[6]==='active'&&String(r[9]).toLowerCase()===data.requester.toLowerCase()).map(r=>{const cost=Number(r[10]);if(!Number.isSafeInteger(cost)||cost<1)throw new Error('Поврежден резерв');return {auctionId:r[0],itemName:r[2],itemSection:'',bidAmount:Number(r[8]),reservedCost:cost,endTime:new Date(r[5]).toISOString(),isLeader:true};});const frozen=activeBids.reduce((s,r)=>s+r.reservedCost,0);return createResponse({success:true,data:{total:available+frozen,frozen,available,activeBids}});}
+function handleGuildLegacyHistoryDetails(data){const h=guildLegacyOwnBalance_(data).history.filter(x=>x.date===data.entryDate&&x.type===data.entryType&&(data.entryAmount===undefined||x.amount===data.entryAmount));if(h.length!==1)return createResponse({success:false,message:'Запись не найдена или неоднозначна'});const entry=h[0],participants={attended:[],missed:[],excused:[]};if(entry.submissionId&&entry.type==='guild_event_earn'){for(const r of guildAnalyticsRecords_(data.guildId,null,null).filter(r=>r.submissionId===entry.submissionId)){if(r.status==='attended')participants.attended.push({nickname:r.nickname,dkpEarned:r.dkpEarned});else if(r.status==='missed')participants.missed.push(r.nickname);else if(r.status==='excused')participants.excused.push(r.nickname);}}return createResponse({success:true,entry,participants});}
+function guildLegacyWins_(data){return guildAuctionRows_(data.guildId).slice(1).filter(r=>r[1]===data.guildId&&r[6]==='completed').map(r=>({id:r[0],auctionId:r[0],auctionNumber:'—',itemName:r[2],itemSection:'',itemTier:'',itemColor:'',itemEnhancement:0,winner:r[9],winAmount:Number(r[10]),winDate:r[14],itemGiven:r[12]===true||r[12]==='true',quantity:Number(r[3])})).sort((a,b)=>String(b.winDate).localeCompare(String(a.winDate)));}
+function handleGuildLegacyAuctionHistory(data){const h=guildLegacyWins_(data);return createResponse({success:true,history:data.limit===undefined?h:h.slice(0,Math.max(0,Math.min(1000,Number(data.limit)||0)))});}
+function handleGuildLegacyLootHistory(data){return createResponse({success:true,loot:guildLegacyWins_(data).filter(r=>String(r.winner).toLowerCase()===data.requester.toLowerCase())});}
+function handleGuildLegacyCompleted(data){return createResponse({success:true,auctions:guildLegacyWins_(data).map(r=>({...r,status:'completed',currentBid:r.winAmount,currentBidder:r.winner,endTime:r.winDate}))});}
+function legacyEconomyDisabled_(action){return 'submitDKP getPendingDKP approveDKP rejectDKP adjustDKP deleteDkpHistoryEntry editDkpHistoryEntry updateDkpSubmission deleteDkpSubmission getDkpSubmission approveMultipleDKP rejectMultipleDKP createAuction getActiveAuctions getAuctionDetails placeBid cancelAuction completeAuction deleteCompletedAuction editCompletedAuction getAuctionDeletionRequests approveAuctionDeletion rejectAuctionDeletion getAllPlayersForAuction getAuctionSettings saveAuctionSettings getPenaltySettings savePenaltySettings getPlayerPenaltySettings savePlayerPenaltySettings applyPenalties getAuctionWins getEventCoefficientSettings saveEventCoefficientSettings getPlayerEventCoefSettings savePlayerEventCoefSettings markItemGiven getNextAuctionNumber getRepeatPurchaseInfo getAuctionRating checkAuctionEligibility getAuctionPriorityList archiveDKP subscribeToAuction unsubscribeFromAuction getAuctionSubscriptionStatus deleteEventWithHistory'.split(' ').includes(action);}
+function guildExportCell_(value){let s=String(value===undefined?'':value);if(/^\s*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
+function handleGuildScopedExport(data){if(data.type==='players')return handleExportData(data);if(!['dkp','auctions'].includes(data.type))return createResponse({success:false,message:'Неизвестный тип экспорта'});if(!isFeatureEnabled('dataExport'))return createResponse({success:false,message:'Функция выключена'});let rows=data.type==='dkp'?[['Никнейм','Доступный баланс'],...guildLegacyBalanceRows_(data.guildId).map(r=>[r.nickname,r.balance])]:[['ID','Предмет','Победитель','Стоимость','Количество','Дата'],...guildLegacyWins_(data).map(r=>[r.id,r.itemName,r.winner,r.winAmount,r.quantity,r.winDate])];return createResponse({success:true,type:data.type,csv:rows.map(r=>r.map(guildExportCell_).join(';')).join('\n')+'\n'});}

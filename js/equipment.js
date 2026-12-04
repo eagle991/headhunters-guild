@@ -23,7 +23,7 @@ async function loadPlayerItems() {
             for (const sec in res.data.selections) {
                 const v = res.data.selections[sec];
                 if (v === null || v === undefined) continue;
-                if (typeof v === 'object' && v.id !== undefined) playerItemSelections[sec] = { id: Number(v.id), enh: Number(v.enh) || 0 };
+                if (typeof v === 'object' && v.id !== undefined) { const item=v.uuid?allItems.find(x=>x.uuid===v.uuid):allItems.find(x=>x.id===Number(v.id)); if(v.uuid&&!item)throw new Error('Каталог изменился; обновите страницу'); playerItemSelections[sec] = { id: item?item.id:Number(v.id), enh: Number(v.enh) || 0, ...(v.uuid?{uuid:v.uuid}:{}) }; }
                 else playerItemSelections[sec] = { id: Number(v), enh: 0 };
             }
             if (res.data.status === 'approved') {
@@ -124,7 +124,7 @@ function selectItem(id, section) {
     if (current && current.id === id) {
         delete playerItemSelections[section];
     } else {
-        playerItemSelections[section] = { id: id, enh: it ? (Number(it.enhancement) || 0) : 0 };
+        playerItemSelections[section] = { id: id, enh: it ? (Number(it.enhancement) || 0) : 0, ...(it && it.uuid?{uuid:it.uuid}:{}) };
     }
     renderEquipmentItems();
 }
@@ -264,13 +264,13 @@ function renderAdminItems() {
     for (let i = 0; i < its.length; i++) {
         const it = its[i];
         const bc = getIconBorderColor(it.color);
-        html += '<div class="admin-item-card"><div style="display:flex;align-items:center;gap:6px;flex:1;"><div id="itemIcon_' + it.id + '" class="icon-preview-small" style="border:2px solid ' + bc + ';" onclick="openIconModal(\'item\',' + it.id + ',\'' + escapeForOnclick(it.name) + '\')"><span class="icon-placeholder">...</span></div><div class="admin-item-info"><div class="admin-item-name">' + escapeHtml(it.name) + '</div><div class="admin-item-meta">';
+        html += '<div class="admin-item-card"><div style="display:flex;align-items:center;gap:6px;flex:1;"><div id="itemIcon_' + it.id + '" class="icon-preview-small" style="border:2px solid ' + bc + ';" onclick="openIconModal(\'item\',\'' + escapeForOnclick(String(it.uuid || it.id)) + '\',\'' + escapeForOnclick(it.name) + '\')"><span class="icon-placeholder">...</span></div><div class="admin-item-info"><div class="admin-item-name">' + escapeHtml(it.name) + '</div><div class="admin-item-meta">';
         if (it.isPrime) html += '<span class="item-badge prime">Прайм</span>';
         if (it.enhancement > 0) html += '<span class="item-badge enhance">+' + it.enhancement + '</span>';
         if (it.isBoss) html += '<span class="item-badge boss">Босс</span>';
         if (it.tier) html += '<span class="item-badge ' + getColorClass(it.color) + '">' + escapeHtml(it.tier) + '</span>';
         html += '<span class="item-badge ' + getColorClass(it.color) + '">' + escapeHtml(it.color) + '</span>';
-        html += '</div></div></div><div class="action-buttons"><button class="btn-edit" onclick="openIconModal(\'item\',' + it.id + ',\'' + escapeForOnclick(it.name) + '\')" style="width:auto;margin-top:0;">🖼</button>';
+        html += '</div></div></div><div class="action-buttons"><button class="btn-edit" onclick="openIconModal(\'item\',\'' + escapeForOnclick(String(it.uuid || it.id)) + '\',\'' + escapeForOnclick(it.name) + '\')" style="width:auto;margin-top:0;">🖼</button>';
         if (it.isAdminCreated) html += '<button class="btn-remove" onclick="removeItem(' + it.id + ')">✕</button>';
         html += '</div></div>';
     }
@@ -280,7 +280,7 @@ function renderAdminItems() {
 
 async function loadItemIcon(id) {
     try {
-        const r = await apiRequest({ action: 'getItemIcon', itemId: Number(id) });
+        const r = await apiRequest({ action: 'getItemIcon', itemId: Number(id), itemUuid: allItems.find(x=>x.id===Number(id))?.uuid });
         const res = await r.json();
         const c = document.getElementById('itemIcon_' + id);
         
@@ -355,7 +355,7 @@ async function loadPendingEquipment() {
                     if (!entry) continue;
                     const itemId = (typeof entry === 'object') ? entry.id : entry;
                     const enh = (typeof entry === 'object' && entry.enh !== undefined) ? Number(entry.enh) : 0;
-                    const it = allItems.find(function(x) { return x.id === itemId; });
+                    const it = allItems.find(function(x) { return entry.uuid?x.uuid===entry.uuid:x.id===itemId; });
                     if (!it) continue;
                     sh += '<div class="approved-eq-item"><div class="approved-eq-section">' + escapeHtml(sec) + ':</div><div class="approved-eq-name">' + escapeHtml(it.name);
                     if (enh > 0) sh += ' 🔧 +' + enh;

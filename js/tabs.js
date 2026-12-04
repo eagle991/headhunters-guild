@@ -22,11 +22,10 @@ function switchMainTab(t, e) {
     }
     const tabQueueAdd = document.getElementById('tabQueueAdd');
     if (tabQueueAdd) {
-        if (currentRole === 'Админ' || currentRole === 'Модератор') tabQueueAdd.classList.remove('hidden');
-        else tabQueueAdd.classList.add('hidden');
+        tabQueueAdd.classList.add('hidden');
     }
     
-    if (t === 'home') { loadPublicTops(); loadEventTimers(); loadTodayActivity(); loadWeeklyActivity(); loadEventStats(); loadRecentWinners(); }
+    if (t === 'home') { loadAnnouncements(); loadPublicTops(); loadEventTimers(); loadTodayActivity(); loadWeeklyActivity(); loadEventStats(); loadRecentWinners(); }
     if (t === 'players') loadAllPlayers();
     if (t === 'dkp') {
         loadMyDkp();
@@ -37,7 +36,7 @@ function switchMainTab(t, e) {
             if (submitTab) submitTab.classList.add('hidden');
         }
     }
-    if (t === 'auction') { loadActiveAuctions(); loadRecentWinners(); loadAuctionSectionsDynamic(); }
+    if (t === 'auction') { switchAuctionTab('guild', {target:document.getElementById('tabAuctionGuild')}); }
     if (t === 'queue') { loadQueueItems(); loadPlayersForQueue(); loadAllItemsForQueueSelect(); }
     if (t === 'calendar') loadCalendarPlayers();
     if (t === 'cabinet') {
@@ -107,6 +106,7 @@ function switchDkpMode(mode) {
 }
 
 function switchAuctionTab(t, e) {
+    if(t!=='guild'){t='guild';e={target:document.getElementById('tabAuctionGuild')};}
     document.querySelectorAll('#auctionContent > .tabs .tab-btn').forEach(function(b) { b.classList.remove('active'); });
     if (e && e.target) e.target.classList.add('active');
     const active = document.getElementById('auctionActiveContent');
@@ -115,6 +115,8 @@ function switchAuctionTab(t, e) {
     if (completed) completed.classList.toggle('hidden', t !== 'completed');
     const create = document.getElementById('auctionCreateContent');
     if (create) create.classList.toggle('hidden', t !== 'create');
+    const guild=document.getElementById('auctionGuildContent');if(guild)guild.classList.toggle('hidden',t!=='guild');
+    if(t==='guild')loadGuildAuctionsV18();
     if (t === 'active') loadActiveAuctions();
     if (t === 'completed') loadCompletedAuctions();
     if (t === 'create') { loadPlayersForAuction(); loadAuctionSectionsDynamic(); toggleAuctionTypeFields(); }
@@ -135,10 +137,11 @@ function switchQueueTab(t, e) {
 }
 
 function switchAdminTab(t, e) {
+    if(['dkpPending','dkpAdjust'].includes(t)){t='players';e={target:document.getElementById('tabAdminPlayers')};}
     document.querySelectorAll('#adminContent > .tabs .tab-btn').forEach(function(b) { b.classList.remove('active'); });
     if (e && e.target) e.target.classList.add('active');
     
-    const tabs = ['players','skillsPending','equipmentPending','dkpPending','events','dkpAdjust','skills','items','users','settings','features','timers','log','missing','export','twinks'];
+    const tabs = ['players','skillsPending','equipmentPending','dkpPending','events','dkpAdjust','skills','items','users','settings','features','timers','announcements','log','missing','export','twinks'];
     for (let i = 0; i < tabs.length; i++) {
         const c = document.getElementById('admin' + tabs[i].charAt(0).toUpperCase() + tabs[i].slice(1) + 'Content');
         if (c) c.classList.toggle('hidden', tabs[i] !== t);
@@ -150,10 +153,11 @@ function switchAdminTab(t, e) {
     if (t === 'dkpPending') loadPendingDkp();
     if (t === 'events') loadAdminEvents();
     if (t === 'items') { loadEquipmentSectionsDynamic(); loadAdminItems(); }
-    if (t === 'users') { loadAllUsers(); loadAuctionDeletionRequests(); }
-    if (t === 'settings') { loadAllSettings(); loadSiteBackgroundSettings(); loadProfessionIconsAdmin(); }
+    if (t === 'users') { loadAllUsers(); }
+    if (t === 'settings') { loadSiteBackgroundSettings(); loadProfessionIconsAdmin(); }
     if (t === 'features') loadAdminFeatures();
     if (t === 'timers') loadAdminTimers();
+    if (t === 'announcements') loadAdminAnnouncements();
     if (t === 'log') loadActionLog();
     if (t === 'missing') loadMissingItemNames();
     if (t === 'twinks') loadAdminTwinksList();

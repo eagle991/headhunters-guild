@@ -1,0 +1,42 @@
+RF ONLINE NEXT v18 TEST 37 — local verification report
+Version: 18.0-test37
+Base archive: RF-ONLINE-NEXT-v18-TEST-36.zip
+
+Implemented:
+- Added backend/GuildDkpHistoryIndex.gs.
+- Added GuildDkpHistoryArchiveIndex schema: AccountKey, GuildID, AccountUUID, Nickname, Page, StartOffset, EndOffset, ChunksJSON, UpdatedAt.
+- Added indexed per-account metadata lookup via Google Apps Script TextFinder, with legacy fallback for accounts not yet indexed.
+- Selected archive payload rows are revalidated against GuildID, AccountUUID, Nickname and Offset before use.
+- DKP archive rollover appends chunk payloads and updates the index in the same Sheets batch as the balance row.
+- Added read-only index preview and operator-confirmed migration: previewGuildDkpArchiveIndexV18 / prepareGuildDkpArchiveIndexV18.
+- Added dkpIndex to migration readiness and maintenance confirmation invalidation.
+- Added synthetic load test for 100,000 history entries, 5,000 chunks and 50 index pages.
+
+Commands executed:
+- node tests/v18-dkp-history-index.cjs
+- node tests/v18-dkp-history-index-migration.cjs
+- node tests/load-dkp-history.cjs
+- node tools/build-release.cjs
+- node tests/release-package.cjs
+- node tests/integrity.cjs
+- node tests/modules.cjs
+- All tests/*.cjs in a loop
+
+Results:
+- 82/82 local Node.js test scripts passed.
+- 70 backend GS modules, 22 frontend JS modules, 585 unique server functions.
+- Three backend module load orders passed.
+- Release/frontend and release/backend parity passed.
+- Integrity checks passed.
+- Synthetic 100k fixture: 5,000 archive chunks, 50 index rows; a 50-entry archive page read 3 payload rows and 50 index rows, with zero full archive metadata scans. Local mock elapsed time: single-digit milliseconds in this run; informational only.
+
+Important limitations:
+- Google Sheets, Apps Script and DOM are mocked in the local tests.
+- The synthetic load test does not measure Apps Script quotas, real latency, memory or execution time.
+- Existing archive accounts use legacy metadata scan until the index migration stage is applied on a test copy.
+- Full financial writes, some analytics and the full audit still reconstruct/read complete history in some paths.
+- No live Google Apps Script deployment, browser acceptance, OCR validation on actual game screenshots, or production database migration was performed.
+- No production database was read or modified.
+
+Latest synthetic load measurement (local mock):
+{"fixtureEntries":100000,"archiveChunks":5000,"indexRows":50,"pageSize":50,"archivePayloadRowsRead":3,"archiveMetadataFullScans":0,"indexRowsRead":50,"elapsedMs":11,"mode":"synthetic mock Sheets; not Google Apps Script quota or latency test"}

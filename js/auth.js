@@ -118,7 +118,7 @@ function showMainScreen() {
         timestamp: Date.now()
     }));
     
-    loadSiteFeatures();
+    loadSiteFeatures().then(loadAnnouncements);
     loadPlayerData();
     loadPlayerSkills();
     loadPlayerItems();
@@ -156,6 +156,7 @@ function logout() {
     currentEquipmentSection = null;
     uploadedScreenshots = [];
     recognizedNicks = [];
+    resetCharacterScreenshotsV18();
     if (countdownInterval) clearInterval(countdownInterval);
     if (bidCooldownInterval) { clearInterval(bidCooldownInterval); bidCooldownInterval = null; }
     if (auctionEndInterval) { clearInterval(auctionEndInterval); auctionEndInterval = null; }

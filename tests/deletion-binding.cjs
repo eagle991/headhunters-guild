@@ -1,0 +1,14 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const ctx={ContentService:{MimeType:{JSON:'json'},createTextOutput:s=>({setMimeType(){return this},getContent(){return s}})},Utilities:{getUuid:()=> 'uuid'}};
+vm.createContext(ctx);vm.runInContext(require('../tools/backend-source.cjs').source(),ctx);
+let users=[[],['Player','','Игрок',new Date(1700000000000)]];let requests=[[]];let deleted=0;
+ctx.getSheet=n=>{const rows=n==='Users'?users:requests;return {getDataRange:()=>({getValues:()=>rows}),appendRow:r=>rows.push(r),deleteRow:i=>rows.splice(i-1,1),getRange:(r,c)=>({setValue:v=>rows[r-1][c-1]=v})}};
+ctx.revokeUserSessions_=()=>{};ctx.deleteUserRelatedData=()=>deleted++;
+const ok=r=>JSON.parse(r.getContent()).success;
+assert(!ok(ctx.handleDeleteUser({role:'Админ',nickname:'Missing'})));assert.equal(deleted,0);
+assert(ok(ctx.handleDeleteUser({role:'Модератор',nickname:'player'})));
+const approve=()=>ok(ctx.handleApproveDeletion({requestId:'DEL_uuid'}));
+users[1][3]=new Date(1700000001000);assert(!approve());assert.equal(deleted,0);
+users[1][3]=new Date(1700000000000);users[1][2]='Админ';assert(!approve());users[1][2]='Игрок';
+const reason=requests[1][3];requests[1][3]='legacy';assert(!approve());requests[1][3]=reason;
+assert(approve());assert.equal(deleted,1);assert(!approve());console.log('Deletion binding checks passed');

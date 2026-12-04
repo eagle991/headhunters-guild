@@ -1,0 +1,29 @@
+const vm=require('node:vm'),assert=require('node:assert/strict'),fs=require('node:fs');
+const ctx=vm.createContext({console:{log(){}}});vm.runInContext(require('../tools/backend-source.cjs').source(),ctx);
+const schemas=JSON.parse(JSON.stringify(ctx.guildMigrationSchemas_()));
+const tables={Users:{id:1,rows:[['Никнейм','Пароль','Роль','Дата','Email','Status'],['Alice','secret','Игрок','2026-01-01','','active']]},GuildDKPSubmissions:{id:2,rows:[schemas.GuildDKPSubmissions.slice(0,-1)]},DKP:{id:3,rows:[['Никнейм','Баланс','История'],['Alice',500,'[]']]}};
+const view=t=>({getSheetId:()=>t.id,getLastRow:()=>t.rows.length,getLastColumn:()=>Math.max(0,...t.rows.map(r=>r.length)),getMaxColumns:()=>10,getRange:(r,c,h,w)=>({getValues:()=>t.rows.slice(r-1,r-1+h).map(row=>Array.from({length:w},(_,i)=>row[c-1+i]??''))})});
+const ss={getId:()=> 'REPLACE_WITH_TEST_SPREADSHEET_ID',getSheets:()=>Object.values(tables).map(view),getSheetByName:n=>tables[n]?view(tables[n]):null};
+const raw=()=>JSON.stringify(Object.fromEntries(Object.keys(tables).sort().map(k=>[k,tables[k]])));const before=raw();let plan=ctx.guildMigrationPreparePlan_(ss,[]);
+assert.equal(plan.report.canApply,true);assert.equal(plan.report.created.length,Object.keys(schemas).length-1);assert.deepEqual(Array.from(plan.report.extended),['GuildDKPSubmissions']);assert.equal(raw(),before);assert(!JSON.stringify(plan.report).includes('Alice'));assert(!JSON.stringify(plan.report).includes('secret'));assert.equal(plan.report.productionApproved,false);
+const additions=plan.requests.filter(r=>r.addSheet);assert.equal(new Set(additions.map(r=>r.addSheet.properties.sheetId)).size,additions.length);assert(additions.every(r=>r.addSheet.properties.sheetId>3));assert(plan.requests.some(r=>r.appendDimension?.length===1));
+// Existing unexpected header and occupied trailing columns fail closed, without producing any writes.
+tables.GuildDKPSubmissions.rows[0][0]='wrong';plan=ctx.guildMigrationPreparePlan_(ss,[]);assert.equal(plan.report.canApply,false);assert.equal(plan.requests.length,0);tables.GuildDKPSubmissions.rows[0][0]='ID';tables.GuildDKPSubmissions.rows.push([...Array(10).fill(''),'unexpected']);assert.equal(ctx.guildMigrationPreparePlan_(ss,[]).report.canApply,false);tables.GuildDKPSubmissions.rows.pop();
+// An audit error prevents all changes.
+const users=tables.Users;delete tables.Users;assert.equal(ctx.guildMigrationPreparePlan_(ss,[]).report.canApply,false);tables.Users=users;
+let property=null, writes=0,released=0;ctx.LockService={getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>released++})};ctx.getSpreadsheet_=()=>ss;ctx.ScriptApp={getProjectTriggers:()=>[]};ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k==='V18_MIGRATION_PAUSE'?ss.getId():property,deleteProperty:()=>{property=null;}})};ctx.SpreadsheetApp={flush(){}};
+ctx.Sheets={Spreadsheets:{batchUpdate:({requests},id)=>{assert.equal(id,ss.getId());writes++;for(const req of requests){if(req.addSheet){const p=req.addSheet.properties;tables[p.title]={id:p.sheetId,rows:[]};}else if(req.updateCells){const u=req.updateCells,t=Object.values(tables).find(t=>t.id===u.start.sheetId);assert.equal(u.start.rowIndex,0);if(!t.rows.length)t.rows.push([]);u.rows[0].values.forEach((v,i)=>{t.rows[0][u.start.columnIndex+i]=v.userEnteredValue.stringValue;});}else assert(req.appendDimension);}}}};
+// Snapshot fixture: real digest and explicit formula matrix.
+ctx.Utilities={...ctx.Utilities,DigestAlgorithm:{SHA_256:'sha256'},Charset:{UTF_8:'utf8'},computeDigest:(alg,value)=>Array.from(require('node:crypto').createHash(alg).update(value).digest(),x=>x>127?x-256:x)};
+ctx.ScriptApp={getProjectTriggers:()=>[]};
+const baseView=ss.getSheetByName;
+ss.getSheetByName=name=>{const sh=baseView(name),fixture=tables[name];if(!sh)return null;
+ const width=Math.max(0,...fixture.rows.map(r=>r.length));
+ const range=(r,col,h,w)=>({getValues:()=>fixture.rows.slice(r-1,r-1+h).map(row=>Array.from({length:w},(_,i)=>row[col-1+i]??'')),getFormulas:()=>Array.from({length:h},(_,i)=>Array.from({length:w},(_,j)=>fixture.formulas?.[r-1+i]?.[col-1+j]||''))});
+ return {...sh,getLastRow:()=>fixture.rows.length,getLastColumn:()=>width,getMaxColumns:sh.getMaxColumns||(()=>20),getRange:range,getDataRange:()=>range(1,1,fixture.rows.length,width)};
+};
+assert.equal(ctx.previewGuildMigrationV18().readOnly,true);assert.equal(raw(),before);assert.throws(()=>ctx.prepareGuildMigrationV18(),/V18_SCHEMA_PREPARE_CONFIRM/);assert.equal(writes,0);property='wrong-id';assert.throws(()=>ctx.prepareGuildMigrationV18(),/V18_SCHEMA_PREPARE_CONFIRM/);property=ss.getId();assert.throws(()=>ctx.prepareGuildMigrationV18(),/V18_SCHEMA_PREPARE_CONFIRM/);assert.equal(writes,0);property=ctx.previewGuildMigrationV18().confirmation;tables.DKP.rows.push(['Bob',1,'[]']);assert.throws(()=>ctx.prepareGuildMigrationV18(),/V18_SCHEMA_PREPARE_CONFIRM/);assert.equal(writes,0);tables.DKP.rows.pop();property=ctx.previewGuildMigrationV18().confirmation;assert.equal(ctx.prepareGuildMigrationV18().applied,true);assert.equal(property,null);assert.equal(writes,1);assert.equal(tables.DKP.rows[1][1],500);assert.equal(tables.GuildDKPSubmissions.rows[0][10],'RosterSnapshot');assert.equal(ctx.previewGuildMigrationV18().requestCount,0);property=ctx.previewGuildMigrationV18().confirmation;assert.equal(ctx.prepareGuildMigrationV18().changed,false);assert.equal(writes,1);assert.equal(released,11);
+const router=fs.readFileSync(require('node:path').join(__dirname,'../backend/Router.gs'),'utf8');for(const n of ['previewGuildMigrationV18','prepareGuildMigrationV18'])assert(!router.includes(n));
+console.log('v18 schema preparation: read-only plan, 25 schema definitions, additive header, blocked bad schema/audit, explicit confirmation, one batch, legacy untouched, repeat no-op (mock).');
+
+console.log("TEST 29: stale plan / old bare database ID rejected before writes");

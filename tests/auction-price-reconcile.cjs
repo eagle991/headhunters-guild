@@ -1,0 +1,14 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const c=vm.createContext({});vm.runInContext(require('../tools/backend-source.cjs').source(),c);
+const a=Array(26).fill('');a[0]='A';a[10]='P';a[13]='completed';
+const b=[['P',85,JSON.stringify([{type:'auction_win',auctionId:'A',amount:-15}])]];
+const w=[['W','A','','P','',15]],h=[Array(14).fill('')];h[0][1]='A';h[0][10]='P';h[0][11]=15;
+const rows=[[a],b,w,h,[['P']]];
+const p=c.buildAuctionEditPreview_('A','P',20,...rows),record={preview:p,operationId:'unique'};
+assert.throws(()=>c.verifyAuctionPriceExecution_(record,rows));
+const req=c.buildAuctionPriceRequests_(p,rows,[1,2,3,4,5],'unique');
+b[0][2]=req[0].updateCells.rows[0].values[1].userEnteredValue.stringValue;b[0][1]=110;w[0][5]=20;h[0][11]=20;
+assert.equal(c.verifyAuctionPriceExecution_(record,rows),true);
+assert.throws(()=>c.verifyAuctionPriceExecution_({...record,operationId:'other'},rows));
+h[0][11]=19;assert.throws(()=>c.verifyAuctionPriceExecution_(record,rows));
+console.log('Price execution reconciliation passed');

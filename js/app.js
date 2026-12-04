@@ -1,5 +1,5 @@
 // ============================================================
-// 🚀 RF ONLINE NEXT v17.20 — ТОЧКА ВХОДА
+// 🚀 RF ONLINE NEXT v18.0-test41 — ТОЧКА ВХОДА
 // ============================================================
 
 // ============================================================
@@ -141,6 +141,8 @@ function initGlobalHandlers() {
 // ============================================================
 
 window.addEventListener('DOMContentLoaded', async function() {
+    const previewNotice = document.getElementById('backendPreviewNotice');
+    if (previewNotice) previewNotice.hidden = !(typeof SCRIPT_URL_BASE === 'string' && SCRIPT_URL_BASE === 'REPLACE_WITH_TEST_APPS_SCRIPT_URL');
     console.log('%c🌌 RF ONLINE NEXT v' + APP_VERSION, 'color: #2563eb; font-size: 16px; font-weight: bold;');
     console.log('%c✅ Загрузка модулей...', 'color: #10b981; font-size: 12px;');
     
@@ -162,7 +164,8 @@ window.addEventListener('DOMContentLoaded', async function() {
                 startPeriodicTasks();
                 return;
             }
-            localStorage.removeItem('rf_session_token');
+            if (!['MIGRATION_MAINTENANCE','CLIENT_VERSION_MISMATCH','RUNTIME_NOT_READY'].includes(res.code)) localStorage.removeItem('rf_session_token');
+            else { console.warn(res.message); alert(res.message); }
         } catch (e) { console.warn('Session check failed', e); }
     }
     const sl = localStorage.getItem('rf_saved_login');

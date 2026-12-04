@@ -1,0 +1,8 @@
+# Local Google Apps Script / clasp credentials
+.clasp.json
+node_modules/
+.DS_Store
+*.log
+__pycache__/
+*.py[cod]
+release/

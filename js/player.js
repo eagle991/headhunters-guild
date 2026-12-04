@@ -65,8 +65,10 @@ async function savePlayerData(e) {
     const b = document.getElementById('saveDataBtn');
     const m = document.getElementById('playerMessage');
     if (b) { b.disabled = true; b.innerHTML = '<span class="loader"></span> ...'; }
-    await saveCharacterScreenshots();
+    const owner=currentUser;
     try {
+        await saveCharacterScreenshots();
+        if(currentUser!==owner)throw new Error('Аккаунт изменился');
         const payload = {
             action: 'savePlayerData',
             nickname: currentUser,
@@ -85,7 +87,7 @@ async function savePlayerData(e) {
             if (res.success) { m.className = 'message success'; m.innerText = res.message; setTimeout(loadPlayerData, 1000); }
             else { m.className = 'message error'; m.innerText = res.message; }
         }
-    } catch (err) { if (m) { m.className = 'message error'; m.innerText = 'Ошибка.'; } }
+    } catch (err) { if (m) { m.className = 'message error'; m.innerText = err.message || 'Ошибка.'; } }
     finally { if (b) { b.disabled = false; b.innerText = 'Отправить'; } if (m) m.style.display = 'block'; }
 }
 
@@ -200,12 +202,12 @@ async function loadCosmeticsShop() {
                     if (owned) {
                         if (equipped2) html += '<button class="btn-reject" onclick="unequipCosmetic(\'' + escapeForOnclick(it.type) + '\')">Снять</button>';
                         else html += '<button class="btn-approve" onclick="equipCosmetic(\'' + escapeForOnclick(it.type) + '\', \'' + escapeForOnclick(it.id) + '\')">Надеть</button>';
-                    } else {
+                    } else if(sres.canBuy) {
                         html += '<button class="btn-edit" style="width:auto;margin-top:0;" onclick="buyCosmetic(\'' + escapeForOnclick(it.id) + '\', ' + it.price + ')">💰 ' + it.price + '</button>';
                     }
                     html += '</div>';
                 }
-                l.innerHTML = html;
+                l.innerHTML = (sres.canBuy?'':'<div class="empty-state">Покупки за DKP отключены в вашей гильдии. Уже купленные предметы доступны.</div>')+html;
             }
         }
     } catch (e) { console.error(e); }
@@ -337,6 +339,7 @@ async function loadDailyBonus() {
         const r = await apiRequest({ action: 'getDailyBonusStatus', nickname: currentUser });
         const res = await r.json();
         if (res.success) {
+            if(!res.enabled){const d=document.getElementById('dailyBonusDisplay');if(d)d.innerText='Ежедневный бонус не включен в вашей гильдии';return;}
             const rewards = [50, 75, 100, 150, 200, 300, 500];
             const streak = res.streak || 0;
             const today = streak + (res.claimed ? 0 : 1);
@@ -420,7 +423,7 @@ async function viewPlayerCabinet(nickname) {
         } else html += '<div class="empty-state">Данные не найдены</div>';
         if (window._playerGuilds && window._playerGuilds[nickname]) {
             const g = window._playerGuilds[nickname];
-            html += '<div style="margin-top:10px;padding:8px;background:var(--warning-soft);border:1px solid var(--warning);border-radius:var(--radius-sm);font-size:11px;"><b>🏰 Гильдия:</b> ' + (g.emblemData ? '<img src="' + safeImageAttribute(g.emblemData) + '" class="guild-emblem-badge">' : g.guildIcon) + ' ' + escapeHtml(g.guildName) + '</div>';
+            html += '<div style="margin-top:10px;padding:8px;background:var(--warning-soft);border:1px solid var(--warning);border-radius:var(--radius-sm);font-size:11px;"><b>🏰 Гильдия:</b> ' + (g.emblemData ? '<img src="' + safeImageAttribute(g.emblemData) + '" class="guild-emblem-badge">' : escapeHtml(g.guildIcon)) + ' ' + escapeHtml(g.guildName) + '</div>';
         }
         if (skillsRes.success && skillsRes.data && skillsRes.data.skills && skillsRes.data.skills.length > 0) {
             html += '<div style="margin-top:12px;"><div class="panel-title" style="font-size:11px;">🎯 Навыки (' + skillsRes.data.skills.length + ')</div><div class="approved-skills">';

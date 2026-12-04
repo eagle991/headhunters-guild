@@ -7,10 +7,12 @@ async function loadAnnouncements() {
     if (!b) return;
     if (!currentUser) { b.style.display = 'none'; b.innerHTML = ''; return; }
     if (!isFeatureEnabled('announcements')) { b.style.display = 'none'; b.innerHTML = ''; return; }
+    const viewer = currentUser;
     b.style.display = 'block';
     try {
         const r = await apiRequest({ action: 'getAnnouncements' });
         const res = await r.json();
+        if (currentUser !== viewer || !isFeatureEnabled('announcements')) return;
         if (res.success && res.announcements && res.announcements.length > 0) {
             let html = '<div class="panel-title">📢 ОБЪЯВЛЕНИЯ</div><div class="announcements-carousel">';
             html += '<button class="carousel-btn prev" onclick="scrollAnnouncements(-1)" title="Назад">‹</button>';

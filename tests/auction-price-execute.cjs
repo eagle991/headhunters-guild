@@ -1,0 +1,13 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const c=vm.createContext({});vm.runInContext(require('../tools/backend-source.cjs').source(),c);
+const a=Array(26).fill('');a[0]='A';a[9]=10;a[10]='P';a[13]='completed';
+const b=[['P',85,JSON.stringify([{type:'auction_win',auctionId:'A',amount:-15}])],['Q',100,'[]']];
+const w=[['W','A','','P','',15]],h=[Array(14).fill('')];h[0][1]='A';h[0][10]='P';h[0][11]=15;
+const rows=[[a],b,w,h,[['P'],['Q']]];
+const p=c.buildAuctionEditPreview_('A','P',20,...rows);
+const req=c.buildAuctionPriceRequests_(p,rows,[1,2,3,4,5]);
+assert.equal(req.length,3);assert.equal(req[0].updateCells.rows[0].values[0].userEnteredValue.numberValue,80);
+const hist=JSON.parse(req[0].updateCells.rows[0].values[1].userEnteredValue.stringValue);assert.equal(hist[0].amount,-20);assert.equal(hist[0].priceCorrections[0].previousAmount,-15);
+assert.equal(req[1].updateCells.rows[0].values[0].userEnteredValue.numberValue,20);
+assert.throws(()=>c.buildAuctionPriceRequests_(c.buildAuctionEditPreview_('A','Q',20,...rows),rows,[1,2,3,4,5]));
+console.log('Atomic price request construction passed');

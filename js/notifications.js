@@ -81,6 +81,9 @@ function renderNotificationsList(ns) {
     if (ns.length === 0) { l.innerHTML = '<div class="empty-state">Нет уведомлений</div>'; return; }
     const tl = {
         'bid_outbid': { icon: '💔', label: 'Ставка перебита', badge: 'auction', target: '🔨 Аукцион' },
+        'guild_auction_update': {icon:'🔔',label:'Гильдейский аукцион',badge:'auction',target:'🔨 Аукцион'},
+        'guild_auction_outbid': {icon:'💔',label:'Ставка перебита',badge:'auction',target:'🔨 Аукцион'},
+        'guild_auction_won': {icon:'🏆',label:'Победа в гильдейском аукционе',badge:'auction',target:'🔨 Аукцион'},
         'auction_ending': { icon: '⏰', label: 'Аукцион заканчивается', badge: 'auction', target: '🔨 Аукцион' },
         'new_auction': { icon: '🔨', label: 'Новый аукцион', badge: 'auction', target: '🔨 Аукцион' },
         'auction_won': { icon: '🏆', label: 'Победа', badge: 'auction', target: '🔨 Аукцион' },
@@ -158,7 +161,9 @@ async function handleNotificationClick(id, rid, t) {
     let targetTab = 'home';
     let targetAction = null;
     let targetParam = null;
-    if (t === 'bid_outbid' || t === 'auction_ending' || t === 'auction_won' || t === 'auction_bid_changed' || t === 'auction_bid_outbid_personal' || t === 'auction_completed' || t === 'auction_extended' || t === 'new_auction') {
+    if (t.indexOf('guild_auction_') === 0) {
+        targetTab='auction';targetAction='openGuildAuctionNoticeV18';targetParam=rid;
+    } else if (t === 'bid_outbid' || t === 'auction_ending' || t === 'auction_won' || t === 'auction_bid_changed' || t === 'auction_bid_outbid_personal' || t === 'auction_completed' || t === 'auction_extended' || t === 'new_auction') {
         targetTab = 'auction'; targetAction = 'openBidModal'; targetParam = rid;
     } else if (t === 'guild_invite' || t === 'guild_invite_accepted' || t === 'guild_invite_rejected') {
         targetTab = 'guilds'; targetAction = 'openMyInvitations';
@@ -179,7 +184,8 @@ async function handleNotificationClick(id, rid, t) {
     if (tabBtn) switchMainTab(targetTab, { target: tabBtn });
     setTimeout(function() {
         try {
-            if (targetAction === 'openBidModal' && targetParam) openBidModal(targetParam);
+            if (targetAction === 'openGuildAuctionNoticeV18' && targetParam) openGuildAuctionNoticeV18(targetParam);
+            else if (targetAction === 'openBidModal' && targetParam) openBidModal(targetParam);
             else if (targetAction === 'openMyInvitations') showMyInvitationsModal();
             else if (targetAction === 'openGuildInfo' && targetParam) showGuildInfo(targetParam);
             else if (targetAction === 'scrollToAchievements') {

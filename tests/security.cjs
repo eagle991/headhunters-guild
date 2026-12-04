@@ -1,0 +1,11 @@
+const fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const cache=new Map(),props=new Map();let calls=0,released=0;
+const ctx={console:{log(){}},CacheService:{getScriptCache:()=>({get:k=>cache.get(k)||null,put:(k,v)=>cache.set(k,v),remove:k=>cache.delete(k)})},Utilities:{DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(a,s)=>crypto.createHash(a).update(s).digest(),base64EncodeWebSafe:b=>Buffer.from(b).toString('base64url')},PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k),getProperties:()=>Object.fromEntries(props),deleteProperty:k=>props.delete(k)})},LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>released++})},ContentService:{MimeType:{JSON:'json'},createTextOutput:s=>({setMimeType(){return this},getContent(){return s}})}};
+vm.createContext(ctx);vm.runInContext(require('../tools/backend-source.cjs').source(),ctx);
+ctx.handleLogin=d=>{calls++;return ctx.createResponse({success:d.password==='correct'})};
+const login=(nickname,password)=>JSON.parse(ctx.guardedLogin_({nickname,password}).getContent());
+for(let i=0;i<5;i++)assert(!login('Alice','wrong').success);assert(!login('ALICE','correct').success);assert.equal(calls,5);assert(login('Bob','correct').success);assert.equal(calls,6);
+for(const [k,v] of cache)cache.set(k,JSON.stringify({...JSON.parse(v),until:0}));assert(login('Alice','correct').success);assert.equal(cache.size,0);
+const token='a'.repeat(72);props.set('RF_SESSION_'+token,'broken');assert.equal(ctx.sessionUser_(token),null);assert.equal(props.size,0);
+props.set('RF_SESSION_old',JSON.stringify({nickname:'Alice',expires:0}));props.set('RF_SESSION_bad','broken');props.set('RF_SESSION_live',JSON.stringify({nickname:'Bob',expires:Date.now()+100000}));props.set('RF_PASSWORD_PEPPER','keep');assert.equal(ctx.cleanupExpiredSessions(),2);assert.equal(props.size,2);assert.equal(released,1);
+console.log('Security checks passed (mock services).');

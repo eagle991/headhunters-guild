@@ -1,0 +1,16 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const c=vm.createContext({});vm.runInContext(require('../tools/backend-source.cjs').source(),c);
+const a=Array(26).fill('');a[0]='A';a[10]='P';a[13]='completed';a[21]=false;
+const h=Array(14).fill('');h[1]='A';h[10]='P';h[11]=15;h[13]=false;
+const rows=[[a],[['P',85,JSON.stringify([{type:'auction_win',auctionId:'A',amount:-15}])],['Q',100,'[]']],[['W','A','','P','',15]],[h],[['P'],['Q']],[['B1','A','P',10,'','won'],['B2','A','Q',8,'','outbid']]];
+const p=c.buildAuctionEditPreview_('A','Q',20,...rows), ids=[1,2,3,4,5,6];
+const req=c.buildAuctionWinnerRequests_(p,rows,ids,'op');
+assert.equal(req.length,8);
+const values=i=>req[i].updateCells.rows[0].values.map(x=>x.userEnteredValue);
+assert.equal(values(0)[0].numberValue,100);assert.equal(values(1)[0].numberValue,80);
+assert.equal(JSON.parse(values(0)[1].stringValue)[0].type,'auction_transfer_archive');
+assert.equal(JSON.parse(values(1)[1].stringValue)[0].amount,-20);
+assert.equal(values(2)[1].stringValue,'Q');assert.equal(values(7)[0].stringValue,'won');
+a[21]=true;assert.throws(()=>c.buildAuctionWinnerRequests_(p,rows,ids,'op'));a[21]=false;
+rows[5].push(['B3','A','Q',9,'','outbid']);assert.throws(()=>c.buildAuctionWinnerRequests_(p,rows,ids,'op'));
+console.log('Winner transfer requests passed');

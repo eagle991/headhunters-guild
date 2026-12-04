@@ -1,0 +1,41 @@
+RF ONLINE NEXT v18 TEST 38 — financial concurrency and trigger regression
+Version: 18.0-test38
+Base archive: RF-ONLINE-NEXT-v18-TEST-37(1).zip
+Runtime source changes: version marker only; financial behavior was not changed in this test pass.
+
+New test:
+- tests/v18-financial-concurrency-load.cjs
+
+Scenarios executed in local Node.js VM with mocked LockService and Google Sheets:
+- 50 overlapping bid requests against one auction; 49 attempts during the first critical section were rejected as busy, then retried sequentially.
+- 50 committed bid records and 50 durable financial-operation receipts.
+- Prior bid reserves refunded as the lead changed; only the final winner retained a hold.
+- Exact replay of an already committed bid produced no additional balance, history, bid or receipt writes.
+- Auction cancellation returned the final hold once; a repeated cancellation did not return it again.
+- Raid DKP award, submission status and transaction row committed together; a repeated approval did not award DKP twice.
+- Automatic penalty run created one period journal entry and one balance debit; a second trigger run did not repeat the debit.
+- Concurrent penalty refund attempt was blocked while the first refund committed; retry was acknowledged as unchanged and did not refund twice.
+- autoCloseGuildAuctions closed an expired no-bid lot once.
+- sendGuildAuctionReminders created one reminder and one notification; repeated execution did not duplicate either.
+- While a financial write held the shared lock, autoCloseGuildAuctions, sendGuildAuctionReminders and autoApplyGuildPenalties did not enter the critical section.
+
+Result from the test:
+- 50 bid requests in the synthetic overlap scenario.
+- 49 contending requests rejected during the held-lock window, then all 49 succeeded on retry.
+- 50 bid rows and 50 financial-operation receipts.
+- 1 event award, 1 penalty run, 1 penalty refund.
+- 56 atomic mock batches, 313 atomic mock requests.
+
+Full local suite:
+- 85/85 tests/*.cjs passed.
+- Release package parity and integrity checks passed after rebuilding release.
+
+Important limitations:
+- This is a deterministic local concurrency regression, not a live parallel Apps Script execution. The mock lock rejects immediately when held; it does not reproduce Google's lock wait scheduling or Sheets service latency.
+- Google Sheets quotas, Apps Script runtime, memory, 10-second lock contention, Advanced Sheets API limits and real trigger scheduling remain unmeasured.
+- Browser smoke script is prepared with a mocked API, but it could not run in this sandbox: Chromium navigation to the local loopback server was blocked by administrator policy. No live Apps Script browser acceptance was performed.
+- No live Google Sheet was copied, read, migrated or modified.
+- No production database was accessed or changed.
+- TEST 38 is not FINAL and must only be deployed to a separate test spreadsheet and test Apps Script project.
+
+Version marker regression: frontend config, backend config, source HTML, release HTML and release backend all agree on 18.0-test38.

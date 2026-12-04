@@ -1,0 +1,113 @@
+{
+  "sheet_count": 61,
+  "counts": {
+    "PlayerAchievements": 1,
+    "EventTimers": 6,
+    "TimerSettings": 0,
+    "Лист16": 0,
+    "Лист15": 0,
+    "Лист14": 0,
+    "GuildSettings": 0,
+    "GuildDKPSubmissions": 0,
+    "GuildEvents": 0,
+    "GuildDKP": 0,
+    "GuildInvitations": 0,
+    "SiteInfo": 1,
+    "GuildEmblems": 1,
+    "GuildTransactions": 1,
+    "GuildMembers": 1,
+    "Guilds": 1,
+    "EquipmentSections": 16,
+    "PlayerXP": 5,
+    "DailyStreaks": 5,
+    "ActionLog": 50,
+    "Friends": 0,
+    "PlayerCosmetics": 0,
+    "PlayerEquippedCosmetics": 0,
+    "Twinks": 0,
+    "CharacterScreenshots": 0,
+    "Announcements": 2,
+    "SiteFeatures": 19,
+    "Лист1": 1,
+    "SiteSettings": 1,
+    "UnifiedLootHistory": 0,
+    "QueueItems": 0,
+    "Notifications": 14,
+    "NotifLastCheck": 0,
+    "PlayerEventCoefficientSettings": 0,
+    "EventCoefficientSettings": 0,
+    "PlayerPenaltySettings": 0,
+    "AuctionSettings": 0,
+    "PenaltySettings": 0,
+    "SkillIcons": 5,
+    "ProfessionIcons": 8,
+    "SkillIcons_conflict1610279938": 0,
+    "ItemIcons": 17,
+    "DeletionRequests": 0,
+    "Users": 12,
+    "PlayerData": 11,
+    "PlayerSkills": 10,
+    "PlayerItems": 9,
+    "Skills": 13,
+    "Items": 248,
+    "Events": 7,
+    "Attendance": 0,
+    "DKP": 1,
+    "DKPSubmissions": 0,
+    "Screenshots": 3,
+    "Auctions": 0,
+    "AuctionBids": 0,
+    "AuctionWins": 0,
+    "AuctionHistory": 0,
+    "AuctionCounter": 0,
+    "AuctionDeletionRequests": 0,
+    "EventIcons": 7
+  },
+  "review_findings": [
+    {
+      "sheet": "PlayerData",
+      "row": 10,
+      "check": "reference not found in Users"
+    },
+    {
+      "sheet": "PlayerSkills",
+      "row": 9,
+      "check": "reference not found in Users"
+    },
+    {
+      "sheet": "PlayerItems",
+      "row": 7,
+      "check": "reference not found in Users"
+    },
+    {
+      "sheet": "PlayerXP",
+      "row": 3,
+      "check": "reference not found in Users"
+    },
+    {
+      "sheet": "DailyStreaks",
+      "row": 3,
+      "check": "reference not found in Users"
+    },
+    {
+      "sheet": "Users",
+      "row": 2,
+      "check": "non-text password cell"
+    },
+    {
+      "sheet": "Users",
+      "row": 4,
+      "check": "non-text password cell"
+    },
+    {
+      "sheet": "Users",
+      "row": 5,
+      "check": "non-text password cell"
+    },
+    {
+      "sheet": "Users",
+      "row": 7,
+      "check": "non-text password cell"
+    }
+  ]
+}

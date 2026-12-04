@@ -1,0 +1,14 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const c=vm.createContext({});vm.runInContext(require('../tools/backend-source.cjs').source(),c);
+const map=new Map(),props={getProperty:k=>map.get(k),setProperty:(k,v)=>map.set(k,v)};
+const p={auctionId:'A',newWinner:'P',proposedFinalDebit:20},key='RF_AUCTION_EDIT_A';
+const done={version:1,status:'completed',operationId:'op1',preview:p};
+map.set(key,JSON.stringify(done));
+const next={...p,proposedFinalDebit:30};
+assert.equal(c.storeAuctionEditIntent_(props,next,'now').status,'prepared');
+assert.deepEqual(JSON.parse(map.get('RF_AUCTION_ARCHIVE_op1')),done);
+assert.equal(JSON.parse(map.get(key)).preview.proposedFinalDebit,30);
+map.set(key,JSON.stringify({...done,status:'executing'}));assert.throws(()=>c.storeAuctionEditIntent_(props,next,'now'));
+map.set(key,JSON.stringify(done));map.set('RF_AUCTION_ARCHIVE_op1','conflict');assert.throws(()=>c.storeAuctionEditIntent_(props,next,'now'));assert.equal(JSON.parse(map.get(key)).status,'completed');
+map.delete('RF_AUCTION_ARCHIVE_op1');const failing={...props,setProperty:(k,v)=>{if(k===key)throw Error('quota');props.setProperty(k,v)}};assert.throws(()=>c.storeAuctionEditIntent_(failing,next,'now'));assert.equal(JSON.parse(map.get(key)).status,'completed');assert.equal(c.storeAuctionEditIntent_(props,next,'now').status,'prepared');
+console.log('Repeat edit journal passed');
