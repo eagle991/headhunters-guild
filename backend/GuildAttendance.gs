@@ -55,7 +55,7 @@ function guildApplyPenalties_(guildId,actor,now,expected){
   if(expected!==undefined&&expected!==guildPenaltySignature_(plan))return {success:false,message:'Данные изменились. Обновите предварительный расчет'};
   if(!plan.results.length)return {success:true,results:[]};
   const sh=getSheet('GuildDKP',['Nickname','GuildID','Balance','History']),rows=sh.getDataRange().getValues(),journal=guildPenaltyJournal_(),run='GP_'+Utilities.getUuid(),date=new Date(now).toISOString(),requests=[];
-  for(const p of plan.results){if(p.amount>0){const r=rows[p.row-1];const history=guildDkpHistoryRead_(r);if(!Array.isArray(history))throw new Error('Повреждена история DKP');history.push({type:'guild_penalty',amount:-p.amount,reason:'Пропуски: '+p.missed+'/'+p.eligible,runId:run,date});requests.push(...guildDkpHistoryRequests_(sh,p.row,r,p.balance-p.amount,history,requests));}
+  for(const p of plan.results){if(p.amount>0){const r=rows[p.row-1];const entry={type:'guild_penalty',amount:-p.amount,reason:'Пропуски: '+p.missed+'/'+p.eligible,runId:run,date};requests.push(...guildDkpHistoryAppendRequests_(sh,p.row,r,p.balance-p.amount,[entry],requests));}
     requests.push(guildLedgerAppend_(journal,'GuildPenaltyRuns',[guildId,p.nick,p.joined,p.start,p.end,p.eligible,p.missed,p.amount,date,run,actor]));}
   guildAtomicWrite_(requests);return {success:true,results:plan.results,runId:run};
 }

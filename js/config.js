@@ -1,8 +1,8 @@
 // ============================================================
-// ⚙️ КОНФИГУРАЦИЯ RF ONLINE NEXT v18.0-test39
+// ⚙️ КОНФИГУРАЦИЯ RF ONLINE NEXT v18.0-test41
 // ============================================================
 
-const APP_VERSION = '18.0-test39';
+const APP_VERSION = '18.0-test41';
 const SCRIPT_URL_BASE = 'REPLACE_WITH_TEST_APPS_SCRIPT_URL';
 const SCRIPT_URL = SCRIPT_URL_BASE + '?v=' + APP_VERSION + '&_t=' + Date.now();
 const NOTIFICATION_POLL_INTERVAL = 20000;

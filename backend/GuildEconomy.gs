@@ -47,20 +47,15 @@ function handleAdjustGuildDKP(data) {
 
       if (!Number.isFinite(newBalance)) return createResponse({success:false,message:"Invalid balance"});
 
-      let history = [];
-      try { history = guildDkpHistoryRead_(values[i]); } catch(e) { return createResponse({success:false,message:'Invalid DKP history'}); }
-      if (!Array.isArray(history)) return createResponse({success:false,message:'Invalid DKP history'});
-
-      history.push({
+      const entry={
         type: Number(amount) > 0 ? 'guild_manual_add' : 'guild_manual_sub',
         amount: Number(amount),
         reason: reason,
         operationId: op.id,
         adjustedBy: requester,
         date: new Date().toISOString()
-      });
-
-      update = guildDkpHistoryRequests_(guildDkpSheet,i+1,values[i],newBalance,history);
+      };
+      try { update = guildDkpHistoryAppendRequests_(guildDkpSheet,i+1,values[i],newBalance,[entry]); } catch(e) { return createResponse({success:false,message:'Invalid DKP history'}); }
       found = true;
       break;
     }

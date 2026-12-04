@@ -242,11 +242,9 @@ function handleDonateToGuild(data) {
   if(found.length!==1||guild.length!==1)return createResponse({success:false,message:'Неоднозначный баланс'});
   const x=found[0],g=guild[0],bal=x.r[2],treasury=g.r[6];
   if(!guildActiveRow_(g.r)||typeof bal!=='number'||typeof treasury!=='number'||!Number.isFinite(bal)||!Number.isFinite(treasury)||treasury<0||!Number.isFinite(treasury+amount)||bal<amount||bal-amount>=bal||treasury+amount<=treasury)return createResponse({success:false,message:'Недостаточно гильдейских DKP'});
-  let h;try{h=guildDkpHistoryRead_(x.r);}catch(e){return createResponse({success:false,message:'Повреждена история'});}
-  if(!Array.isArray(h))return createResponse({success:false,message:'Повреждена история'});
-  const now=new Date().toISOString();h.push({type:'guild_donation',amount:-amount,guildId,date:now,operationId:op.id});
+  const now=new Date().toISOString(),entry={type:'guild_donation',amount:-amount,guildId,date:now,operationId:op.id};
   const t=getSheet('GuildTransactions',['GuildID','PlayerName','Amount','Type','Date','Reason']);
-  guildAtomicWrite_([...guildDkpHistoryRequests_(ds,x.i+1,x.r,bal-amount,h),guildCellUpdate_(gs,g.i+1,7,[treasury+amount]),guildLedgerAppend_(t,'GuildTransactions',[guildId,playerName,amount,'donation',now,'Пожертвование']),op.request]);
+  try { guildAtomicWrite_([...guildDkpHistoryAppendRequests_(ds,x.i+1,x.r,bal-amount,[entry]),guildCellUpdate_(gs,g.i+1,7,[treasury+amount]),guildLedgerAppend_(t,'GuildTransactions',[guildId,playerName,amount,'donation',now,'Пожертвование']),op.request]); } catch(e) { throw e; }
   return guildFinancialSuccess_(op,'DKP пожертвованы в казну гильдии');
 }
 

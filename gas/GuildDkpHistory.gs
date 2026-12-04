@@ -36,13 +36,45 @@ function guildDkpArchiveMetadata_(sheet){
   // Read only owner and offset columns. Large JSON payload cells are fetched on demand.
   return sheet.getRange(2,1,height-1,4).getValues().map((r,i)=>({guildId:r[0],uuid:r[1],nickname:r[2],offset:r[3],rowNumber:i+2})).filter(x=>x.guildId!==''||x.uuid!==''||x.nickname!==''||x.offset!=='');
 }
+function guildDkpArchiveFindOwnerMetadata_(sheet,guildId,uuid){
+  const headers=guildDkpArchiveHeaders_(),last=sheet.getLastRow();
+  if(last<1||sheet.getLastColumn()!==headers.length)throw new Error('Повреждена схема архива DKP');
+  const head=sheet.getRange(1,1,1,headers.length).getValues()[0];
+  if(headers.some((h,i)=>head[i]!==h))throw new Error('Повреждена схема архива DKP');
+  if(last<=1)return [];
+  const uuidKey=String(uuid||'').toLowerCase(),column=sheet.getRange(2,2,last-1,1);
+  let rows=[];
+  if(typeof column.createTextFinder==='function'){
+    let finder=column.createTextFinder(uuidKey);
+    if(finder.matchEntireCell)finder=finder.matchEntireCell(true);
+    if(finder.matchCase)finder=finder.matchCase(false);
+    if(finder.useRegularExpression)finder=finder.useRegularExpression(false);
+    rows=(finder.findAll()||[]).map(x=>x.getRow());
+  }else rows=column.getValues().map((r,i)=>String(r[0]||'').toLowerCase()===uuidKey?i+2:null).filter(Boolean);
+  rows.sort((a,b)=>a-b);
+  const out=[];
+  for(let i=0;i<rows.length;){
+    let j=i+1;while(j<rows.length&&rows[j]===rows[j-1]+1)j++;
+    const values=sheet.getRange(rows[i],1,j-i,4).getValues();
+    for(let k=0;k<values.length;k++){
+      const r=values[k];
+      if(r[0]===guildId&&String(r[1]).toLowerCase()===uuidKey)out.push({guildId:r[0],uuid:r[1],nickname:r[2],offset:r[3],rowNumber:rows[i]+k});
+    }
+    i=j;
+  }
+  return out.sort((a,b)=>a.offset-b.offset);
+}
+function guildDkpArchiveValidateLastChunk_(sheet,row,chunks,tailCount){
+  if(!chunks.length)throw new Error('Неполный архив DKP');
+  const c=chunks[chunks.length-1],r=sheet.getRange(c.rowNumber,1,1,4).getValues()[0];
+  if(r[0]!==row[1]||String(r[1]).toLowerCase()!==String(row[4]).toLowerCase()||String(r[2]).toLowerCase()!==String(row[0]).toLowerCase()||r[3]!==c.offset||c.endOffset!==tailCount)throw new Error('Последний фрагмент архива DKP не совпадает с индексом');
+}
 function guildDkpArchiveOwnMetadata_(sheet,row,tail){
   const uuid=String(row[4]||'').toLowerCase(),guildId=row[1],nickname=String(row[0]||'').toLowerCase();
   if(!permanentUuidValid_(uuid)||!guildId||!nickname)throw new Error('Для архива DKP не подготовлен UUID владельца');
   const indexed=guildDkpArchiveIndexChunks_(sheet,row,tail);
-  if(indexed&&indexed.length)return indexed;
-  // Legacy fallback is retained until the operator builds the archive index.
-  const chunks=guildDkpArchiveMetadata_(sheet).filter(x=>x.guildId===guildId&&String(x.uuid).toLowerCase()===uuid).sort((a,b)=>a.offset-b.offset);
+  if(indexed&&indexed.length){guildDkpArchiveValidateLastChunk_(sheet,row,indexed,tail.count);return indexed;}
+  const chunks=guildDkpArchiveFindOwnerMetadata_(sheet,guildId,uuid);
   if(!chunks.length)throw new Error('Неполный архив DKP');
   let expected=0;
   for(let i=0;i<chunks.length;i++){
@@ -51,6 +83,7 @@ function guildDkpArchiveOwnMetadata_(sheet,row,tail){
     c.endOffset=end;expected=end;
   }
   if(expected!==tail.count)throw new Error('Неполный архив DKP');
+  guildDkpArchiveValidateLastChunk_(sheet,row,chunks,tail.count);
   return chunks;
 }
 function guildDkpArchiveParseChunk_(cell,chunk){
@@ -121,36 +154,34 @@ function guildDkpHistoryPageRead_(row,limit,before){
 }
 // The caller has read and appended to the full history under the shared lock.
 // All chunks and the balance update MUST be committed in the same batch.
-function guildDkpHistoryRequests_(sheet,rowNumber,row,balance,history,priorRequests=[]){
-  const previous=guildDkpHistoryTail_(row), count=previous.count;
-  if(!Array.isArray(history)||history.length<=count||history.some(h=>!h||typeof h!=='object'||Array.isArray(h)||h.type==='__dkp_archive_v18'))throw new Error('Некорректная история DKP');
-  let pending=history.slice(count),offset=count;
+function guildDkpHistoryAppendRequestsFromTail_(sheet,rowNumber,row,balance,previous,entries,priorRequests=[]){
+  const count=previous.count;
+  if(!Array.isArray(entries)||!entries.length||entries.some(h=>!h||typeof h!=='object'||Array.isArray(h)||h.type==='__dkp_archive_v18'))throw new Error('Некорректная история DKP');
+  let pending=previous.list.concat(entries),offset=count;
   const encode=()=>JSON.stringify(offset?[{type:'__dkp_archive_v18',count:offset},...pending]:pending);
   let text=encode();
-  if(text.length<=40000)return [guildCellUpdate_(sheet,rowNumber,3,[balance,text])];
-  if(!permanentUuidValid_(row[4])||!row[1]||!row[0])throw new Error('Перед архивированием подготовьте UUID баланса DKP');
-  const archive=guildDkpArchiveSheet_(),indexSheet=guildDkpArchiveIndexSheet_();
-  // Validate the existing owner index (or legacy metadata) without reading every payload again.
+  if(!count&&text.length<=40000)return [guildCellUpdate_(sheet,rowNumber,3,[balance,text])];
+  const spreadsheet=getSpreadsheet_(),archive=spreadsheet.getSheetByName('GuildDkpHistoryArchive'),indexSheet=guildDkpArchiveIndexSheet_();
   let existingChunks=[];
-  if(count)existingChunks=guildDkpArchiveOwnMetadata_(archive,row,previous);
-  else {
+  if(count){
+    if(!archive)throw new Error('Подготовьте таблицу архива DKP');
+    existingChunks=guildDkpArchiveOwnMetadata_(archive,row,previous);
+  }else{
     const indexed=indexSheet?guildDkpArchiveIndexFindPages_(indexSheet,row[1],row[4]):[];
     if(indexed&&indexed.length)throw new Error('Обнаружен индекс DKP без ссылки на архив');
-    const own=guildDkpArchiveMetadata_(archive).filter(x=>x.guildId===row[1]&&String(x.uuid).toLowerCase()===String(row[4]).toLowerCase());
-    if(own.length)throw new Error('Обнаружен архив DKP без ссылки');
+    if(archive){const own=guildDkpArchiveFindOwnerMetadata_(archive,row[1],row[4]);if(own.length)throw new Error('Обнаружен архив DKP без ссылки');}
   }
-  // A batch may roll over several owners before any writes occur. Account for
-  // archive rows already staged by earlier owners in this same atomic batch.
+  if(text.length<=40000)return [guildCellUpdate_(sheet,rowNumber,3,[balance,text])];
+  if(!permanentUuidValid_(row[4])||!row[1]||!row[0])throw new Error('Перед архивированием подготовьте UUID баланса DKP');
+  if(!archive)throw new Error('Подготовьте таблицу архива DKP');
   const stagedRows=priorRequests.reduce((n,r)=>n+(r.appendCells&&r.appendCells.sheetId===archive.getSheetId()?r.appendCells.rows.length:0),0);
   const requests=[],archiveRows=[],newChunks=[];let chunk=[],size=2,nextArchiveRow=archive.getLastRow()+1+stagedRows;
   const flush=()=>{if(!chunk.length)return;const countInChunk=chunk.length;archiveRows.push([row[1],row[4],row[0],offset,JSON.stringify(chunk)]);newChunks.push({guildId:row[1],uuid:row[4],nickname:row[0],offset,rowNumber:nextArchiveRow,endOffset:offset+countInChunk,indexed:true});offset+=countInChunk;nextArchiveRow++;chunk=[];size=2;};
-  // Keep recent records in the original cell, never an empty tail.
   while(pending.length>1&&text.length>20000){
     const item=pending.shift(),encoded=JSON.stringify(item),extra=encoded.length+(chunk.length?1:0);
     if(encoded.length+2>49000)throw new Error('Запись истории DKP превышает размер ячейки');
     if(size+extra>40000&&chunk.length)flush();
-    size+=encoded.length+(chunk.length?1:0);chunk.push(item);
-    text=encode();
+    size+=encoded.length+(chunk.length?1:0);chunk.push(item);text=encode();
   }
   flush();text=encode();
   if(text.length>49000)throw new Error('Запись истории DKP превышает размер ячейки');
@@ -158,6 +189,15 @@ function guildDkpHistoryRequests_(sheet,rowNumber,row,balance,history,priorReque
   if(indexSheet&&newChunks.length)requests.push(...guildDkpArchiveIndexWriteRequests_(indexSheet,row,existingChunks,newChunks));
   requests.push(guildCellUpdate_(sheet,rowNumber,3,[balance,text]));
   return requests;
+}
+function guildDkpHistoryAppendRequests_(sheet,rowNumber,row,balance,entries,priorRequests=[]){
+  const previous=guildDkpHistoryTail_(row);
+  return guildDkpHistoryAppendRequestsFromTail_(sheet,rowNumber,row,balance,previous,entries,priorRequests);
+}
+function guildDkpHistoryRequests_(sheet,rowNumber,row,balance,history,priorRequests=[]){
+  const previous=guildDkpHistoryTail_(row),count=previous.count;
+  if(!Array.isArray(history)||history.length<=count||history.some(h=>!h||typeof h!=='object'||Array.isArray(h)||h.type==='__dkp_archive_v18'))throw new Error('Некорректная история DKP');
+  return guildDkpHistoryAppendRequestsFromTail_(sheet,rowNumber,row,balance,previous,history.slice(count),priorRequests);
 }
 // Read-only audit: stream archive rows in bounded batches. Payloads are
 // validated one batch at a time; the full history is never reconstructed in memory.

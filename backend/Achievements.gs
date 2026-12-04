@@ -51,11 +51,10 @@ function guildAccountDkpRequest_(guildId,nickname,amount,reason,reference) {
   const found=accountRows_(sh,nickname).filter(x=>x.r[1]===guildId);
   if(found.length!==1) throw new Error('Неоднозначный баланс DKP');
   const {r,i}=found[0], balance=Number(r[2]), next=balance+amount;
-  const history=guildDkpHistoryRead_(r);
-  if(!Number.isFinite(balance)||!Number.isFinite(amount)||!Number.isFinite(next)||Math.abs(next)>Number.MAX_SAFE_INTEGER||!Array.isArray(history)) throw new Error('Поврежденный баланс');
+  if(!Number.isFinite(balance)||!Number.isFinite(amount)||!Number.isFinite(next)||Math.abs(next)>Number.MAX_SAFE_INTEGER) throw new Error('Поврежденный баланс');
   if(amount<0&&next<0) throw new Error('Недостаточно доступных DKP');
-  history.push({type:amount>=0?'guild_manual_add':'guild_manual_sub',amount,reason,reference,adjustedBy:'system',date:new Date().toISOString()});
-  return guildDkpHistoryRequests_(sh,i,r,next,history);
+  const entry={type:amount>=0?'guild_manual_add':'guild_manual_sub',amount,reason,reference,adjustedBy:'system',date:new Date().toISOString()};
+  return guildDkpHistoryAppendRequests_(sh,i,r,next,[entry]);
 }
 // Account-wide achievements; guild gameplay evidence is restricted to current membership.
 // A single read of each source; only unique, confirmed records qualify.

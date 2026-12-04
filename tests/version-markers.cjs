@@ -3,7 +3,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
 (async () => {
-  const expected = '18.0-test39';
+  const expected = '18.0-test41';
   const frontend = fs.readFileSync('js/config.js', 'utf8');
   const backend = fs.readFileSync('backend/Config.gs', 'utf8');
   const html = fs.readFileSync('index.html', 'utf8');

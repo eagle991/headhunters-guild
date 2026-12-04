@@ -31,9 +31,9 @@ function guildAuctionBalanceUpdates_(guildId,changes,auctionId){
   const sh=getSheet('GuildDKP',['Nickname','GuildID','Balance','History']);const rows=sh.getDataRange().getValues();guildCheckBoundBalances_(rows,guildId);const map=new Map();
   for(const c of changes){const key=c.nick.toLowerCase();if(!map.has(key))map.set(key,[]);map.get(key).push(c);}
   const requests=[];
-  for(const [nick,list] of map){const found=rows.map((r,i)=>({r,i})).slice(1).filter(x=>x.r[1]===guildId&&String(x.r[0]).toLowerCase()===nick);if(found.length!==1)throw new Error('Неоднозначный баланс DKP');const {r,i}=found[0];let bal=Number(r[2]);const history=guildDkpHistoryRead_(r);if(!Number.isFinite(bal)||!Array.isArray(history))throw new Error('Поврежденный баланс');
-    for(const c of list){bal+=c.amount;if(!Number.isFinite(bal)||c.amount<0&&bal<0)throw new Error('Недостаточно DKP');history.push({type:c.type,amount:c.amount,auctionId,date:new Date().toISOString()});}
-    requests.push(...guildDkpHistoryRequests_(sh,i+1,r,bal,history,requests));
+  for(const [nick,list] of map){const found=rows.map((r,i)=>({r,i})).slice(1).filter(x=>x.r[1]===guildId&&String(x.r[0]).toLowerCase()===nick);if(found.length!==1)throw new Error('Неоднозначный баланс DKP');const {r,i}=found[0];let bal=Number(r[2]);if(!Number.isFinite(bal))throw new Error('Поврежденный баланс');const entries=[];
+    for(const c of list){bal+=c.amount;if(!Number.isFinite(bal)||c.amount<0&&bal<0)throw new Error('Недостаточно DKP');entries.push({type:c.type,amount:c.amount,auctionId,date:new Date().toISOString()});}
+    requests.push(...guildDkpHistoryAppendRequests_(sh,i+1,r,bal,entries,requests));
   }return requests;
 }
 function guildAppendRequest_(sheet,values){return {appendCells:{sheetId:sheet.getSheetId(),rows:[{values:values.map(v=>({userEnteredValue:typeof v==='number'?{numberValue:v}:{stringValue:String(v)}}))}],fields:'userEnteredValue'}};}
