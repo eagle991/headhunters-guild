@@ -121,7 +121,7 @@ function guildDkpHistoryPageRead_(row,limit,before){
 }
 // The caller has read and appended to the full history under the shared lock.
 // All chunks and the balance update MUST be committed in the same batch.
-function guildDkpHistoryRequests_(sheet,rowNumber,row,balance,history){
+function guildDkpHistoryRequests_(sheet,rowNumber,row,balance,history,priorRequests=[]){
   const previous=guildDkpHistoryTail_(row), count=previous.count;
   if(!Array.isArray(history)||history.length<=count||history.some(h=>!h||typeof h!=='object'||Array.isArray(h)||h.type==='__dkp_archive_v18'))throw new Error('Некорректная история DKP');
   let pending=history.slice(count),offset=count;
@@ -139,7 +139,10 @@ function guildDkpHistoryRequests_(sheet,rowNumber,row,balance,history){
     const own=guildDkpArchiveMetadata_(archive).filter(x=>x.guildId===row[1]&&String(x.uuid).toLowerCase()===String(row[4]).toLowerCase());
     if(own.length)throw new Error('Обнаружен архив DKP без ссылки');
   }
-  const requests=[],archiveRows=[],newChunks=[];let chunk=[],size=2,nextArchiveRow=archive.getLastRow()+1;
+  // A batch may roll over several owners before any writes occur. Account for
+  // archive rows already staged by earlier owners in this same atomic batch.
+  const stagedRows=priorRequests.reduce((n,r)=>n+(r.appendCells&&r.appendCells.sheetId===archive.getSheetId()?r.appendCells.rows.length:0),0);
+  const requests=[],archiveRows=[],newChunks=[];let chunk=[],size=2,nextArchiveRow=archive.getLastRow()+1+stagedRows;
   const flush=()=>{if(!chunk.length)return;const countInChunk=chunk.length;archiveRows.push([row[1],row[4],row[0],offset,JSON.stringify(chunk)]);newChunks.push({guildId:row[1],uuid:row[4],nickname:row[0],offset,rowNumber:nextArchiveRow,endOffset:offset+countInChunk,indexed:true});offset+=countInChunk;nextArchiveRow++;chunk=[];size=2;};
   // Keep recent records in the original cell, never an empty tail.
   while(pending.length>1&&text.length>20000){

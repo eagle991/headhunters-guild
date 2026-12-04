@@ -1,4 +1,4 @@
-# RF ONLINE NEXT v18 TEST 38 — Apps Script package
+# RF ONLINE NEXT v18 TEST 39 — Apps Script package
 
 В этой папке находятся 70 серверных `.gs`-модулей и `appsscript.json` с Advanced Google Sheets API v4. Пакет предназначен только для НОВОГО отдельного тестового Apps Script проекта и отдельной копии Google Sheets.
 
@@ -17,7 +17,7 @@
 3. Создайте отдельную копию Google Sheets и сохраните её ID.
 4. В `Config.gs` этой папки замените только placeholder `SHEET_ID` на ID тестовой копии.
 5. Выполните `clasp login`.
-6. В этой папке выполните `clasp create --type standalone --title "RF ONLINE NEXT v18 TEST 38"`. Это создаст новый проект и `.clasp.json`; не подставляйте ID старого проекта.
+6. В этой папке выполните `clasp create --type standalone --title "RF ONLINE NEXT v18 TEST 39"`. Это создаст новый проект и `.clasp.json`; не подставляйте ID старого проекта.
 7. Выполните `clasp push`.
 8. В Apps Script Project Settings → Script properties задайте три независимых случайных секрета:
    - `RF_ADMIN_KEY` — не менее 16 символов;

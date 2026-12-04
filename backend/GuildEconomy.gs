@@ -389,7 +389,7 @@ function handleApproveGuildDKP(data) {
     let history; try {history=guildDkpHistoryRead_(r);} catch(e) {return createResponse({success:false,message:'Повреждённая история DKP'});}
     if(!Array.isArray(history)||!Number.isFinite(balance)||!Number.isFinite(balance+baseDkp)||history.some(h=>h.submissionId===submissionId)) return createResponse({success:false,message:'Некорректный баланс или повторное начисление'});
     history.push({type:'guild_event_earn',amount:baseDkp,event:eventName,eventId:eventId,submissionId:submissionId,date:now});
-    requests.push(...guildDkpHistoryRequests_(guildDkpSheet,i+1,r,balance+baseDkp,history));
+    requests.push(...guildDkpHistoryRequests_(guildDkpSheet,i+1,r,balance+baseDkp,history,requests));
     results.push({nick:nick,newBalance:balance+baseDkp});
   }
   requests.push(guildCellUpdate_(subSheet,subRow,9,['approved']));

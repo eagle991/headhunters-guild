@@ -8,6 +8,6 @@ for(const order of [files,files.slice().reverse(),files.slice().sort()]){
  const ctx=vm.createContext({});
  for(const f of order) vm.runInContext(fs.readFileSync('backend/'+f,'utf8'),ctx,{filename:f});
  for(const n of names) assert.equal(typeof ctx[n],'function',n);
- assert.equal(vm.runInContext('APP_VERSION',ctx),'18.0-test38');
+ assert.equal(vm.runInContext('APP_VERSION',ctx),'18.0-test39');
 }
 console.log(`${files.length} modules; ${names.length} unique functions; three load orders passed`);

@@ -1,10 +1,10 @@
 // ===================================================================
-// 🌌 RF ONLINE NEXT v18.0-test38 — ПОЛНЫЙ BACKEND
+// 🌌 RF ONLINE NEXT v18.0-test39 — ПОЛНЫЙ BACKEND
 // ===================================================================
 
 const SHEET_ID = 'REPLACE_WITH_TEST_SPREADSHEET_ID';
 const GUEST_ROLE = 'Гость';
-const APP_VERSION = '18.0-test38';
+const APP_VERSION = '18.0-test39';
 const GUILD_INACTIVE_DAYS = 30;
 
 const DEFAULT_SKILLS = ['Акт.нав.IV','Акт.нав.V','Акт.нав III','Пос.нав.III','Акт.нав.VI','Пас.нав.I','Толерант. к боли','Ясный разум','Мастер оружия','Несокрушимость','Мастер на все руки','Кровавая ярость','Троица'];

@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');
-const version='18.0-test38',id='TEST_COPY_ID',secret='PRIVATE_INDEPENDENT_SECRET';
+const version='18.0-test39',id='TEST_COPY_ID',secret='PRIVATE_INDEPENDENT_SECRET';
 const source=require('../tools/backend-source.cjs').source().replace("const SHEET_ID = 'REPLACE_WITH_TEST_SPREADSHEET_ID';",`const SHEET_ID = '${id}';`);
 const ctx=vm.createContext({console:{log(){}},Utilities:{DigestAlgorithm:{SHA_256:'sha256'},Charset:{UTF_8:'utf8'},computeDigest:(alg,s)=>Array.from(crypto.createHash(alg).update(s).digest(),x=>x>127?x-256:x)}});
 vm.runInContext(source,ctx);
