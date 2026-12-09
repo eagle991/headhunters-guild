@@ -1,16 +1,210 @@
 // ============================================================
-// 📸 OCR СКРИНШОТОВ ПЕРСОНАЖА (12 вариантов обработки)
+// 📸 OCR СКРИНШОТОВ ПЕРСОНАЖА (адаптивная обработка)
 // ============================================================
 
+// One browser-local OCR worker shared by character, raid and guild screenshots.
+// Jobs are serialized because one Tesseract worker cannot safely recognize two images at once.
+let tesseractWorkerV18 = null;
+let tesseractWorkerPromiseV18 = null;
+let tesseractWorkerQueueV18 = Promise.resolve();
+let tesseractWorkerProgressV18 = null;
+let tesseractWorkerIdleTimerV18 = null;
+let tesseractWorkerGenerationV18 = 0;
+
+function getTesseractWorkerV18() {
+    if (typeof Tesseract === 'undefined' || !Tesseract || typeof Tesseract.createWorker !== 'function') {
+        return Promise.reject(new Error('Tesseract не загружен'));
+    }
+    if (tesseractWorkerIdleTimerV18) { clearTimeout(tesseractWorkerIdleTimerV18); tesseractWorkerIdleTimerV18 = null; }
+    if (tesseractWorkerV18) return Promise.resolve(tesseractWorkerV18);
+    if (tesseractWorkerPromiseV18) return tesseractWorkerPromiseV18;
+    const generation = ++tesseractWorkerGenerationV18;
+    const pending = Tesseract.createWorker('rus+eng', 1, {
+        logger: function(message) {
+            if (typeof tesseractWorkerProgressV18 === 'function') {
+                try { tesseractWorkerProgressV18(message); } catch (e) {}
+            }
+        }
+    }).then(function(worker) {
+        if (generation !== tesseractWorkerGenerationV18) {
+            try { worker.terminate(); } catch (e) {}
+            throw new Error('OCR worker was replaced during initialization');
+        }
+        tesseractWorkerV18 = worker;
+        return worker;
+    }).catch(function(error) {
+        if (generation === tesseractWorkerGenerationV18) tesseractWorkerPromiseV18 = null;
+        throw error;
+    });
+    tesseractWorkerPromiseV18 = pending;
+    return pending;
+}
+
+function scheduleTesseractWorkerIdleReleaseV18() {
+    if (tesseractWorkerIdleTimerV18) clearTimeout(tesseractWorkerIdleTimerV18);
+    const generation = tesseractWorkerGenerationV18;
+    tesseractWorkerIdleTimerV18 = setTimeout(function() {
+        tesseractWorkerIdleTimerV18 = null;
+        if (generation !== tesseractWorkerGenerationV18) return;
+        const worker = tesseractWorkerV18;
+        tesseractWorkerV18 = null;
+        tesseractWorkerPromiseV18 = null;
+        tesseractWorkerGenerationV18++;
+        if (worker && typeof worker.terminate === 'function') {
+            Promise.resolve().then(function() { return worker.terminate(); }).catch(function() {});
+        }
+    }, 60000);
+}
+
+function runTesseractWorkerV18(task, onProgress) {
+    if (typeof task !== 'function') return Promise.reject(new TypeError('OCR task must be a function'));
+    const job = tesseractWorkerQueueV18.then(async function() {
+        tesseractWorkerProgressV18 = typeof onProgress === 'function' ? onProgress : null;
+        try {
+            const worker = await getTesseractWorkerV18();
+            return await task(worker);
+        } finally {
+            tesseractWorkerProgressV18 = null;
+            scheduleTesseractWorkerIdleReleaseV18();
+        }
+    });
+    tesseractWorkerQueueV18 = job.then(function() {}, function() {});
+    return job;
+}
+
+async function terminateTesseractWorkerV18() {
+    if (tesseractWorkerIdleTimerV18) { clearTimeout(tesseractWorkerIdleTimerV18); tesseractWorkerIdleTimerV18 = null; }
+    await tesseractWorkerQueueV18;
+    const worker = tesseractWorkerV18;
+    tesseractWorkerV18 = null;
+    tesseractWorkerPromiseV18 = null;
+    tesseractWorkerGenerationV18++;
+    if (worker && typeof worker.terminate === 'function') await worker.terminate();
+}
+
+function isConstrainedOcrDeviceV18() {
+    const memory = typeof navigator !== 'undefined' ? Number(navigator.deviceMemory || 0) : 0;
+    const cores = typeof navigator !== 'undefined' ? Number(navigator.hardwareConcurrency || 0) : 0;
+    const narrow = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(max-width: 600px)').matches : false;
+    return (memory > 0 && memory <= 4) || (cores > 0 && cores <= 4) || narrow;
+}
+
+function ocrCanvasDimensionsV18(image, requestedScale) {
+    const width = Math.max(1, Number(image && image.width) || 1);
+    const height = Math.max(1, Number(image && image.height) || 1);
+    const constrained = isConstrainedOcrDeviceV18();
+    const maxEdge = constrained ? 2200 : 2800;
+    const maxPixels = constrained ? 3200000 : 5200000;
+    const requested = Math.max(0.5, Math.min(5, Number(requestedScale) || 1));
+    const scale = Math.min(requested, maxEdge / Math.max(width, height), Math.sqrt(maxPixels / (width * height)));
+    return { width: Math.max(1, Math.floor(width * scale)), height: Math.max(1, Math.floor(height * scale)), scale: scale };
+}
+
+function characterOcrVariantPlanV18(base64) {
+    const constrained = isConstrainedOcrDeviceV18();
+    const plan = [
+        { name: 'original', build: function() { return Promise.resolve(base64); } },
+        { name: 'grayscale', build: function() { return convertToGrayscale(base64, constrained ? 2 : 3); } },
+        { name: 'contrast', build: function() { return highContrastImage(base64, 128, constrained ? 2 : 3); } },
+        { name: 'inverted', build: function() { return invertImage(base64, constrained ? 2 : 3); } }
+    ];
+    if (!constrained) {
+        plan.push({ name: 'sharpened', build: function() { return sharpenImage(base64, 3); } });
+        plan.push({ name: 'gamma', build: function() { return applyGamma(base64, 0.5, 2); } });
+        plan.push({ name: 'contrast-160', build: function() { return highContrastImage(base64, 160, 2); } });
+    }
+    return plan;
+}
+
+
+const characterScreenshotRevisionV18 = {1:0,2:0};
+const characterScreenshotDirtyV18 = {1:false,2:false};
+const characterScreenshotPreparationV18 = {1:null,2:null};
+const characterParsedRenderedV18 = {};
+const characterScreenshotUiOwnersV18 = {progress:new Map(),message:new Map()};
+let characterScreenshotUiOrderV18 = 0;
+function characterScreenshotUiKeyV18(channel) { return channel === 'progress' ? 'character-ocr-progress' : 'character-screenshot-message'; }
+function renderCharacterScreenshotUiV18(channel, owner) {
+    const visible = !!owner && owner.visible;
+    if (channel === 'progress') {
+        const block = document.getElementById('charScreenshotOcrProgress');
+        const text = document.getElementById('charOcrProgressText');
+        const bar = document.getElementById('charOcrProgressBar');
+        if (block) block.classList.toggle('hidden', !visible);
+        if (text) text.innerText = visible ? owner.text : '';
+        if (bar) bar.style.width = visible ? owner.width : '0%';
+    } else {
+        const message = document.getElementById('charScreenshotMessage');
+        if (!message) return;
+        message.className = visible ? owner.className : 'message';
+        message.innerText = visible ? owner.text : '';
+        message.style.display = visible ? 'block' : 'none';
+    }
+}
+function beginCharacterScreenshotUiV18(channel, type, active) {
+    const owner = {channel,type,active,pending:true,visible:false,text:'',width:'0%',className:'message',order:++characterScreenshotUiOrderV18,task:beginClientTask_(characterScreenshotUiKeyV18(channel))};
+    characterScreenshotUiOwnersV18[channel].set(type, owner);
+    if (active()) renderCharacterScreenshotUiV18(channel, owner);
+    return owner;
+}
+function updateCharacterScreenshotUiV18(owner, state) {
+    if (characterScreenshotUiOwnersV18[owner.channel].get(owner.type) !== owner || !owner.active()) return;
+    Object.assign(owner, state);
+    if (clientScopeCurrent_(owner.task)) renderCharacterScreenshotUiV18(owner.channel, owner);
+}
+function releaseCharacterScreenshotUiV18(owner) {
+    if (!owner || characterScreenshotUiOwnersV18[owner.channel].get(owner.type) !== owner) return;
+    const owners = characterScreenshotUiOwnersV18[owner.channel];
+    owners.delete(owner.type);
+    if (!clientScopeCurrent_(owner.task)) return;
+    invalidateClientTask_(characterScreenshotUiKeyV18(owner.channel));
+    // Both screenshot slots share one status area. Removing the newest slot
+    // restores another pending job without cancelling that job or its result.
+    const next = Array.from(owners.values()).filter(item => item.pending && item.active()).sort((a,b) => b.order-a.order)[0];
+    if (next) next.task = beginClientTask_(characterScreenshotUiKeyV18(owner.channel));
+    renderCharacterScreenshotUiV18(owner.channel, next);
+}
+function characterStatKeysV18(type){return Number(type)===1?['attack','defense','accuracy','evasion']:['bm','level'];}
+function captureCharacterParsedEditsV18() {
+    // Compare with the last render, not with the current OCR model: another
+    // slot may just have added new recognized values to that model.
+    for (const type of [1,2]) for (const key of characterStatKeysV18(type)) {
+        const input = document.getElementById('parsed_'+key);
+        if (!input || !Object.prototype.hasOwnProperty.call(characterParsedRenderedV18, key)) continue;
+        const raw = String(input.value);
+        if (raw === characterParsedRenderedV18[key]) continue;
+        parsedCharacterStats[key] = raw;
+        characterParsedRenderedV18[key] = raw;
+        characterScreenshotDirtyV18[type] = true;
+    }
+}
+function clearCharacterParsedV18(type){for(const key of characterStatKeysV18(type)){delete parsedCharacterStats[key];delete characterParsedRenderedV18[key];}lastRecognizedText[type]='';}
+function resetCharacterScreenshotsV18(){
+    invalidateClientTask_('loadCharacterScreenshots');
+    for (const channel of ['progress','message']) {
+        characterScreenshotUiOwnersV18[channel].clear();
+        invalidateClientTask_(characterScreenshotUiKeyV18(channel));
+        renderCharacterScreenshotUiV18(channel, null);
+    }
+    for(const type of [1,2]){removeCharacterScreenshot(type);characterScreenshotDirtyV18[type]=false;}
+    showParsedStats();
+}
 async function loadCharacterScreenshots() {
     if (!currentUser) return;
+    captureCharacterParsedEditsV18();
+    const task=beginClientTask_('loadCharacterScreenshots');
+    const owner=currentUser,revision={...characterScreenshotRevisionV18};
     try {
-        const r = await apiRequest({ action: 'getCharacterScreenshots', nickname: currentUser });
+        const r = await apiRequest({ action: 'getCharacterScreenshots', nickname: owner }, task);
         const res = await r.json();
+        if(!clientScopeCurrent_(task)||currentUser!==owner)return;
+        captureCharacterParsedEditsV18();
         if (res.success && res.screenshots && res.screenshots.length > 0) {
             for (let i = 0; i < res.screenshots.length; i++) {
                 const s = res.screenshots[i];
                 const type = s.screenshotType === 'stats1' ? 1 : 2;
+                if(!['stats1','stats2'].includes(s.screenshotType)||characterScreenshotDirtyV18[type]||revision[type]!==characterScreenshotRevisionV18[type])continue;
+                clearCharacterParsedV18(type);
                 characterScreenshots[type] = s.imageData;
                 const block = document.getElementById('screenshotBlock' + type);
                 const preview = document.getElementById('screenshotPreview' + type);
@@ -19,159 +213,199 @@ async function loadCharacterScreenshots() {
                     block.classList.add('has-image');
                 }
                 if (s.parsedData && Object.keys(s.parsedData).length > 0) {
-                    for (const key in s.parsedData) parsedCharacterStats[key] = s.parsedData[key];
+                    for (const key of characterStatKeysV18(type)) if(Number.isSafeInteger(s.parsedData[key])&&s.parsedData[key]>0) parsedCharacterStats[key] = s.parsedData[key];
                 }
             }
-            if (Object.keys(parsedCharacterStats).length > 0) showParsedStats();
+            showParsedStats();
         }
-    } catch (e) { console.error('Ошибка:', e); }
+    } catch (e) { if(!clientScopeCurrent_(task)||isClientScopeError_(e))return; console.error('Ошибка:', e); }
 }
 
 async function handleCharacterScreenshot(event, type) {
     const file = event.target.files[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) { alert('Выберите изображение'); return; }
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { alert('Выберите JPEG, PNG или WebP'); return; }
     if (file.size > 5 * 1024 * 1024) { alert('Файл > 5 МБ'); return; }
+    const task=beginClientTask_('character-screenshot-'+type);
     const block = document.getElementById('screenshotBlock' + type);
     const preview = document.getElementById('screenshotPreview' + type);
-    const msg = document.getElementById('charScreenshotMessage');
+    const owner=currentUser,revision=++characterScreenshotRevisionV18[type];
+    const active=()=>clientScopeCurrent_(task)&&currentUser===owner&&characterScreenshotRevisionV18[type]===revision;
+    const preparation = {state:'reading',active};
+    characterScreenshotPreparationV18[type] = preparation;
+    for (const channel of ['progress','message']) releaseCharacterScreenshotUiV18(characterScreenshotUiOwnersV18[channel].get(type));
+    const messageOwner=beginCharacterScreenshotUiV18('message',type,active);
+    characterScreenshotDirtyV18[type]=true;
+    clearCharacterParsedV18(type);showParsedStats();
+    characterScreenshots[type]=null;
     const reader = new FileReader();
     reader.onload = async function(e) {
+        if(!active())return;
+        preparation.state = 'ocr';
         const base64 = e.target.result;
         characterScreenshots[type] = base64;
         if (preview) preview.innerHTML = '<img src="' + safeImageAttribute(base64) + '" onclick="event.stopPropagation(); openScreenshotZoom(\'' + escapeForOnclick(base64) + '\')" style="max-width:100%;max-height:140px;cursor:zoom-in;border-radius:4px;"><button class="remove-screenshot" onclick="event.stopPropagation(); removeCharacterScreenshot(' + type + ')">✕</button>';
         if (block) block.classList.add('has-image');
-        if (msg) { msg.innerText = '🔍 Распознавание...'; msg.className = 'message'; msg.style.display = 'block'; }
+        updateCharacterScreenshotUiV18(messageOwner, {visible:true,text:'🔍 Распознавание...',className:'message'});
         try {
-            const result = await recognizeCharacterStats(base64, type);
+            const result = await recognizeCharacterStats(base64, type, active);
+            if(!active())return;
+            lastRecognizedText[type]=result.text||'';
             if (result.success && Object.keys(result.stats).length > 0) {
                 for (const key in result.stats) parsedCharacterStats[key] = result.stats[key];
                 showParsedStats();
-                if (msg) {
-                    msg.className = 'message success';
-                    const labels = { attack: 'Атака', defense: 'Защита', accuracy: 'Меткость', evasion: 'Уклонение', bm: 'БМ', level: 'Уровень' };
-                    const recognized = [];
-                    for (const key in result.stats) recognized.push((labels[key] || key) + ': ' + result.stats[key]);
-                    msg.innerText = '✅ Распознано: ' + recognized.join(', ');
-                }
+                const labels = { attack: 'Атака', defense: 'Защита', accuracy: 'Меткость', evasion: 'Уклонение', bm: 'БМ', level: 'Уровень' };
+                const recognized = [];
+                for (const key in result.stats) recognized.push((labels[key] || key) + ': ' + result.stats[key]);
+                updateCharacterScreenshotUiV18(messageOwner, {className:'message success',text:'✅ Распознано: ' + recognized.join(', ')});
             } else {
-                if (msg) { msg.className = 'message error'; msg.innerText = '❌ Не удалось распознать'; }
+                updateCharacterScreenshotUiV18(messageOwner, {className:'message error',text:'❌ Не удалось распознать'});
             }
         } catch (err) {
-            if (msg) { msg.className = 'message error'; msg.innerText = '❌ Ошибка: ' + err.message; }
+            if(!active())return;
+            updateCharacterScreenshotUiV18(messageOwner, {className:'message error',text:'❌ Ошибка: ' + err.message});
         }
-        if (msg) setTimeout(function() { msg.style.display = 'none'; }, 6000);
+        preparation.state = 'ready';
+        messageOwner.pending=false;
+        setTimeout(function() { releaseCharacterScreenshotUiV18(messageOwner); }, 6000);
     };
-    reader.readAsDataURL(file);
+    reader.onerror=()=>{if(!active())return;preparation.state='error';messageOwner.pending=false;updateCharacterScreenshotUiV18(messageOwner,{visible:true,className:'message error',text:'Ошибка чтения файла'});};
+    try { reader.readAsDataURL(file); } catch (error) { reader.onerror(); }
 }
 
-async function recognizeCharacterStats(base64, type) {
-    const progress = document.getElementById('charScreenshotOcrProgress');
-    const progressText = document.getElementById('charOcrProgressText');
-    const progressBar = document.getElementById('charOcrProgressBar');
-    if (progress) progress.classList.remove('hidden');
-    if (progressBar) progressBar.style.width = '5%';
-    if (progressText) progressText.innerText = 'Инициализация Tesseract...';
-    if (typeof Tesseract === 'undefined') {
-        if (progress) progress.classList.add('hidden');
-        return { success: false, message: 'Tesseract не загружен' };
-    }
+// Screenshot-specific OCR: fixed relative ROIs are intentionally used only when
+// the source looks like the RF NEXT 1544x829 reference layout. The coordinates
+// are proportions, not hardcoded recognized numbers. All extracted values still
+// require player and administrator approval.
+const rfNextReferenceRegionsV18 = {
+    1: { attack:[55,541,121,572], defense:[183,541,261,572], accuracy:[308,541,390,572], evasion:[345,654,405,688] },
+    2: { bm:[252,798,339,823], level:[12,740,91,800] }
+};
+function rfNextReferenceRegionKeysV18(type) {
+    return Object.keys(rfNextReferenceRegionsV18[type] || {});
+}
+function rfNextPrepareRegionV18(base64, rect, scale) {
+    return new Promise(function(resolve,reject) {
+        const img=new Image();
+        img.onerror=()=>reject(new Error('Не удалось открыть скриншот'));
+        img.onload=function() {
+            // Require same screenshot proportions: do not misread arbitrary images.
+            const ratio=img.width/img.height;
+            if (Math.abs(ratio-1544/829)>0.045 || img.width<900 || img.height<480) {
+                resolve(null);return;
+            }
+            const sx=img.width/1544, sy=img.height/829;
+            const x=Math.round(rect[0]*sx),y=Math.round(rect[1]*sy);
+            const w=Math.round((rect[2]-rect[0])*sx),h=Math.round((rect[3]-rect[1])*sy);
+            if(w<2||h<2){resolve(null);return;}
+            const c=document.createElement('canvas');
+            c.width=w*scale;c.height=h*scale;
+            const ctx=c.getContext('2d');
+            ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+            ctx.drawImage(img,x,y,w,h,0,0,c.width,c.height);
+            resolve(c.toDataURL('image/png'));
+        };
+        img.src=base64;
+    });
+}
+function rfNextCleanRegionNumberV18(text,key) {
+    const digits=String(text||'').replace(/[^0-9]/g,'');
+    if (!digits || digits.length>(key==='bm'?8:4)) return null;
+    const value=Number(digits);
+    if (!Number.isSafeInteger(value)||value<1||value>(key==='level'?150:100000000))return null;
+    return value;
+}
+async function rfNextRecognizeReferenceRegionsV18(worker, base64, type, active) {
+    // Test harnesses and non-browser callers may have no image decoder.
+    if (typeof Image === 'undefined' || typeof document === 'undefined') return {};
+    const regions=rfNextReferenceRegionsV18[type]||{};
+    const result={};
+    const entries=Object.entries(regions);
+    // Whole-screen recognition with Tesseract's default PSM struggles to split
+    // three adjacent numbers. Segmenting the digit boxes avoids this.
     try {
-        const worker = await Tesseract.createWorker('eng', 1, {
-            logger: function(m) {
-                if (m.status === 'recognizing text' && m.progress) {
-                    const percent = Math.round(m.progress * 100);
-                    if (progressBar) progressBar.style.width = (5 + percent * 0.7) + '%';
-                    if (progressText) progressText.innerText = percent + '%';
+        for (const [key,rect] of entries) {
+            if(!active())return null;
+            const candidates=[];
+            const image=await rfNextPrepareRegionV18(base64,rect,3);
+            if(!image)return {};
+            for(const psm of [7,6]) {
+                if(!active())return null;
+                if(typeof worker.setParameters==='function')await worker.setParameters({tessedit_pageseg_mode:psm,tessedit_char_whitelist:'0123456789'});
+                const recognition=await worker.recognize(image);
+                const text=recognition&&recognition.data?recognition.data.text:'';
+                const n=rfNextCleanRegionNumberV18(text,key);
+                if(n!==null)candidates.push(n);
+            }
+            // Two page-segmentation modes must agree. Disagreements are treated as
+            // uncertain instead of inserting a possibly false value.
+            if(candidates.length===2&&candidates[0]===candidates[1])result[key]=candidates[0];
+        }
+        return result;
+    } finally {
+        // Reset OCR settings for raid-player nickname recognition.
+        if(typeof worker.setParameters==='function') await worker.setParameters({tessedit_pageseg_mode:3,tessedit_char_whitelist:''});
+    }
+}
+
+async function recognizeCharacterStats(base64, type, ownerActive) {
+    const scope=captureClientScope_();
+    const revision=characterScreenshotRevisionV18[type];
+    const active=()=>clientScopeCurrent_(scope)&&characterScreenshotRevisionV18[type]===revision&&(!ownerActive||ownerActive());
+    const stale=()=>({success:false,stale:true,stats:{},text:''});
+    if(!active())return stale();
+    const progressOwner=beginCharacterScreenshotUiV18('progress',type,active);
+    updateCharacterScreenshotUiV18(progressOwner,{visible:true,width:'5%',text:'Подготовка OCR...'});
+    if (typeof Tesseract === 'undefined') {
+        releaseCharacterScreenshotUiV18(progressOwner);
+        return { success: false, message: 'Tesseract не загружен', stats: {}, text: '' };
+    }
+    const variants = characterOcrVariantPlanV18(base64);
+    try {
+        updateCharacterScreenshotUiV18(progressOwner,{text:'Запуск распознавания...'});
+        const best = await runTesseractWorkerV18(async function(worker) {
+            const regional = (typeof Image === 'undefined' || String(base64).length < 1024) ? {} : await rfNextRecognizeReferenceRegionsV18(worker,base64,type,active);
+            if (!active()) return null;
+            if (regional && Object.keys(regional).length === characterStatKeysV18(type).length) {
+                return {text:'',variant:'rf-next-regions',score:9999,stats:regional};
+            }
+            let bestText = '', bestScore = -1, bestName = '';
+            const expected = characterStatKeysV18(type).length;
+            for (let i = 0; i < variants.length; i++) {
+                if(!active())return null;
+                updateCharacterScreenshotUiV18(progressOwner,{text:'Вариант ' + (i + 1) + '/' + variants.length + ': ' + variants[i].name,width:(10 + (i / variants.length) * 80) + '%'});
+                try {
+                    const image = await variants[i].build();
+                    if(!active())return null;
+                    const result = await worker.recognize(image);
+                    if(!active())return null;
+                    const text = result && result.data && result.data.text ? result.data.text : '';
+                    const confidence = result && result.data ? Number(result.data.confidence) || 0 : 0;
+                    const parsed = parseCharacterStatsV18(text, type);
+                    const score = Object.keys(parsed).length * 1000 + confidence;
+                    if (score > bestScore) { bestScore = score; bestText = text; bestName = variants[i].name; }
+                    if (Object.keys(parsed).length === expected) break;
+                } catch (e) {
+                    if(!active())return null;
+                    // A failed preprocessing variant must not cancel the remaining variants.
                 }
+            }
+            return { text: bestText, variant: bestName, score: bestScore };
+        }, function(message) {
+            if (message && message.status === 'recognizing text' && message.progress) {
+                const percent = Math.round(message.progress * 100);
+                updateCharacterScreenshotUiV18(progressOwner,{width:(10 + percent * 0.8) + '%',text:'Распознавание: ' + percent + '%'});
             }
         });
-        if (progressBar) progressBar.style.width = '15%';
-        if (progressText) progressText.innerText = 'Подготовка вариантов...';
-        const variants = [
-            { name: 'original', image: base64 },
-            { name: 'grayscale_3x', image: await convertToGrayscale(base64, 3) },
-            { name: 'grayscale_5x', image: await convertToGrayscale(base64, 5) },
-            { name: 'inverted_3x', image: await invertImage(base64, 3) },
-            { name: 'inverted_5x', image: await invertImage(base64, 5) },
-            { name: 'contrast_100', image: await highContrastImage(base64, 100, 3) },
-            { name: 'contrast_128', image: await highContrastImage(base64, 128, 3) },
-            { name: 'contrast_160', image: await highContrastImage(base64, 160, 3) },
-            { name: 'contrast_200', image: await highContrastImage(base64, 200, 3) },
-            { name: 'sharpened_4x', image: await sharpenImage(base64, 4) },
-            { name: 'gamma_0.5_3x', image: await applyGamma(base64, 0.5, 3) },
-            { name: 'gamma_1.5_3x', image: await applyGamma(base64, 1.5, 3) }
-        ];
-        let bestText = '', bestScore = 0, bestName = '';
-        for (let i = 0; i < variants.length; i++) {
-            if (progressText) progressText.innerText = 'Вариант ' + (i + 1) + '/' + variants.length;
-            if (progressBar) progressBar.style.width = (15 + (i / variants.length) * 70) + '%';
-            try {
-                const result = await worker.recognize(variants[i].image);
-                const text = result.data.text || '';
-                const digitCount = (text.match(/\d/g) || []).length;
-                const conf = result.data.confidence || 0;
-                const kw = /(?:мощь|атака|защита|метк|уклонение|опыт|уровень|level|lv|боев)/i.test(text);
-                const score = digitCount * 10 + (conf > 30 ? conf : 0) + (kw ? 100 : 0);
-                if (score > bestScore) { bestScore = score; bestText = text; bestName = variants[i].name; }
-            } catch (e) {}
-        }
-        await worker.terminate();
-        if (progressBar) progressBar.style.width = '90%';
-        if (progressText) progressText.innerText = 'Анализ...';
-        lastRecognizedText[type] = bestText;
-        const stats = {};
-        const lines = bestText.split('\n').map(function(l) { return l.trim(); }).filter(function(l) { return l.length > 0; });
-        if (type === 1) {
-            const grabNum = function(str) { const m = str.match(/(\d[\d\s.,]*)/); return m ? parseNumber(m[1]) : 0; };
-            for (let i = 0; i < lines.length; i++) {
-                const ln = lines[i];
-                const low = ln.toLowerCase();
-                if (/скорост|attack speed|skill speed|move/i.test(low)) continue;
-                if (!stats.attack && /атак|attack|atk/i.test(low)) { let v = grabNum(ln); if (!v && lines[i+1]) v = grabNum(lines[i+1]); if (v > 50 && v < 100000) stats.attack = v; }
-                if (!stats.defense && /защит|defense|def/i.test(low)) { let v = grabNum(ln); if (!v && lines[i+1]) v = grabNum(lines[i+1]); if (v > 50 && v < 100000) stats.defense = v; }
-                if (!stats.accuracy && /метк|accuracy|acc/i.test(low)) { let v = grabNum(ln); if (!v && lines[i+1]) v = grabNum(lines[i+1]); if (v > 50 && v < 100000) stats.accuracy = v; }
-                if (!stats.evasion && /уклон|evasion|eva/i.test(low)) { let v = grabNum(ln); if (!v && lines[i+1]) v = grabNum(lines[i+1]); if (v > 50 && v < 100000) stats.evasion = v; }
-            }
-        } else if (type === 2) {
-            for (let i = 0; i < lines.length; i++) {
-                const low = lines[i].toLowerCase();
-                if (/мощь|боев|combat|bm/i.test(low)) {
-                    const m = lines[i].match(/(?:мощь|bm|power|боев\w*)[\s:.]*([\d\s.,]+)/i);
-                    if (m) { const v = parseNumber(m[1]); if (v > 1000 && v < 100000000) { stats.bm = v; break; } }
-                    const nums = (lines[i].match(/\d[\d\s.,]*/g) || []).map(parseNumber).filter(function(n) { return n > 1000 && n < 100000000; });
-                    if (nums.length) { stats.bm = Math.max.apply(null, nums); break; }
-                }
-            }
-            if (!stats.bm) { const all = extractAllNumbers(bestText).filter(function(n) { return n > 10000 && n < 100000000; }); if (all.length) stats.bm = Math.max.apply(null, all); }
-            let expIdx = -1;
-            for (let i = 0; i < lines.length; i++) {
-                if (/опыт|experience|exp|уровень|level|lv/i.test(lines[i].toLowerCase())) { expIdx = i; break; }
-            }
-            if (expIdx > 0) {
-                for (let i = expIdx - 1; i >= Math.max(0, expIdx - 3); i--) {
-                    const t = lines[i].trim();
-                    if (/^\d{1,3}$/.test(t) && t.indexOf('/') === -1) {
-                        const v = parseInt(t);
-                        if (v >= 1 && v <= 200) { stats.level = v; break; }
-                    }
-                }
-            }
-            if (!stats.level) {
-                for (let i = 0; i < lines.length; i++) {
-                    const t = lines[i].trim();
-                    if (/^\d{1,3}$/.test(t) && t.indexOf('/') === -1) {
-                        const v = parseInt(t);
-                        if (v >= 1 && v <= 200 && v !== stats.bm) { stats.level = v; break; }
-                    }
-                }
-            }
-        }
-        if (progress) progress.classList.add('hidden');
-        return { success: Object.keys(stats).length > 0, stats: stats };
+        if(!active())return stale();
+        updateCharacterScreenshotUiV18(progressOwner,{width:'95%',text:'Проверка распознанных значений...'});
+        const stats = best.stats || parseCharacterStatsV18(best.text, type);
+        return { success: Object.keys(stats).length > 0, stats: stats, text: best.text, variant: best.variant };
     } catch (e) {
-        if (progress) progress.classList.add('hidden');
-        return { success: false, message: e.message };
+        if(!active())return stale();
+        return { success: false, message: e.message, stats: {}, text: '' };
+    } finally {
+        releaseCharacterScreenshotUiV18(progressOwner);
     }
 }
 
@@ -184,7 +418,8 @@ async function convertToGrayscale(base64, scale) {
         const img = new Image();
         img.onload = function() {
             const canvas = document.createElement('canvas');
-            canvas.width = img.width * scale; canvas.height = img.height * scale;
+            const dimensions = ocrCanvasDimensionsV18(img, scale);
+            canvas.width = dimensions.width; canvas.height = dimensions.height;
             const ctx = canvas.getContext('2d');
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
@@ -210,7 +445,8 @@ async function invertImage(base64, scale) {
         const img = new Image();
         img.onload = function() {
             const canvas = document.createElement('canvas');
-            canvas.width = img.width * scale; canvas.height = img.height * scale;
+            const dimensions = ocrCanvasDimensionsV18(img, scale);
+            canvas.width = dimensions.width; canvas.height = dimensions.height;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -235,7 +471,8 @@ async function highContrastImage(base64, threshold, scale) {
         const img = new Image();
         img.onload = function() {
             const canvas = document.createElement('canvas');
-            canvas.width = img.width * scale; canvas.height = img.height * scale;
+            const dimensions = ocrCanvasDimensionsV18(img, scale);
+            canvas.width = dimensions.width; canvas.height = dimensions.height;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -259,7 +496,8 @@ async function sharpenImage(base64, scale) {
         const img = new Image();
         img.onload = function() {
             const canvas = document.createElement('canvas');
-            canvas.width = img.width * scale; canvas.height = img.height * scale;
+            const dimensions = ocrCanvasDimensionsV18(img, scale);
+            canvas.width = dimensions.width; canvas.height = dimensions.height;
             const ctx = canvas.getContext('2d');
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
@@ -300,7 +538,8 @@ async function applyGamma(base64, gamma, scale) {
         const img = new Image();
         img.onload = function() {
             const canvas = document.createElement('canvas');
-            canvas.width = img.width * scale; canvas.height = img.height * scale;
+            const dimensions = ocrCanvasDimensionsV18(img, scale);
+            canvas.width = dimensions.width; canvas.height = dimensions.height;
             const ctx = canvas.getContext('2d');
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
@@ -322,6 +561,7 @@ async function applyGamma(base64, gamma, scale) {
 }
 
 function showParsedStats() {
+    captureCharacterParsedEditsV18();
     const block = document.getElementById('parsedStatsBlock');
     const grid = document.getElementById('parsedStatsGrid');
     if (!block || !grid) return;
@@ -330,17 +570,24 @@ function showParsedStats() {
     let html = '';
     for (let i = 0; i < order.length; i++) {
         const key = order[i];
-        if (parsedCharacterStats[key] !== undefined) html += '<div class="parsed-stat-item"><label>' + labels[key] + '</label><input type="number" id="parsed_' + key + '" value="' + parsedCharacterStats[key] + '" min="0"></div>';
+        if (parsedCharacterStats[key] !== undefined) {
+            const raw = String(parsedCharacterStats[key]);
+            characterParsedRenderedV18[key] = raw;
+            html += '<div class="parsed-stat-item"><label>' + labels[key] + '</label><input type="number" id="parsed_' + key + '" value="' + escapeHtml(raw) + '" min="0" oninput="captureCharacterParsedEditsV18()"></div>';
+        } else delete characterParsedRenderedV18[key];
     }
     grid.innerHTML = html;
-    block.style.display = 'block';
+    block.style.display = html?'block':'none';
 }
 
 function applyParsedStats() {
+    characterScreenshotUiOwnersV18.message.clear();
+    const task=beginClientTask_('character-screenshot-message');
     for (const key in parsedCharacterStats) {
         const input = document.getElementById('parsed_' + key);
         if (input) {
             const value = input.value;
+            if(!value.trim()||!Number.isFinite(Number(value))||Number(value)<=0)continue;
             const formInput = document.getElementById(key);
             if (formInput) formInput.value = value;
         }
@@ -348,10 +595,14 @@ function applyParsedStats() {
     const block = document.getElementById('parsedStatsBlock');
     if (block) block.style.display = 'none';
     const msg = document.getElementById('charScreenshotMessage');
-    if (msg) { msg.className = 'message success'; msg.innerText = '✅ Значения применены'; msg.style.display = 'block'; setTimeout(function() { msg.style.display = 'none'; }, 3000); }
+    if (msg) { msg.className = 'message success'; msg.innerText = '✅ Значения применены'; msg.style.display = 'block'; setTimeout(function() { if(clientScopeCurrent_(task)&&document.getElementById('charScreenshotMessage')===msg)msg.style.display = 'none'; }, 3000); }
 }
 
 function removeCharacterScreenshot(type) {
+    ++characterScreenshotRevisionV18[type];characterScreenshotDirtyV18[type]=true;
+    characterScreenshotPreparationV18[type]=null;
+    invalidateClientTask_('character-screenshot-'+type);
+    for (const channel of ['progress','message']) releaseCharacterScreenshotUiV18(characterScreenshotUiOwnersV18[channel].get(type));
     characterScreenshots[type] = null;
     lastRecognizedText[type] = '';
     const block = document.getElementById('screenshotBlock' + type);
@@ -360,48 +611,103 @@ function removeCharacterScreenshot(type) {
     if (block) block.classList.remove('has-image');
     if (preview) preview.innerHTML = 'Нажмите или перетащите';
     if (input) input.value = '';
-    if (type === 1) {
-        delete parsedCharacterStats.attack;
-        delete parsedCharacterStats.defense;
-        delete parsedCharacterStats.accuracy;
-        delete parsedCharacterStats.evasion;
-    } else {
-        delete parsedCharacterStats.bm;
-        delete parsedCharacterStats.level;
-    }
-    if (Object.keys(parsedCharacterStats).length === 0) {
-        const block = document.getElementById('parsedStatsBlock');
-        if (block) block.style.display = 'none';
-    } else showParsedStats();
+    clearCharacterParsedV18(type);
+    showParsedStats();
 }
 
-async function saveCharacterScreenshots() {
-    if (!currentUser) return;
-    for (const type in characterScreenshots) {
-        const imageData = characterScreenshots[type];
-        if (imageData) {
-            const screenshotType = type === '1' ? 'stats1' : 'stats2';
-            const parsed = {};
-            if (type === '1') {
-                const attack = document.getElementById('parsed_attack');
-                const defense = document.getElementById('parsed_defense');
-                const accuracy = document.getElementById('parsed_accuracy');
-                const evasion = document.getElementById('parsed_evasion');
-                if (attack) parsed.attack = parseInt(attack.value) || 0;
-                if (defense) parsed.defense = parseInt(defense.value) || 0;
-                if (accuracy) parsed.accuracy = parseInt(accuracy.value) || 0;
-                if (evasion) parsed.evasion = parseInt(evasion.value) || 0;
-            } else {
-                const bm = document.getElementById('parsed_bm');
-                const level = document.getElementById('parsed_level');
-                if (bm) parsed.bm = parseInt(bm.value) || 0;
-                if (level) parsed.level = parseInt(level.value) || 0;
-            }
-            try {
-                await apiRequest({ action: 'saveCharacterScreenshot', nickname: currentUser, screenshotType: screenshotType, imageData: imageData, parsedData: parsed });
-            } catch (e) { console.error('Ошибка:', e); }
+function characterScreenshotParsedValuesV18(type) {
+    const values = {};
+    for (const key of characterStatKeysV18(type)) {
+        const input = document.getElementById('parsed_'+key);
+        values[key] = input ? String(input.value) : null;
+    }
+    return values;
+}
+function captureCharacterScreenshotDraftV18(validate) {
+    captureCharacterParsedEditsV18();
+    const draft = {owner:currentUser,slots:[1,2].map(type => ({type,revision:characterScreenshotRevisionV18[type],dirty:characterScreenshotDirtyV18[type],imageData:characterScreenshots[type],parsedValues:characterScreenshotParsedValuesV18(type),parsedData:{}}))};
+    if (!validate) return draft;
+    for (const slot of draft.slots) {
+        const preparation = characterScreenshotPreparationV18[slot.type];
+        if (preparation && preparation.active()) {
+            if (preparation.state === 'reading' || preparation.state === 'ocr') throw new Error('Дождитесь чтения и распознавания выбранных скриншотов перед отправкой.');
+            if (preparation.state === 'error') throw new Error('Не удалось прочитать скриншот. Выберите файл повторно или удалите его перед отправкой.');
+        }
+        if (!slot.imageData) continue;
+        for (const [key,raw] of Object.entries(slot.parsedValues)) {
+            if (raw === null || !raw.trim()) continue;
+            const value = Number(raw);
+            if (!Number.isSafeInteger(value) || value <= 0 || value > (key === 'level' ? 200 : 1000000000)) throw new Error('Проверьте распознанное значение '+key);
+            slot.parsedData[key] = value;
         }
     }
+    return draft;
+}
+function characterScreenshotSlotCurrentV18(slot) {
+    if (slot.revision !== characterScreenshotRevisionV18[slot.type] || slot.imageData !== characterScreenshots[slot.type]) return false;
+    const values = characterScreenshotParsedValuesV18(slot.type);
+    return Object.keys(slot.parsedValues).every(key => slot.parsedValues[key] === values[key]);
+}
+function characterScreenshotDraftCurrentV18(draft, allowServerChanges) {
+    return draft.owner === currentUser && draft.slots.every(slot => {
+        if (slot.revision !== characterScreenshotRevisionV18[slot.type]) return false;
+        // Initial profile and saved-image reads may settle in either order.
+        // Only a locally edited slot must match its entire captured state.
+        if (allowServerChanges && !slot.dirty && !characterScreenshotDirtyV18[slot.type]) return true;
+        return characterScreenshotSlotCurrentV18(slot);
+    });
+}
+function markCharacterScreenshotDraftSavedV18(draft) {
+    if (draft.owner !== currentUser) return;
+    invalidateClientTask_('loadCharacterScreenshots');
+    for (const slot of draft.slots) if (slot.imageData) characterScreenshotDirtyV18[slot.type] = !characterScreenshotSlotCurrentV18(slot);
+}
+
+async function saveCharacterScreenshots(operationScope, capturedDraft, options = {}) {
+    const scope=operationScope||captureClientScope_();
+    assertClientScope_(scope);
+    if (!currentUser) throw new Error('Требуется вход');
+    const draft = capturedDraft || captureCharacterScreenshotDraftV18(true);
+    const check=()=>{assertClientScope_(scope);if(currentUser!==draft.owner||draft.slots.some(slot=>slot.revision!==characterScreenshotRevisionV18[slot.type]))throw new Error('Скриншот изменился. Повторите отправку.');};
+    const prepared = [];
+    invalidateClientTask_('loadCharacterScreenshots');
+    // Validate/capture both slots first, then prepare every image. A bad second
+    // slot must not be discovered only after the first image was written.
+    for (const slot of draft.slots) {
+        check();
+        // Clean server-hydrated evidence is already persisted. Re-upload only a
+        // slot whose image or parsed values were edited, otherwise each profile
+        // save would create a fresh historical screenshot receipt.
+        if (!slot.dirty && !characterScreenshotDirtyV18[slot.type]) continue;
+        let imageData=slot.imageData;if(!imageData)continue;
+        if(typeof imageData!=='string')throw new Error('Неверный формат скриншота. Выберите JPEG, PNG или WebP.');
+        if(imageData.length>1000000){imageData=await compressImage(imageData,1920,0.85);check();}
+        if(imageData.length>1000000){imageData=await compressImage(imageData,1200,0.75);check();}
+        check();
+        if(imageData.length>1000000)throw new Error('Скриншот слишком большой для хранения. Выберите изображение меньшего размера.');
+        if(!/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(imageData))throw new Error('Неверный формат скриншота. Выберите JPEG, PNG или WebP.');
+        prepared.push({slot,imageData});
+    }
+    const uploadReceipts=[];
+    for (const {slot,imageData} of prepared) {
+        check();
+        const screenshotType=slot.type===1?'stats1':'stats2';
+        const intent={nickname:draft.owner.trim().toLowerCase(),screenshotType,imageData,parsedData:slot.parsedData};
+        const receipt=screenshotUploadPendingV18_('saveCharacterScreenshot',draft.owner,String(slot.type),intent);
+        uploadReceipts.push(receipt);
+        const response=await apiRequest({action:'saveCharacterScreenshot',nickname:draft.owner,screenshotType,imageData,parsedData:slot.parsedData,requestId:receipt.requestId},scope);
+        if(!response.ok)throw new Error('HTTP '+response.status);
+        const result=await response.json();
+        check();
+        if(!result.success)throw new Error(result.message||'Скриншот не сохранён');
+        if(result.requestId!==receipt.requestId||result.screenshotId!=='CS_'+receipt.requestId)throw new Error('Сервер подтвердил другую загрузку скриншота. Повторите проверку сохранённых изображений.');
+    }
+    check();
+    // Keep all slot receipts until the complete profile-evidence batch succeeds.
+    // If slot two fails after slot one committed, retrying both safely replays slot one.
+    for (const receipt of uploadReceipts) screenshotUploadCompleteV18_(receipt);
+    if (options.markSaved !== false) markCharacterScreenshotDraftSavedV18(draft);
+    return draft;
 }
 
 // ============================================================
@@ -443,6 +749,8 @@ function handleScreenshotSelect(e) {
 }
 
 function addScreenshots(files) {
+    const scope=captureClientScope_({guild:true});
+    if(!clientScopeCurrent_(scope))return;
     const rem = 5 - uploadedScreenshots.length;
     if (rem <= 0) { showDkpSubmitMessage('Макс. 5', 'error'); return; }
     const MF = 2 * 1024 * 1024;
@@ -457,28 +765,41 @@ function addScreenshots(files) {
         ta.push(f); tn += f.size;
     }
     if (ta.length === 0) return;
+    raidScreenshotsRevisionV18++;
+    invalidateClientTask_('raid-ocr');
     for (let i = 0; i < ta.length; i++) {
         (function(f) {
             const id = 'ss_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
             const rd = new FileReader();
             const so = { id: id, file: f, base64: null, screenshotId: null, status: 'uploading', error: null };
             uploadedScreenshots.push(so);
+            const active=()=>clientScopeCurrent_(scope)&&uploadedScreenshots.includes(so);
             renderScreenshotsPreview();
             rd.onload = async function(e) {
+                if(!active())return;
                 try {
                     so.base64 = e.target.result;
                     const c = await compressImage(e.target.result, 1200, 0.8);
+                    if(!active())return;
                     so.base64 = c;
-                    const r = await apiRequest({ action: 'saveScreenshot', imageData: c, filename: f.name });
+                    const roster=await loadRaidRosterV18(scope);
+                    if(!active())return;
+                    const receipt=screenshotUploadPendingV18_('saveGuildScreenshot',currentUser,roster.guildId,{guildId:roster.guildId,submitter:String(currentUser).trim().toLowerCase(),imageData:c});
+                    so.requestId=receipt.requestId; so.uploadReceipt=receipt;
+                    const r = await apiRequest({ action: 'saveGuildScreenshot', guildId: roster.guildId, imageData: c, filename: f.name, requestId:receipt.requestId },scope);
+                    if(!active())return;
                     if (!r.ok) throw new Error('HTTP ' + r.status);
                     const res = await r.json();
-                    if (res.success) { so.screenshotId = res.screenshotId; so.status = 'done'; }
-                    else { so.status = 'error'; so.error = res.message; }
-                } catch (e) { so.status = 'error'; so.error = e.message; }
+                    if(!active())return;
+                    if (res.success && res.requestId===receipt.requestId && res.screenshotId==='GSS_'+receipt.requestId) {
+                        screenshotUploadCompleteV18_(receipt); so.uploadReceipt=null; so.screenshotId = res.screenshotId; so.status = 'done';
+                    } else { so.status = 'error'; so.error = res.message || 'Сервер не подтвердил ID загрузки'; }
+                } catch (e) { if(!active()||isClientScopeError_(e))return; so.status = 'error'; so.error = e.message; }
+                if(!active())return;
                 renderScreenshotsPreview();
                 if (uploadedScreenshots.every(function(s) { return s.status !== 'uploading'; })) runOcrOnScreenshots();
             };
-            rd.onerror = function() { so.status = 'error'; so.error = 'Ошибка чтения'; renderScreenshotsPreview(); };
+            rd.onerror = function() { if(!active())return; so.status = 'error'; so.error = 'Ошибка чтения'; renderScreenshotsPreview(); };
             rd.readAsDataURL(f);
         })(ta[i]);
     }
@@ -503,11 +824,72 @@ function renderScreenshotsPreview() {
 }
 
 function removeScreenshot(id) {
+    raidScreenshotsRevisionV18++;
+    invalidateClientTask_('raid-ocr');
     uploadedScreenshots = uploadedScreenshots.filter(function(s) { return s.id !== id; });
     renderScreenshotsPreview();
 }
 
+// Reference: 20261029_211822_изиНЕТ.webp (1276x691). Only nickname baselines,
+// never guild names, team headings, or controls. Proportional ROI supports scaled images.
+const RAID_GRID_REFERENCE_V18 = Object.freeze({width:1276,height:691,columns:[[260,380],[460,582],[660,783]],rows:[[244,266],[313,335],[382,404],[451,473],[520,542]]});
+function raidGridNickRectsV18() {
+    const ref=RAID_GRID_REFERENCE_V18;
+    return ref.rows.flatMap(row=>ref.columns.map(col=>({x:col[0]/ref.width,y:row[0]/ref.height,w:(col[1]-col[0])/ref.width,h:(row[1]-row[0])/ref.height})));
+}
+function loadRaidOcrImageV18(src) {
+    return new Promise(function(resolve,reject){
+        const img=new Image(); img.onload=()=>resolve(img); img.onerror=()=>reject(new Error('Не удалось открыть скриншот рейда')); img.src=src;
+    });
+}
+async function recognizeRaidGridV18(source,worker,isActive,onProgress) {
+    if(typeof Image==='undefined' || typeof document==='undefined' || typeof document.createElement!=='function')return [];
+    if(typeof source!=='string' || source.length<512)return [];
+    const img=await loadRaidOcrImageV18(source);
+    if(!isActive())return [];
+    const ratio=img.width/img.height;
+    // Distinct image layouts are not forced into this template.
+    if (ratio<1.6 || ratio>2.2 || img.width<700 || img.height<350) return [];
+    const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true});
+    if(!ctx)return [];
+    const found=[];
+    const rects=raidGridNickRectsV18();
+    // Tesseract page segmentation 7: one line of text in a cropped nickname box.
+    if(typeof worker.setParameters==='function')await worker.setParameters({tessedit_pageseg_mode:'7'});
+    try {
+        for(let i=0;i<rects.length;i++) {
+            if(!isActive())return [];
+            const r=rects[i], sx=Math.round(r.x*img.width),sy=Math.round(r.y*img.height);
+            const sw=Math.max(1,Math.round(r.w*img.width)),sh=Math.max(1,Math.round(r.h*img.height));
+            canvas.width=Math.max(240,sw*4);canvas.height=Math.max(45,sh*4);
+            ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+            ctx.fillStyle='#28323e';ctx.fillRect(0,0,canvas.width,canvas.height);
+            ctx.drawImage(img,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
+            const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+            // Improve text/background separation without converting small Unicode glyphs to noise.
+            for(let k=0;k<pixels.data.length;k+=4){
+                const v=.299*pixels.data[k]+.587*pixels.data[k+1]+.114*pixels.data[k+2];
+                const adjusted=Math.max(0,Math.min(255,(v-112)*1.6+112));
+                pixels.data[k]=pixels.data[k+1]=pixels.data[k+2]=adjusted;
+            }
+            ctx.putImageData(pixels,0,0);
+            const result=await worker.recognize(canvas);
+            if(!isActive())return [];
+            const raw=String(result?.data?.text||'').trim();
+            const candidate=extractNicksFromText(raw)[0];
+            if(candidate)found.push(candidate);
+            if(onProgress)onProgress(i+1,rects.length);
+        }
+    } finally {
+        if(typeof worker.setParameters==='function')await worker.setParameters({tessedit_pageseg_mode:'3'});
+    }
+    return found;
+}
+
 async function runOcrOnScreenshots() {
+    const scope=beginClientTask_('raid-ocr',{guild:true});
+    const revision=raidScreenshotsRevisionV18;
+    const active=()=>clientScopeCurrent_(scope)&&raidScreenshotsRevisionV18===revision;
     try {
         const ds = uploadedScreenshots.filter(function(s) { return s.status === 'done' && s.base64; });
         if (ds.length === 0) return;
@@ -519,7 +901,6 @@ async function runOcrOnScreenshots() {
         if (!pb || !pt || !pbr || !nb) return;
         pb.classList.remove('hidden');
         pbr.style.width = '0%';
-        recognizedNicks = [];
         matchedNicksMap = {};
         if (typeof Tesseract === 'undefined') {
             if (pt) pt.innerText = '⚠️ Tesseract не загружен';
@@ -529,59 +910,71 @@ async function runOcrOnScreenshots() {
         }
         if (pt) pt.innerText = 'Загрузка OCR...';
         if (pbr) pbr.style.width = '10%';
-        let w;
+        const an = new Set();
         try {
-            w = await Tesseract.createWorker('rus+eng', 1, {
-                logger: function(m) {
-                    if (m.status === 'recognizing text' && m.progress) {
-                        if (pbr) pbr.style.width = (10 + Math.round(m.progress * 100) * 0.85) + '%';
-                        if (pt) pt.innerText = Math.round(m.progress * 100) + '%';
-                    }
+            await runTesseractWorkerV18(async function(worker) {
+                for (let i = 0; i < ds.length; i++) {
+                    if(!active())return;
+                    try {
+                        if (pt) pt.innerText = 'Скрин ' + (i + 1) + '/' + ds.length;
+                        // Prefer the documented 3x5 roster template. Each OCR box
+                        // contains only the player's nickname, not "HeadHunters" or UI text.
+                        const gridNicks=await recognizeRaidGridV18(ds[i].base64,worker,active,function(done,total){
+                            if(active() && pt)pt.innerText='Скрин '+(i+1)+'/'+ds.length+': ник '+done+'/'+total;
+                        });
+                        if(!active())return;
+                        if(gridNicks.length>=3) {
+                            gridNicks.forEach(function(n){an.add(n);});
+                        } else {
+                            // Other screenshot layouts retain the legacy extraction path.
+                            const pi=await preprocessImage(ds[i].base64);
+                            if(!active())return;
+                            const r=await worker.recognize(pi);
+                            if(!active())return;
+                            extractNicksFromText(r && r.data && r.data.text || '').forEach(function(n){an.add(n);});
+                        }
+                        if (pbr) pbr.style.width = (10 + ((i + 1) / ds.length) * 85) + '%';
+                    } catch (e) {if(!active())return;}
+                }
+            }, function(message) {
+                if (active()&&message && message.status === 'recognizing text' && message.progress) {
+                    if (pbr) pbr.style.width = (10 + Math.round(message.progress * 85)) + '%';
+                    if (pt) pt.innerText = 'Распознавание: ' + Math.round(message.progress * 100) + '%';
                 }
             });
+            if(!active())return;
         } catch (e) {
-            if (pt) pt.innerText = '❌ OCR ошибка';
+            if(!active()||isClientScopeError_(e))return;
+            if (pt) pt.innerText = '❌ OCR ошибка: ' + (e.message || 'не удалось запустить распознавание');
             nb.classList.remove('hidden');
             renderRecognizedNicks();
             return;
         }
-        const an = new Set();
-        for (let i = 0; i < ds.length; i++) {
-            try {
-                if (pt) pt.innerText = 'Скрин ' + (i + 1) + '/' + ds.length;
-                const pi = await preprocessImage(ds[i].base64);
-                const r = await w.recognize(pi);
-                const t = r && r.data && r.data.text ? r.data.text : '';
-                extractNicksFromText(t).forEach(function(n) { an.add(n); });
-                if (pbr) pbr.style.width = (10 + ((i + 1) / ds.length) * 85) + '%';
-            } catch (e) {}
-        }
-        try { await w.terminate(); } catch (e) {}
         const rn = Array.from(an).filter(function(n) { return n && n.length >= 2 && n.length <= 16; });
         if (pt) pt.innerText = '🔍 Сверка с базой (' + rn.length + ')...';
         if (pbr) pbr.style.width = '97%';
         try {
-            const vr = await apiRequest({ action: 'getAllPlayersForValidation' });
-            const vres = await vr.json();
-            if (vres.success) allRegisteredNicks = vres.nicks.map(function(n) { return String(n); });
-        } catch (e) {}
-        const cn = [];
+            await loadRaidRosterV18(scope);
+            if(!active())return;
+        } catch (e) { if(!active()||isClientScopeError_(e))return; allRegisteredNicks=[]; recognizedNicks=[]; renderRecognizedNicks(); renderUnrecognizedNicks(); pt.innerText=e.message; return; }
+        const cn = recognizedNicks.filter(n=>allRegisteredNicks.includes(n));
+        const seen = new Set(cn);
         const ms = { exact: 0, similar: 0, unknown: 0 };
         for (let i = 0; i < rn.length; i++) {
             const n = rn[i];
             const mr = findBestMatch(n, allRegisteredNicks);
-            if (mr.type === 'exact') { cn.push(mr.nickname); ms.exact++; }
-            else if (mr.type === 'similar') { cn.push(mr.nickname); matchedNicksMap[n] = mr.nickname; ms.similar++; }
-            else { cn.push(n); ms.unknown++; }
+            if (mr.type === 'exact') { if(!seen.has(mr.nickname) && !raidOcrExcludedV18.has(mr.nickname)) {cn.push(mr.nickname);seen.add(mr.nickname);} ms.exact++; }
+            else if (mr.type === 'similar') { ms.similar++; }
+            else { ms.unknown++; }
         }
         recognizedNicks = cn;
         if (pbr) pbr.style.width = '100%';
-        if (mi) mi.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap;font-family:var(--font-display);"><span style="color:var(--success);">✓ Точных: <b>' + ms.exact + '</b></span><span style="color:var(--warning);">≈ Исправлено: <b>' + ms.similar + '</b></span><span style="color:var(--text-dim);">? Не распознано: <b>' + ms.unknown + '</b></span></div>';
+        if (mi) mi.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap;font-family:var(--font-display);"><span style="color:var(--success);">✓ Точных: <b>' + ms.exact + '</b></span><span style="color:var(--warning);">≈ Требуют выбора из состава: <b>' + ms.similar + '</b></span><span style="color:var(--text-dim);">? Не распознано: <b>' + ms.unknown + '</b></span></div>';
         if (pt) pt.innerText = '✅ Готово: ' + cn.length + ' ников';
         renderRecognizedNicks();
         renderUnrecognizedNicks();
         nb.classList.remove('hidden');
-    } catch (e) { console.error('OCR:', e); }
+    } catch (e) { if(!active()||isClientScopeError_(e))return; console.error('OCR:', e); }
 }
 
 function findBestMatch(rn, ns) {
@@ -618,40 +1011,17 @@ function levenshteinDistance(a, b) {
 }
 
 function renderRecognizedNicks() {
-    const l = document.getElementById('recognizedNicksList');
-    if (!l) return;
-    let html = '';
-    for (let i = 0; i < recognizedNicks.length; i++) {
-        const n = recognizedNicks[i];
-        const sn = escapeHtml(n);
-        let mb = '';
-        let isExact = false;
-        let correctedFrom = null;
-        let similarity = 0;
-        for (let j = 0; j < allRegisteredNicks.length; j++) {
-            if (allRegisteredNicks[j].toLowerCase() === n.toLowerCase()) { isExact = true; break; }
-        }
-        for (const o in matchedNicksMap) {
-            const c = matchedNicksMap[o];
-            if (c === n && o !== n) { correctedFrom = o; const s = findBestMatch(o, allRegisteredNicks).similarity || 0; similarity = s; break; }
-        }
-        if (correctedFrom) {
-            let bc = 'low';
-            if (similarity >= 90) bc = 'high';
-            else if (similarity >= 75) bc = 'medium';
-            mb = '<span class="match-badge ' + bc + '" title="Распознано как: ' + escapeHtml(correctedFrom) + '">≈ ' + similarity + '%</span><span class="original-nick" title="' + escapeHtml(correctedFrom) + '">' + escapeHtml(correctedFrom) + '</span>';
-        }
-        let borderColor, bgColor, statusIcon;
-        if (isExact) { borderColor = 'var(--success)'; bgColor = 'var(--success-soft)'; statusIcon = '<span style="color:var(--success);font-size:10px;margin-left:4px;font-weight:700;" title="Точно совпадает">✓</span>'; }
-        else if (correctedFrom) { borderColor = 'var(--warning)'; bgColor = 'var(--warning-soft)'; statusIcon = '<span style="color:var(--warning);font-size:10px;margin-left:4px;font-weight:700;" title="Исправлено">≈</span>'; }
-        else { borderColor = 'var(--border)'; bgColor = 'var(--bg-soft)'; statusIcon = '<span style="color:var(--text-dim);font-size:10px;margin-left:4px;font-weight:700;" title="Не найдено">?</span>'; }
-        html += '<div class="nick-item" style="border-color:' + borderColor + ';background:' + bgColor + ';padding:4px 8px;">';
-        html += '<input type="text" value="' + sn + '" onchange="updateNick(' + i + ', this.value)" style="background:transparent;border:none;flex:1;">';
-        html += statusIcon + mb;
-        html += '<button class="remove-nick-btn" onclick="removeNick(' + i + ')">✕</button>';
-        html += '</div>';
-    }
-    l.innerHTML = html;
+    const list=document.getElementById('recognizedNicksList'); if(!list)return;
+    list.replaceChildren();
+    recognizedNicks.forEach((nick,i)=>{
+        const row=document.createElement('div');row.className='recognized-nick-item';
+        const select=document.createElement('select');
+        const placeholder=new Option('Выберите участника','');select.add(placeholder);
+        allRegisteredNicks.filter(n=>n===nick||!recognizedNicks.includes(n)).forEach(n=>select.add(new Option(n,n)));
+        select.value=nick;select.onchange=()=>updateNick(i,select.value);
+        const btn=document.createElement('button');btn.type='button';btn.textContent='✕';btn.onclick=()=>removeNick(i);
+        row.append(select,btn);list.append(row);
+    });
 }
 
 function renderUnrecognizedNicks() {
@@ -670,15 +1040,20 @@ function renderUnrecognizedNicks() {
 }
 
 function addNickFromList(btn, n) {
+    const scope=beginClientTask_('raid-add-nick',{guild:true});
+    if(!clientScopeCurrent_(scope))return;
     if (recognizedNicks.some(function(x) { return x.toLowerCase() === n.toLowerCase(); })) {
         btn.classList.add('added');
         btn.innerText = '✓ ' + n;
         return;
     }
+    if(!allRegisteredNicks.includes(n))return;
+    raidOcrExcludedV18.delete(n);
     recognizedNicks.push(n);
     renderRecognizedNicks();
     renderUnrecognizedNicks();
     setTimeout(function() {
+        if(!clientScopeCurrent_(scope))return;
         const l = document.getElementById('recognizedNicksList');
         if (l && l.lastElementChild) l.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }, 100);
@@ -717,11 +1092,36 @@ function extractNicksFromText(t) {
     } catch (e) { return []; }
 }
 
-function updateNick(i, v) { recognizedNicks[i] = v.trim(); renderUnrecognizedNicks(); }
-function removeNick(i) { recognizedNicks.splice(i, 1); renderRecognizedNicks(); renderUnrecognizedNicks(); }
-function addEmptyNickField() { recognizedNicks.push(''); renderRecognizedNicks(); renderUnrecognizedNicks(); setTimeout(function() { const is = document.querySelectorAll('#recognizedNicksList input'); if (is.length > 0) is[is.length - 1].focus(); }, 100); }
+const raidOcrExcludedV18=new Set();
+let raidOcrGuildV18=null;
+let raidScreenshotsRevisionV18=0;
+function resetRaidScreenshotsV18() {
+    raidScreenshotsRevisionV18++;
+    for(const key of ['raid-ocr','raid-submit','raid-empty-nick','raid-submit-message','raid-add-nick'])invalidateClientTask_(key);
+    uploadedScreenshots=[];recognizedNicks=[];allRegisteredNicks=[];matchedNicksMap={};
+    raidOcrExcludedV18.clear();raidOcrGuildV18=null;
+    renderScreenshotsPreview();renderRecognizedNicks();renderUnrecognizedNicks();
+    for(const id of ['recognizedNicksBlock','ocrProgressBlock']){const el=document.getElementById(id);if(el)el.classList.add('hidden');}
+    const message=document.getElementById('dkpSubmitMessage');if(message)message.style.display='none';
+}
+async function loadRaidRosterV18(operationScope) {
+    const scope=operationScope||captureClientScope_({guild:true});
+    assertClientScope_(scope);
+    const guildScope=captureClientScope_({guild:true});
+    const res=await (await apiRequest({action:'getMyGuildRoster'},scope)).json();
+    assertClientScope_(scope);assertClientScope_(guildScope);
+    if(!res.success || typeof res.guildId!=='string' || !res.guildId || !Array.isArray(res.nicks) || !res.nicks.every(n=>typeof n==='string')) throw new Error(res.message||'Нет доступа к составу');
+    if(guildScope.guildId!==null&&guildScope.guildId!==res.guildId)throw new Error('Состав гильдии изменился. Обновите гильдию перед действием.');
+    if(raidOcrGuildV18!==null&&raidOcrGuildV18!==res.guildId)resetRaidScreenshotsV18();
+    if(raidOcrGuildV18!==res.guildId){recognizedNicks=[];raidOcrExcludedV18.clear();raidOcrGuildV18=res.guildId;}
+    allRegisteredNicks=res.nicks.slice();return res;
+}
+function updateNick(i,v) { if(v && (!allRegisteredNicks.includes(v)||recognizedNicks.some((n,j)=>j!==i&&n===v)))return; if(recognizedNicks[i])raidOcrExcludedV18.add(recognizedNicks[i]);if(v)raidOcrExcludedV18.delete(v);recognizedNicks[i]=v;renderRecognizedNicks();renderUnrecognizedNicks(); }
+function removeNick(i) { if(recognizedNicks[i])raidOcrExcludedV18.add(recognizedNicks[i]);recognizedNicks.splice(i,1);renderRecognizedNicks();renderUnrecognizedNicks(); }
+async function addEmptyNickField() {const task=beginClientTask_('raid-empty-nick',{guild:true});try{await loadRaidRosterV18(task);if(!clientScopeCurrent_(task))return;recognizedNicks.push('');renderRecognizedNicks();renderUnrecognizedNicks();}catch(e){if(!clientScopeCurrent_(task)||isClientScopeError_(e))return;showDkpSubmitMessage(e.message,'error');}}
 
 async function submitDkpSubmission() {
+    const scope=beginClientTask_('raid-submit',{guild:true});
     if (currentRole === 'Гость') { showDkpSubmitMessage('👁 Гости не могут', 'error'); return; }
     const s = document.getElementById('dkpEventSelect');
     const so = s.options[s.selectedIndex];
@@ -729,15 +1129,21 @@ async function submitDkpSubmission() {
     const en = so ? so.dataset.name : '';
     const ed = so ? so.dataset.dkp : 0;
     if (!eid) { showDkpSubmitMessage('Выберите мероприятие', 'error'); return; }
+    if(uploadedScreenshots.some(image=>image.status==='uploading')){showDkpSubmitMessage('Дождитесь загрузки скриншотов перед отправкой.','error');return;}
     const vn = recognizedNicks.filter(function(n) { return n && n.trim().length > 0; });
     if (vn.length === 0) { showDkpSubmitMessage('Добавьте игрока', 'error'); return; }
+    const revision=raidScreenshotsRevisionV18;
+    const nicksSnapshot=JSON.stringify(recognizedNicks);
+    const selectedScreenshots=uploadedScreenshots.filter(function(s) { return s.status === 'done' && s.screenshotId; });
+    const sids=selectedScreenshots.map(function(s){return s.screenshotId;});
+    const active=()=>clientScopeCurrent_(scope);
+    const sameDraft=()=>raidScreenshotsRevisionV18===revision&&JSON.stringify(recognizedNicks)===nicksSnapshot&&s.value===eid&&selectedScreenshots.every((image,i)=>uploadedScreenshots.includes(image)&&image.screenshotId===sids[i]);
     const b = document.getElementById('submitDkpBtn');
     if (b) { b.disabled = true; b.innerHTML = '<span class="loader"></span> Проверка...'; }
     try {
-        const vr = await apiRequest({ action: 'getAllPlayersForValidation' });
-        const vres = await vr.json();
-        if (!vres.success) throw new Error('Ошибка списка');
-        const asn = vres.nicks.map(function(n) { return String(n).toLowerCase(); });
+        const roster = await loadRaidRosterV18(scope);
+        if(!active()||!sameDraft())return;
+        const asn = roster.nicks.map(n=>n.toLowerCase());
         const inv = [];
         const vnl = [];
         for (let i = 0; i < vn.length; i++) {
@@ -751,21 +1157,24 @@ async function submitDkpSubmission() {
             return;
         }
         if (b) b.innerHTML = '<span class="loader"></span> Отправка...';
-        const sids = uploadedScreenshots.filter(function(s) { return s.status === 'done' && s.screenshotId; }).map(function(s) { return s.screenshotId; });
         const r = await apiRequest({
-                action: 'submitDKP',
-                nickname: currentUser,
+                action: 'submitGuildDKP',
+                guildId: roster.guildId,
                 eventId: eid,
                 eventName: en,
                 eventDkp: Number(ed),
                 screenshotIds: sids,
                 recognizedNicks: vnl
-            });
+            },scope);
         const res = await r.json();
+        if(!active()||!sameDraft())return;
         if (res.success) {
             showDkpSubmitMessage(res.message + ' (' + vnl.length + ')', 'success');
             uploadedScreenshots = [];
+            raidScreenshotsRevisionV18++;
+            invalidateClientTask_('raid-ocr');
             recognizedNicks = [];
+            raidOcrExcludedV18.clear();
             matchedNicksMap = {};
             renderScreenshotsPreview();
             const rb = document.getElementById('recognizedNicksBlock');
@@ -775,19 +1184,22 @@ async function submitDkpSubmission() {
             s.value = '';
         } else showDkpSubmitMessage(res.message, 'error');
     } catch (e) {
+        if(!active()||isClientScopeError_(e))return;
         showDkpSubmitMessage('Ошибка: ' + e.message, 'error');
     } finally {
+        if(!active())return;
         if (b) { b.disabled = false; b.innerHTML = '📤 Отправить'; }
     }
 }
 
 function showDkpSubmitMessage(t, ty) {
+    const scope=beginClientTask_('raid-submit-message',{guild:true});
     const m = document.getElementById('dkpSubmitMessage');
     if (!m) return;
     m.className = 'message ' + ty;
     m.innerText = t;
     m.style.display = 'block';
-    setTimeout(function() { m.style.display = 'none'; }, 8000);
+    setTimeout(function() { if(clientScopeCurrent_(scope)&&document.getElementById('dkpSubmitMessage')===m)m.style.display = 'none'; }, 8000);
 }
 
 function compressImage(b, ms, q) {
@@ -815,8 +1227,9 @@ function preprocessImage(b) {
         i.onload = function() {
             const c = document.createElement('canvas');
             const sc = 3;
-            c.width = i.width * sc;
-            c.height = i.height * sc;
+            const dimensions = ocrCanvasDimensionsV18(i, sc);
+            c.width = dimensions.width;
+            c.height = dimensions.height;
             const ctx = c.getContext('2d');
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
@@ -841,4 +1254,18 @@ function preprocessImage(b) {
         i.onerror = function() { resolve(b); };
         i.src = b;
     });
+}
+
+function parseCharacterStatsV18(text,type){
+    const rules=type===2?{bm:/^(?:боевая мощь|боев\.? мощь|бм|combat power|bm|cp)\s*[:=]?\s*(\d[\d ,.]*)$/i,level:/^(?:уровень|ур\.?|level|lv\.?)\s*[:=]?\s*(\d{1,3})$/i}:type===1?{attack:/^(?:атака|attack|atk)\s*[:=]?\s*(\d[\d ,.]*)$/i,defense:/^(?:защита|defense|defence|def)\s*[:=]?\s*(\d[\d ,.]*)$/i,evasion:/^(?:уклонение|evasion|eva)\s*[:=]?\s*(\d[\d ,.]*)$/i,accuracy:/^(?:меткость|accuracy|acc)\s*[:=]?\s*(\d[\d ,.]*)$/i}:{};
+    const result={};const lines=String(text).split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+    for(const [key,re] of Object.entries(rules)){
+        const found=new Set();
+        for(let i=0;i<lines.length;i++){
+            let m=lines[i].match(re);if(!m&&i+1<lines.length&&/^\d[\d ,.]*$/.test(lines[i+1]))m=(lines[i]+' '+lines[i+1]).match(re);
+            if(m){const n=Number(m[1].replace(/[ ,.]/g,''));if(Number.isSafeInteger(n)&&n>0&&n<=(key==='level'?200:1000000000))found.add(n);}
+        }
+        if(found.size===1)result[key]=[...found][0];
+    }
+    return result;
 }
