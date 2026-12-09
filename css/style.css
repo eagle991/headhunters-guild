@@ -1,5 +1,5 @@
 /* ============================================================
-   🎨 RF ONLINE NEXT v17.20 — ПОЛНЫЕ СТИЛИ
+   🎨 RF ONLINE NEXT v18.0-test59 — ПОЛНЫЕ СТИЛИ
    ============================================================ */
 
 :root {
@@ -1342,4 +1342,79 @@ body[data-theme="dark"] input:checked + .toggle-slider:before { background-color
 .no-pulse .event-timer-card.status-active::before,
 .no-pulse .event-timer-card.status-active .countdown-value {
   animation: none !important;
+}
+
+
+/* ============================================================
+   📱 TEST 44 — MOBILE, TOUCH AND ACCESSIBILITY
+   ============================================================ */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, input, select, textarea, [role="button"] { touch-action: manipulation; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible,
+[role="button"]:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ocr-review-hint { color:var(--text-dim); font-size:11px; line-height:1.45; margin:6px 0 8px; padding:7px 9px; border-left:3px solid var(--warning); background:var(--warning-soft); border-radius:var(--radius-sm); }
+
+@media (max-width:768px) {
+    body { background-attachment:scroll; font-size:14px; }
+    .screen { padding:8px; }
+    .panel, .top-tabs-container { padding:9px; }
+    .header-bar { align-items:flex-start; padding:9px; }
+    .user-info { width:100%; min-width:0; line-height:1.6; }
+    .tabs, .top-tabs-header { flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; scrollbar-width:thin; padding-bottom:5px; }
+    .tab-btn, .top-tab-btn { flex:0 0 auto; min-height:40px; white-space:nowrap; padding:8px 11px; }
+    .logout-btn, .theme-toggle, .notification-bell { min-height:40px; padding:7px 11px; }
+    .action-buttons { gap:6px; }
+    .action-buttons button, .btn-approve, .btn-reject, .btn-edit, .btn-compare, .btn-back, .btn-remove, .btn-role { min-height:38px; padding:7px 10px; }
+    .modal-overlay { padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); align-items:center; }
+    .modal-content { width:100%; max-width:100%; max-height:calc(100dvh - 16px); padding:16px 12px; overscroll-behavior:contain; }
+    .screenshot-upload-area, .screenshot-upload-block { min-height:112px; padding:12px; }
+    .screenshot-upload-block .upload-title { font-size:11px; }
+    .screenshot-upload-block .upload-hint { font-size:10px; }
+    .screenshot-upload-block .remove-screenshot { width:32px; height:32px; font-size:14px; }
+    .screenshot-thumb .remove-btn { width:32px; height:32px; font-size:13px; }
+    .zoom-controls { bottom:calc(10px + env(safe-area-inset-bottom)); gap:7px; padding:7px 9px; }
+    .zoom-btn { width:44px; height:44px; font-size:19px; }
+    .zoom-close-btn { width:44px; height:44px; top:calc(10px + env(safe-area-inset-top)); right:calc(10px + env(safe-area-inset-right)); }
+    .screenshot-zoom-modal { padding:calc(58px + env(safe-area-inset-top)) 8px calc(74px + env(safe-area-inset-bottom)); }
+    .zoom-image-container { max-width:100%; max-height:100%; }
+    .screenshot-zoom-modal img { max-width:100%; max-height:100%; }
+    .info-display { overflow-wrap:anywhere; word-break:normal; padding:14px; }
+    .info-display h1 { font-size:20px; letter-spacing:1px; }
+    .info-display h2 { font-size:15px; letter-spacing:1px; }
+    .ocr-progress { padding:10px; }
+    .progress-text { font-size:11px; }
+    .screenshots-preview { grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:8px; }
+    .parsed-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .parsed-stat-item input { min-height:40px; font-size:16px; }
+    .screen input, .screen select, .screen textarea, .modal-content input, .modal-content select, .modal-content textarea { font-size:16px; }
+    .table-scroll, .table-wrap, .data-table-wrap { max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+}
+
+@media (max-width:480px) {
+    .screen { padding:6px; }
+    .public-hero { height:180px; }
+    .public-title { font-size:21px; letter-spacing:1.5px; }
+    .public-subtitle { font-size:9px; letter-spacing:1px; }
+    .character-screenshot-upload { grid-template-columns:1fr; }
+    .screenshot-upload-block { min-height:126px; }
+    .dashboard-grid { grid-template-columns:1fr; }
+    .guild-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .data-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .form-row { grid-template-columns:1fr; }
+    .modal-content { border-radius:8px; }
+    .top-item { flex-wrap:wrap; }
+    .top-value { white-space:nowrap; }
+}
+
+@media (max-width:360px) {
+    .screen { padding:4px; }
+    .panel { padding:8px; }
+    .public-title { font-size:18px; }
+    .parsed-stats, .data-grid { grid-template-columns:1fr 1fr; }
+    .zoom-controls { gap:4px; padding:6px; }
+    .zoom-btn { width:40px; height:40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior:auto !important; animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; }
 }
