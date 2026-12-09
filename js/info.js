@@ -3,6 +3,7 @@
 // ============================================================
 
 async function loadInfoContent() {
+    const scope = beginClientTask_('info:loadInfoContent',{});
     const display = document.getElementById('infoContentDisplay');
     const editBtn = document.getElementById('infoEditBtn');
     const updatedBy = document.getElementById('infoUpdatedBy');
@@ -11,14 +12,15 @@ async function loadInfoContent() {
     if (editBtn) editBtn.style.display = (currentRole === 'Админ') ? 'inline-block' : 'none';
     display.innerHTML = '<div style="text-align:center;padding:16px;color:var(--accent);">Загрузка...</div>';
     try {
-        const r = await apiRequest({ action: 'getInfoContent' });
+        const r = await apiRequest({ action: 'getInfoContent' }, scope);
         const res = await r.json();
+        if (!clientScopeCurrent_(scope)) return;
         if (res.success) {
             display.innerHTML = renderMarkdown(res.content);
             if (updatedBy) updatedBy.innerText = '👤 ' + res.updatedBy;
             if (updatedAt) updatedAt.innerText = '📅 ' + res.updatedAt;
         } else display.innerHTML = '<div class="empty-state">❌ ' + escapeHtml(res.message) + '</div>';
-    } catch (e) { display.innerHTML = '<div class="empty-state">❌ Ошибка</div>'; }
+    } catch (e) { if (!clientScopeCurrent_(scope)) return; display.innerHTML = '<div class="empty-state">❌ Ошибка</div>'; }
 }
 
 function renderMarkdown(text) {
@@ -50,38 +52,68 @@ function renderMarkdown(text) {
     return html;
 }
 
-function showEditInfoModal() {
+async function showEditInfoModal() {
     if (currentRole !== 'Админ') { alert('⛔ Только администратор'); return; }
+    const scope = beginClientTask_('info:editInfo');
+    invalidateClientTask_('info:saveInfoContent');
     const textarea = document.getElementById('editInfoContent');
+    const initialContent = textarea.value;
     const msg = document.getElementById('editInfoMessage');
     if (msg) { msg.style.display = 'none'; msg.className = 'message'; }
-    apiRequest({ action: 'getInfoContent' })
-        .then(r => r.json())
-        .then(res => { if (res.success) textarea.value = res.content; })
-        .catch(e => console.error(e));
     document.getElementById('editInfoModal').classList.remove('hidden');
+    try {
+        const response = await apiRequest({action:'getInfoContent'}, scope);
+        const res = await response.json();
+        if (!clientScopeCurrent_(scope) || !isOpenClientModal_('editInfoModal')) return;
+        if (res.success) {
+            if (textarea.value === initialContent) textarea.value = res.content;
+            else if (msg) { msg.innerText = 'Текст с сервера получен. Ваши новые изменения в редакторе оставлены без замены.'; msg.style.display = 'block'; }
+        }
+    } catch (error) {
+        if (!clientScopeCurrent_(scope) || !isOpenClientModal_('editInfoModal')) return;
+        console.error(error);
+    }
 }
 
-function closeEditInfoModal() { document.getElementById('editInfoModal').classList.add('hidden'); }
+function closeEditInfoModal() {
+    invalidateClientTask_('info:editInfo');
+    invalidateClientTask_('info:saveInfoContent');
+    document.getElementById('editInfoModal').classList.add('hidden');
+}
+
+let infoSavePending_ = null;
 
 async function saveInfoContent() {
+    if (infoSavePending_ && clientScopeCurrent_(infoSavePending_)) return;
+    const scope = beginClientTask_('info:saveInfoContent',{});
+    invalidateClientTask_('info:editInfo');
+    if (!isOpenClientModal_('editInfoModal')) return;
     const content = document.getElementById('editInfoContent').value;
     const msg = document.getElementById('editInfoMessage');
     if (!content || content.trim().length === 0) { if (msg) { msg.className = 'message error'; msg.innerText = '❌ Пустое содержимое'; msg.style.display = 'block'; } return; }
     if (!confirm('Сохранить изменения?')) return;
+    const unchanged = () => {
+        if (document.getElementById('editInfoContent').value === content) return true;
+        if (msg) { msg.innerText = '✅ Отправленный текст сохранён. Новые изменения в форме ещё не сохранены.'; msg.style.display = 'block'; }
+        return false;
+    };
+    const pending = infoSavePending_ = captureClientScope_();
     if (msg) { msg.className = 'message'; msg.innerText = '⏳ Сохранение...'; msg.style.display = 'block'; }
     try {
-        const r = await apiRequest({ action: 'updateInfoContent', content: content, adminName: currentUser, role: currentRole });
+        const r = await apiRequest({ action: 'updateInfoContent', content: content, adminName: currentUser, role: currentRole }, scope);
         const res = await r.json();
+        if (!clientScopeCurrent_(scope) || !isOpenClientModal_('editInfoModal')) return;
         if (msg) {
-            if (res.success) { msg.className = 'message success'; msg.innerText = '✅ ' + res.message; setTimeout(function() { closeEditInfoModal(); loadInfoContent(); }, 1200); }
+            if (res.success) { msg.className = 'message success'; msg.innerText = '✅ ' + res.message; if (unchanged()) setTimeout(function() { if (!clientScopeCurrent_(scope) || !isOpenClientModal_('editInfoModal') || !unchanged()) return; closeEditInfoModal(); loadInfoContent(); }, 1200); }
             else { msg.className = 'message error'; msg.innerText = '❌ ' + res.message; }
         }
-    } catch (e) { if (msg) { msg.className = 'message error'; msg.innerText = '❌ Ошибка'; msg.style.display = 'block'; } }
+    } catch (e) { if (!clientScopeCurrent_(scope) || !isOpenClientModal_('editInfoModal')) return; if (msg) { msg.className = 'message error'; msg.innerText = '❌ Ошибка'; msg.style.display = 'block'; } }
+    finally { if (infoSavePending_ === pending) infoSavePending_ = null; }
 }
 
 function resetInfoToDefault() {
+    invalidateClientTask_('info:editInfo');
     if (!confirm('⚠️ Сбросить содержимое к стандартному?')) return;
-    document.getElementById('editInfoContent').value = '# 🌌 RF ONLINE NEXT — Полное руководство\n\nДобро пожаловать!\n\n---\n\n## 🏠 ГЛАВНАЯ\nЕдиный рейтинг с 6 вкладками.\n\n## 👤 КАБИНЕТ\nПерсональные данные, инвентарь, навыки, достижения.\n\n## 💰 DKP\nОчки лута с OCR-распознаванием.\n\n## 🔨 АУКЦИОН\n4 типа аукционов с подписками.\n\n## 🏰 ГИЛЬДИИ\nСоздание, управление, казна DKP.\n\n## 📊 АНАЛИТИКА\nДашборд администратора.\n\n*Версия: 17.20*';
+    document.getElementById('editInfoContent').value = '# 🌌 RF ONLINE NEXT — Полное руководство\n\nДобро пожаловать!\n\n---\n\n## 🏠 ГЛАВНАЯ\nЕдиный рейтинг с 6 вкладками.\n\n## 👤 КАБИНЕТ\nПерсональные данные, инвентарь, навыки, достижения.\n\n## 💰 DKP\nОчки лута с OCR-распознаванием.\n\n## 🔨 АУКЦИОН\n4 типа аукционов с подписками.\n\n## 🏰 ГИЛЬДИИ\nСоздание, управление, казна DKP.\n\n## 📊 АНАЛИТИКА\nДашборд администратора.\n\n*Версия: 18.0-test72*';
     alert('✅ Стандартное содержимое загружено. Нажмите "💾 Сохранить".');
 }
