@@ -7,6 +7,35 @@ const DAYS_OF_WEEK_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'С�
 
 let eventTimersData = [];
 let eventTimersInterval = null;
+let timerCreatePending_ = null;
+
+function timerCreateDraft_() {
+    return {
+        name: document.getElementById('newTimerName').value.trim(),
+        time: document.getElementById('newTimerTime').value,
+        dayOfWeek: Number(document.getElementById('newTimerDayOfWeek').value),
+        type: document.getElementById('newTimerType').value,
+        baseDate: document.getElementById('newTimerBaseDate').value
+    };
+}
+function timerCreateCanonical_(draft) {
+    return JSON.stringify(['createEventTimer', draft.name, draft.time, draft.dayOfWeek, draft.type, draft.type === 'biweekly' ? draft.baseDate : '']);
+}
+function timerCreateJournalKey_(user) { return 'rf_event_timer_create_v18:' + String(user || '').trim().toLowerCase(); }
+function timerCreateUuid_() {
+    if (globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function') return globalThis.crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const v = Math.floor(Math.random() * 16); return (c === 'x' ? v : (v & 3 | 8)).toString(16); });
+}
+function timerCreateJournal_(key) {
+    const raw = localStorage.getItem(key); if (!raw) return [];
+    try {
+        const entries = JSON.parse(raw);
+        if (Array.isArray(entries) && entries.length <= 30 && entries.every(entry => entry &&
+            typeof entry.id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(entry.id) &&
+            typeof entry.canonical === 'string' && entry.canonical.length <= 1000)) return entries;
+    } catch (_) {}
+    throw new Error('Повреждён журнал таймеров. Сверьте список перед повтором.');
+}
 
 // ============================================================
 // ⚙️ ГЛОБАЛЬНЫЕ НАСТРОЙКИ ТАЙМЕРОВ
@@ -24,15 +53,17 @@ let timerSettings = {
 };
 
 async function loadTimerSettings() {
+    const scope = beginClientTask_('timers:loadTimerSettings',{});
     try {
-        const r = await apiRequest({ action: 'getTimerSettings' });
+        const r = await apiRequest({ action: 'getTimerSettings' }, scope);
         const res = await r.json();
+        if (!clientScopeCurrent_(scope)) return;
         if (res.success && res.settings) {
             timerSettings = Object.assign({}, timerSettings, res.settings);
             applyTimerSettingsToForm();
             applyTimerSettingsToStyles();
         }
-    } catch (e) {
+    } catch (e) { if (!clientScopeCurrent_(scope)) return;
         console.error('Ошибка загрузки настроек таймеров:', e);
     }
 }
@@ -71,6 +102,7 @@ function applyTimerSettingsToStyles() {
 }
 
 async function saveTimerSettings() {
+    const scope = beginClientTask_('timers:saveTimerSettings',{});
     const msg = document.getElementById('timerSettingsMessage');
     
     const settings = {
@@ -97,8 +129,9 @@ async function saveTimerSettings() {
                 statusColorActive: settings.statusColorActive,
                 statusColorPassed: settings.statusColorPassed,
                 statusColorUpcoming: settings.statusColorUpcoming
-            });
+            }, scope);
         const res = await r.json();
+        if (!clientScopeCurrent_(scope)) return;
         
         if (msg) {
             if (res.success) {
@@ -112,11 +145,11 @@ async function saveTimerSettings() {
                 msg.innerText = '❌ ' + res.message;
             }
         }
-    } catch (e) {
+    } catch (e) { if (!clientScopeCurrent_(scope)) return;
         if (msg) { msg.className = 'message error'; msg.innerText = '❌ Ошибка'; msg.style.display = 'block'; }
     }
     
-    if (msg) { msg.style.display = 'block'; setTimeout(function() { msg.style.display = 'none'; }, 3000); }
+    if (msg) { msg.style.display = 'block'; setTimeout(function() { if (!clientScopeCurrent_(scope)) return; msg.style.display = 'none'; }, 3000); }
 }
 
 // ============================================================
@@ -124,15 +157,18 @@ async function saveTimerSettings() {
 // ============================================================
 
 async function loadEventTimers() {
+    const scope = beginClientTask_('timers:loadEventTimers',{});
     const container = document.getElementById('eventTimersContainer');
     if (!container) return;
     
     // Загружаем настройки параллельно
     await loadTimerSettings();
+    if (!clientScopeCurrent_(scope)) return;
     
     try {
-        const r = await apiRequest({ action: 'getEventTimers' });
+        const r = await apiRequest({ action: 'getEventTimers' }, scope);
         const res = await r.json();
+        if (!clientScopeCurrent_(scope)) return;
         
         if (res.success && res.timers && res.timers.length > 0) {
             eventTimersData = res.timers.filter(function(t) { return t.active !== false; });
@@ -141,18 +177,23 @@ async function loadEventTimers() {
         } else {
             container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-dim);grid-column:1/-1;">Нет активных таймеров</div>';
         }
-    } catch (e) {
+    } catch (e) { if (!clientScopeCurrent_(scope)) return;
         console.error('Ошибка загрузки таймеров:', e);
         container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--danger);grid-column:1/-1;">❌ Ошибка загрузки</div>';
     }
 }
 
 function startEventTimersUpdate() {
+    const scope = captureClientScope_();
     if (eventTimersInterval) clearInterval(eventTimersInterval);
-    eventTimersInterval = setInterval(renderEventTimers, 1000);
+    eventTimersInterval = setInterval(function() {
+        if (!clientScopeCurrent_(scope)) { stopEventTimersUpdate(); return; }
+        renderEventTimers();
+    }, 1000);
 }
 
 function stopEventTimersUpdate() {
+    invalidateClientTask_('timers:loadEventTimers');
     if (eventTimersInterval) {
         clearInterval(eventTimersInterval);
         eventTimersInterval = null;
@@ -368,15 +409,18 @@ function getTimeUntil(targetDate, now) {
 // ============================================================
 
 async function loadAdminTimers() {
+    const scope = beginClientTask_('timers:loadAdminTimers',{});
     await loadTimerSettings();
+    if (!clientScopeCurrent_(scope)) return;
     
     const list = document.getElementById('adminTimersList');
     if (!list) return;
     list.innerHTML = '<div style="text-align:center;padding:16px;color:var(--accent);">Загрузка...</div>';
     
     try {
-        const r = await apiRequest({ action: 'getEventTimers' });
+        const r = await apiRequest({ action: 'getEventTimers' }, scope);
         const res = await r.json();
+        if (!clientScopeCurrent_(scope)) return;
         
         if (res.success && res.timers && res.timers.length > 0) {
             let html = '';
@@ -410,62 +454,74 @@ async function loadAdminTimers() {
         } else {
             list.innerHTML = '<div class="empty-state">Нет таймеров</div>';
         }
-    } catch (e) {
+    } catch (e) { if (!clientScopeCurrent_(scope)) return;
         list.innerHTML = '<div class="empty-state">❌ Ошибка</div>';
     }
 }
 
 async function createEventTimer() {
-    const name = document.getElementById('newTimerName').value.trim();
-    const time = document.getElementById('newTimerTime').value;
-    const dayOfWeek = Number(document.getElementById('newTimerDayOfWeek').value);
-    const type = document.getElementById('newTimerType').value;
-    const baseDate = document.getElementById('newTimerBaseDate').value;
+    if (timerCreatePending_ && clientScopeCurrent_(timerCreatePending_)) return;
+    const scope = beginClientTask_('timers:createEventTimer',{});
+    const draft = timerCreateDraft_(), canonical = timerCreateCanonical_(draft);
+    const snapshot = canonical;
     const msg = document.getElementById('adminTimersMessage');
-    
-    if (!name || !time) {
-        if (msg) { msg.className = 'message error'; msg.innerText = '❌ Заполните все поля'; msg.style.display = 'block'; }
+
+    if (!draft.name || !draft.time || !Number.isInteger(draft.dayOfWeek) || draft.dayOfWeek < 0 || draft.dayOfWeek > 6) {
+        if (msg) { msg.className = 'message error'; msg.innerText = '❌ Заполните корректные поля таймера'; msg.style.display = 'block'; }
         return;
     }
-    
-    if (type === 'biweekly' && !baseDate) {
+    if (draft.type === 'biweekly' && !draft.baseDate) {
         if (msg) { msg.className = 'message error'; msg.innerText = '❌ Укажите базовую дату'; msg.style.display = 'block'; }
         return;
     }
-    
+
+    const pending = timerCreatePending_ = captureClientScope_();
     try {
-        const r = await apiRequest({
-                action: 'createEventTimer',
-                name: name,
-                time: time,
-                dayOfWeek: dayOfWeek,
-                isBiweekly: type === 'biweekly',
-                baseDate: type === 'biweekly' ? baseDate : '',
-                createdBy: currentUser,
-                role: currentRole
-            });
-        const res = await r.json();
-        
-        if (msg) {
-            if (res.success) {
-                msg.className = 'message success';
-                msg.innerText = '✅ ' + res.message;
-                document.getElementById('newTimerName').value = '';
-                loadAdminTimers();
-                loadEventTimers();
-            } else {
-                msg.className = 'message error';
-                msg.innerText = '❌ ' + res.message;
-            }
+        const user = String(currentUser || '').trim();
+        if (!user) throw new Error('Требуется войти в аккаунт');
+        const journalKey = timerCreateJournalKey_(user), entries = timerCreateJournal_(journalKey);
+        let entry = entries.find(item => item.canonical === canonical);
+        if (!entry) {
+            if (entries.length && !confirm('Есть неподтверждённый таймер. Сверьте список таймеров перед созданием другого. Продолжить?')) return;
+            if (entries.length >= 30) throw new Error('Слишком много неподтверждённых таймеров: требуется сверка');
+            entry = {id:timerCreateUuid_(), canonical};
+            entries.push(entry);
+            localStorage.setItem(journalKey, JSON.stringify(entries));
         }
+        const r = await apiRequest({
+            action: 'createEventTimer', requestId: entry.id,
+            name: draft.name, time: draft.time, dayOfWeek: draft.dayOfWeek,
+            isBiweekly: draft.type === 'biweekly', baseDate: draft.type === 'biweekly' ? draft.baseDate : '',
+            createdBy: user, role: currentRole
+        }, scope);
+        const res = await r.json();
+        if (!clientScopeCurrent_(scope)) return;
+        if (!res.success) throw new Error(res.message || 'Ошибка сервера');
+        if (res.requestId !== entry.id || typeof res.id !== 'string' || !res.id.startsWith('TIMER_' + entry.id + '_')) throw new Error('Сервер подтвердил другой ID таймера; проверьте список');
+
+        const remaining = timerCreateJournal_(journalKey).filter(item => item.id !== entry.id);
+        if (remaining.length) localStorage.setItem(journalKey, JSON.stringify(remaining));
+        else localStorage.removeItem(journalKey);
+        const unchanged = timerCreateCanonical_(timerCreateDraft_()) === snapshot;
+        if (unchanged) document.getElementById('newTimerName').value = '';
+        if (msg) {
+            msg.className = 'message success';
+            msg.innerText = '✅ ' + (res.message || 'Таймер создан') + (unchanged ? '' : ' Новые изменения в форме ещё не сохранены.');
+            msg.style.display = 'block';
+        }
+        loadAdminTimers();
+        loadEventTimers();
     } catch (e) {
-        if (msg) { msg.className = 'message error'; msg.innerText = '❌ Ошибка'; msg.style.display = 'block'; }
+        if (!clientScopeCurrent_(scope) || isClientScopeError_(e)) return;
+        if (msg) { msg.className = 'message error'; msg.innerText = '❌ ' + (e.message || 'Ошибка') + '; при неизвестном результате повторите исходное намерение с тем же ID.'; msg.style.display = 'block'; }
+    } finally {
+        if (timerCreatePending_ === pending) timerCreatePending_ = null;
+        if (clientScopeCurrent_(scope) && msg) msg.style.display = 'block';
     }
-    
-    if (msg) { msg.style.display = 'block'; setTimeout(function() { msg.style.display = 'none'; }, 3000); }
 }
 
 function openEditTimerModal(id, name, time, dayOfWeek, isBiweekly, baseDate, active) {
+    invalidateClientTask_('timers:saveEditTimer');
     document.getElementById('editTimerId').value = id;
     document.getElementById('editTimerName').value = name;
     document.getElementById('editTimerTime').value = time;
@@ -482,6 +538,7 @@ function openEditTimerModal(id, name, time, dayOfWeek, isBiweekly, baseDate, act
 }
 
 function closeEditTimerModal() {
+    invalidateClientTask_('timers:saveEditTimer');
     document.getElementById('editTimerModal').classList.add('hidden');
 }
 
@@ -492,6 +549,8 @@ function toggleEditTimerBiweekly() {
 }
 
 async function saveEditTimer() {
+    const scope = beginClientTask_('timers:saveEditTimer',{});
+    if (!isOpenClientModal_('editTimerModal')) return;
     const id = document.getElementById('editTimerId').value;
     const name = document.getElementById('editTimerName').value.trim();
     const time = document.getElementById('editTimerTime').value;
@@ -517,15 +576,16 @@ async function saveEditTimer() {
                 baseDate: type === 'biweekly' ? baseDate : '',
                 active: active,
                 role: currentRole
-            });
+            }, scope);
         const res = await r.json();
+        if (!clientScopeCurrent_(scope) || !isOpenClientModal_('editTimerModal')) return;
         
         if (msg) {
             if (res.success) {
                 msg.className = 'message success';
                 msg.innerText = '✅ ' + res.message;
                 msg.style.display = 'block';
-                setTimeout(function() {
+                setTimeout(function() { if (!clientScopeCurrent_(scope) || !isOpenClientModal_('editTimerModal')) return;
                     closeEditTimerModal();
                     loadAdminTimers();
                     loadEventTimers();
@@ -536,12 +596,13 @@ async function saveEditTimer() {
                 msg.style.display = 'block';
             }
         }
-    } catch (e) {
+    } catch (e) { if (!clientScopeCurrent_(scope) || !isOpenClientModal_('editTimerModal')) return;
         if (msg) { msg.className = 'message error'; msg.innerText = '❌ Ошибка'; msg.style.display = 'block'; }
     }
 }
 
 async function deleteEventTimer(id) {
+    const scope = captureClientScope_({});
     if (!confirm('Удалить таймер?')) return;
     try {
         const r = await apiRequest({
@@ -549,8 +610,9 @@ async function deleteEventTimer(id) {
                 id: id,
                 deletedBy: currentUser,
                 role: currentRole
-            });
+            }, scope);
         const res = await r.json();
+        if (!clientScopeCurrent_(scope)) return;
         if (res.success) {
             alert('✅ ' + res.message);
             loadAdminTimers();
@@ -558,7 +620,7 @@ async function deleteEventTimer(id) {
         } else {
             alert('❌ ' + res.message);
         }
-    } catch (e) {
+    } catch (e) { if (!clientScopeCurrent_(scope)) return;
         alert('❌ Ошибка: ' + e.message);
     }
 }
