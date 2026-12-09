@@ -1,8 +1,156 @@
+// Each tab retains the session it loaded or explicitly authenticated. A login
+// in another tab must not silently authorize requests from stale account UI.
+let activeApiSessionToken = localStorage.getItem('rf_session_token');
+// Every operation belongs to the identity that started it, including time spent
+// parsing a Response body or preparing an image before the next request.
+let clientAccountEpoch_ = 0, clientGuildEpoch_ = 0;
+const clientTaskGenerations_ = new Map();
+function clientGuildFingerprint_(guild) {
+    return JSON.stringify(guild ? [guild.id, guild.role] : [null, null]);
+}
+// Observe ordinary assignments as well as an in-place ID/role change seen on
+// the next read. An A -> B -> A assignment must not revive an old operation.
+if (typeof window !== 'undefined') {
+    const descriptor = Object.getOwnPropertyDescriptor(window, '_myGuild');
+    if (!descriptor || descriptor.configurable) {
+        let guild = window._myGuild || null, fingerprint = clientGuildFingerprint_(guild);
+        const sync = () => {
+            const next = clientGuildFingerprint_(guild);
+            if (next !== fingerprint) {
+                fingerprint = next; clientGuildEpoch_++;
+                if (typeof resetRaidScreenshotsV18 === 'function') resetRaidScreenshotsV18();
+            }
+        };
+        Object.defineProperty(window, '_myGuild', {
+            configurable:true, enumerable:true,
+            get() { sync(); return guild; },
+            set(value) { guild = value; sync(); }
+        });
+    }
+    if (typeof window.addEventListener === 'function') window.addEventListener('storage', event => {
+        if (event && (event.key === 'rf_session_token' || event.key === null) && event.oldValue !== event.newValue) clientAccountEpoch_++;
+    });
+}
+function captureClientScope_(options = {}) {
+    const guild = options.guild === true && typeof window !== 'undefined' ? window._myGuild : null;
+    return {
+        accountEpoch:clientAccountEpoch_, user:typeof currentUser === 'undefined' ? null : currentUser,
+        role:typeof currentRole === 'undefined' ? null : currentRole,
+        token:activeApiSessionToken, sharedToken:localStorage.getItem('rf_session_token'),
+        guildBound:options.guild === true, guildEpoch:clientGuildEpoch_, guildId:guild ? guild.id : null,
+        guildRole:guild ? guild.role : null
+    };
+}
+function beginClientTask_(key, options = {}) {
+    const generation = (clientTaskGenerations_.get(key) || 0) + 1;
+    clientTaskGenerations_.set(key, generation);
+    return Object.assign(captureClientScope_(options), {taskKey:key, taskGeneration:generation});
+}
+function invalidateClientTask_(key) {
+    clientTaskGenerations_.set(key, (clientTaskGenerations_.get(key) || 0) + 1);
+}
+function setClientIdentity_(user, role) {
+    if (currentUser !== user || currentRole !== role) clientAccountEpoch_++;
+    currentUser = user; currentRole = role;
+}
+function clientScopeCurrent_(scope) {
+    if (!scope || scope.accountEpoch !== clientAccountEpoch_ ||
+        scope.user !== (typeof currentUser === 'undefined' ? null : currentUser) ||
+        scope.role !== (typeof currentRole === 'undefined' ? null : currentRole) ||
+        scope.token !== activeApiSessionToken || scope.sharedToken !== localStorage.getItem('rf_session_token') ||
+        scope.token !== scope.sharedToken) return false;
+    if (scope.taskKey !== undefined && clientTaskGenerations_.get(scope.taskKey) !== scope.taskGeneration) return false;
+    if (scope.guildBound) {
+        const guild = typeof window === 'undefined' ? null : window._myGuild;
+        if (scope.guildEpoch !== clientGuildEpoch_ || scope.guildId !== (guild ? guild.id : null) || scope.guildRole !== (guild ? guild.role : null)) return false;
+    }
+    return true;
+}
+function clientScopeError_() {
+    const error = new Error('Сессия изменилась или выбран другой контекст. Повторите действие в текущем аккаунте.');
+    error.code = 'CLIENT_SCOPE_CHANGED';
+    return error;
+}
+function isClientScopeError_(error) { return !!error && error.code === 'CLIENT_SCOPE_CHANGED'; }
+function assertClientScope_(scope) { if (!clientScopeCurrent_(scope)) throw clientScopeError_(); }
+function apiResponseError_(action, detail) {
+    const readOnly = action === 'sessionInfo' || /^(?:get|list|quote)/.test(action || '');
+    const message = readOnly
+        ? 'Не удалось получить корректный ответ сервера.'
+        : 'Подтверждение записи от сервера не получено. Данные могли сохраниться. Проверьте результат перед повтором.';
+    const error = new Error(detail + ' ' + message);
+    error.code = 'API_RESPONSE_UNCONFIRMED';
+    return error;
+}
+function guardClientResponse_(response, scope, action) {
+    const readJson = response.json.bind(response);
+    Object.defineProperty(response, 'json', {configurable:true, value:async function() {
+        if (scope) assertClientScope_(scope);
+        try {
+            // A proxy/server HTTP failure cannot confirm a write even when its
+            // body happens to contain a truthy success value.
+            if (response.ok === false) throw apiResponseError_(action, 'HTTP ' + response.status + '.');
+            const result = await readJson();
+            if (scope) assertClientScope_(scope);
+            // Keep existing object-only reads without success compatible. Only
+            // the response envelope is checked, not arbitrary nested data.
+            if (result === null || typeof result !== 'object' || Array.isArray(result) ||
+                'success' in result && typeof result.success !== 'boolean') {
+                throw apiResponseError_(action, 'Некорректный формат ответа.');
+            }
+            return result;
+        } catch (error) {
+            if (scope) assertClientScope_(scope);
+            // Native JSON parse errors may quote a private HTML/proxy page.
+            // Preserve ordinary network/body errors and native used-body errors.
+            if (error && error.name === 'SyntaxError') throw apiResponseError_(action, 'Некорректный JSON ответа.');
+            throw error;
+        }
+    }});
+    if (typeof response.clone === 'function') {
+        const clone = response.clone.bind(response);
+        Object.defineProperty(response, 'clone', {configurable:true, value:function() {
+            if (scope) assertClientScope_(scope);
+            return guardClientResponse_(clone(), scope, action);
+        }});
+    }
+    return response;
+}
+function getActiveApiSessionToken_() { return activeApiSessionToken; }
+function apiSessionMatches_(token) {
+    return activeApiSessionToken === token && localStorage.getItem('rf_session_token') === token;
+}
+function requireCurrentApiSession_() {
+    const token = activeApiSessionToken;
+    if (!apiSessionMatches_(token)) throw new Error('Сессия изменилась в другой вкладке. Обновите страницу или войдите заново.');
+    return token;
+}
+function setActiveApiSessionToken_(token) {
+    if (typeof token !== 'string' || !token) throw new Error('Сервер не выдал сессию');
+    localStorage.setItem('rf_session_token', token);
+    activeApiSessionToken = token;
+    clientAccountEpoch_++;
+}
+function clearActiveApiSessionToken_() {
+    const token = activeApiSessionToken;
+    activeApiSessionToken = null;
+    clientAccountEpoch_++;
+    // Do not erase a newer login from another tab.
+    if (localStorage.getItem('rf_session_token') !== token) return false;
+    localStorage.removeItem('rf_session_token');
+    localStorage.removeItem('rf_session');
+    return true;
+}
+
 // Shared transport. Coalesce only concurrent identical catalog requests.
 const pendingCatalogRequests = new Map();
 const coalescedCatalogActions = new Set(['getSkills','getSkillsWithRarity','getItems','getItemsWithIcons','getEquipmentSections','getEquipmentSectionsList','getEventIcon','getItemIcon','getSkillIcon','getProfessionIcon','getAllProfessionIcons']);
-function apiRequest(payload) {
-    const body = JSON.stringify(Object.assign({}, payload, {sessionToken: localStorage.getItem('rf_session_token')}));
+// Before using a configured endpoint, verify that it serves the matching release.
+// A successful probe is cached for 60 seconds; newer v18 servers also reject
+// mismatched versions on every operation. A failed probe never permits a write.
+let releaseProbe = null, releaseVerifiedUntil = 0;
+function rawApiRequest(payload, sessionToken) {
+    const body = JSON.stringify(Object.assign({}, payload, {sessionToken,clientVersion:APP_VERSION}));
     const send = () => fetch(SCRIPT_URL, {method:'POST',body,redirect:'follow'});
     if (!coalescedCatalogActions.has(payload.action)) return send();
     let pending = pendingCatalogRequests.get(body);
@@ -11,4 +159,134 @@ function apiRequest(payload) {
         pendingCatalogRequests.set(body,pending);
     }
     return pending.then(response => response.clone());
+}
+function releaseMismatch() {
+    return {success:false,code:'CLIENT_VERSION_MISMATCH',message:'Версии сайта и сервера различаются. Установите frontend и backend одной сборки.'};
+}
+function snapshotApiPayload_(payload) {
+    // Transport accepts JSON data. Detach nested form objects before a release
+    // probe or a Web Lock can yield to another edit of the caller's draft.
+    return JSON.parse(JSON.stringify(payload));
+}
+function verifyApiRelease() {
+    if (typeof SCRIPT_URL_BASE === 'string' && SCRIPT_URL_BASE === 'REPLACE_WITH_TEST_APPS_SCRIPT_URL') return Promise.resolve({success:false,code:'BACKEND_NOT_CONFIGURED',message:'Сервер TEST 59 ещё не подключён. Используется только предпросмотр интерфейса.'});
+    if (Date.now() < releaseVerifiedUntil) return Promise.resolve(null);
+    if (!releaseProbe) {
+        releaseProbe = (async () => {
+            const response = guardClientResponse_(await rawApiRequest({action:'getVersion'},null), null, 'getVersion');
+            const result = await response.json();
+            if (result.success === false && ['MIGRATION_MAINTENANCE','RUNTIME_NOT_READY','SERVER_BUSY'].includes(result.code)) return result;
+            if (result.success !== true || result.version !== APP_VERSION) return releaseMismatch();
+            releaseVerifiedUntil = Date.now()+60000;
+            return null;
+        })().finally(() => { releaseProbe = null; });
+    }
+    return releaseProbe;
+}
+async function apiRequest(payload, operationScope) {
+    payload = snapshotApiPayload_(payload);
+    if (payload.action === 'getVersion') {
+        if (typeof SCRIPT_URL_BASE === 'string' && SCRIPT_URL_BASE === 'REPLACE_WITH_TEST_APPS_SCRIPT_URL') return new Response(JSON.stringify({success:false,code:'BACKEND_NOT_CONFIGURED',message:'Сервер TEST 59 ещё не подключён.'}),{headers:{'Content-Type':'application/json'}});
+        return guardClientResponse_(await rawApiRequest(payload,null), null, payload.action);
+    }
+    if (payload.action === 'logoutSession') {
+        // Capture/send before logout clears local state. Revocation is the only
+        // request allowed to use this tab's old token after another tab logs in.
+        const token = activeApiSessionToken;
+        if (!token) return new Response(JSON.stringify({success:true}),{headers:{'Content-Type':'application/json'}});
+        return guardClientResponse_(await rawApiRequest({action:'logoutSession'}, token), null, payload.action);
+    }
+    const signingIn = ['login','register','registerGuest'].includes(payload.action);
+    const scope = signingIn ? null : operationScope || captureClientScope_();
+    if (scope) assertClientScope_(scope);
+    const token = signingIn ? localStorage.getItem('rf_session_token') : requireCurrentApiSession_();
+    let blocked;
+    try { blocked = await verifyApiRelease(); }
+    catch (error) { if (scope) assertClientScope_(scope); throw error; }
+    if (scope) assertClientScope_(scope);
+    if (blocked) {
+        const response = new Response(JSON.stringify(blocked),{headers:{'Content-Type':'application/json'}});
+        return guardClientResponse_(response, scope, payload.action);
+    }
+    if (localStorage.getItem('rf_session_token') !== token || !signingIn && !apiSessionMatches_(token)) throw new Error('Сессия изменилась во время запроса. Повторите действие после проверки аккаунта.');
+    let response;
+    try { response = await rawApiRequest(payload, signingIn ? null : token); }
+    catch (error) { if (scope) assertClientScope_(scope); throw error; }
+    if (scope) assertClientScope_(scope);
+    if (!signingIn && !apiSessionMatches_(token)) throw new Error('Сессия изменилась во время запроса. Повторите действие после проверки аккаунта.');
+    return guardClientResponse_(response, scope, payload.action);
+}
+
+// Persist unresolved financial intents before sending. A retry reuses the same ID.
+// No session token is stored in this journal; it is local to this browser/account.
+const guildFinancialInFlight = new Set();
+function guildFinancialStorageKey(action) { return 'rf_pending_financial_v18:' + String(currentUser).toLowerCase() + ':' + action; }
+function getPendingGuildFinancialOperation(action) {
+    const raw = localStorage.getItem(guildFinancialStorageKey(action));
+    if (!raw) return null;
+    try { const r = JSON.parse(raw); if (r && typeof r.id === 'string' && r.payload && r.payload.action === action) return r; } catch (_) {}
+    throw new Error('Повреждена локальная запись операции. Проверьте историю DKP перед повтором.');
+}
+function guildFinancialPayloadEqual_(left, right, actor) {
+    const actorKey = typeof actor === 'string' ? actor.toLowerCase() : '';
+    const fields = {donateToGuild:'playerName',adjustGuildDKP:'requester',distributeGuildTreasury:'requester'};
+    const canonical = payload => {
+        const actorField = fields[payload && payload.action];
+        const visit = (value, top) => {
+            if (Array.isArray(value)) return ['array', value.map(item => visit(item, false))];
+            if (value !== null && typeof value === 'object') return ['object', Object.keys(value).sort().map(key => {
+                let next = value[key];
+                // Only known actor aliases may differ by case, and only when
+                // both still identify the authenticated caller. All intent
+                // values (including target, reason and array order) stay exact.
+                if (top && key === actorField && actorKey && typeof next === 'string' && next.toLowerCase() === actorKey) next = actorKey;
+                return [key, visit(next, false)];
+            })];
+            return ['value', value];
+        };
+        return JSON.stringify(visit(payload, true));
+    };
+    return canonical(left) === canonical(right);
+}
+async function requestGuildFinancialOperation(payload, operationScope) {
+    const scope = operationScope || captureClientScope_({guild:true});
+    assertClientScope_(scope);
+    payload = snapshotApiPayload_(payload);
+    const key = guildFinancialStorageKey(payload.action);
+    if (guildFinancialInFlight.has(key)) throw new Error('Операция уже отправляется');
+    const token = requireCurrentApiSession_();
+    if (!token || !currentUser) throw new Error('Войдите в аккаунт перед финансовой операцией');
+    const locks = globalThis.navigator && globalThis.navigator.locks;
+    if (!locks || typeof locks.request !== 'function') throw new Error('Для безопасных финансовых операций требуется браузер с поддержкой Web Locks (HTTPS).');
+    guildFinancialInFlight.add(key);
+    try {
+        return await locks.request(key, {mode:'exclusive',ifAvailable:true}, async lock => {
+        assertClientScope_(scope);
+        if (!lock) throw new Error('Финансовая операция уже выполняется в другой вкладке');
+        if (guildFinancialStorageKey(payload.action) !== key || !apiSessionMatches_(token)) throw new Error('Аккаунт или сессия изменились');
+        let pending = getPendingGuildFinancialOperation(payload.action);
+        if (pending && !guildFinancialPayloadEqual_(pending.payload, payload, scope.user)) {
+            if (!confirm('Есть предыдущая операция без подтверждённого результата. Проверьте историю DKP. Создать другую операцию вместо неё?')) throw new Error('Предыдущая операция сохранена для повтора');
+            pending = null;
+        }
+        assertClientScope_(scope);
+        if (pending) payload = snapshotApiPayload_(pending.payload);
+        if (!pending) {
+            if (!globalThis.crypto || typeof globalThis.crypto.randomUUID !== 'function') throw new Error('Для финансовых операций требуется HTTPS и современный браузер');
+            pending = {id:globalThis.crypto.randomUUID(),payload};
+            localStorage.setItem(key,JSON.stringify(pending));
+        }
+        const response = await apiRequest({...payload,operationId:pending.id}, scope);
+        const result = await response.json();
+        assertClientScope_(scope);
+        if (guildFinancialStorageKey(payload.action) !== key || !apiSessionMatches_(token)) throw new Error('Сессия изменилась во время финансовой операции. Проверьте историю после входа.');
+        if (result.success) {
+            if (result.operationId !== pending.id) throw new Error('Сервер не подтвердил идентификатор операции. Проверьте версию сервера и историю DKP.');
+            // Never remove a different intent written by another client version.
+            const stored = JSON.parse(localStorage.getItem(key) || 'null');
+            if (stored && stored.id === pending.id) localStorage.removeItem(key);
+        }
+        return result;
+        });
+    } finally { guildFinancialInFlight.delete(key); }
 }
