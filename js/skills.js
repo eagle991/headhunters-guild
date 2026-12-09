@@ -2,13 +2,34 @@
 // 🎯 НАВЫКИ ИГРОКА
 // ============================================================
 
-async function loadPlayerSkills() {
+let playerSkillsSavePending_ = null, adminSkillCreatePending_ = null;
+
+function playerSkillsDraft_() {
+    const selected = [];
+    const checkboxes = document.querySelectorAll('#skillsList .skill-checkbox');
+    for (let i = 0; i < checkboxes.length; i++) if (checkboxes[i].checked && allSkills[i]) selected.push(allSkills[i].name);
+    return selected;
+}
+
+function playerSkillsSavedDraftCurrent_(saved) {
+    if (!saved) return true;
+    if (!clientScopeCurrent_(saved.scope)) return false;
+    if (JSON.stringify(playerSkillsDraft_()) === saved.snapshot) return true;
+    const message = document.getElementById('skillsMessage');
+    if (message) { message.innerText = '✅ Отправленные навыки сохранены. Новые изменения в форме ещё не сохранены.'; message.style.display = 'block'; }
+    return false;
+}
+
+async function loadPlayerSkills(savedDraft) {
+    const task = beginClientTask_('loadPlayerSkills');
     try {
-        const sr = await apiRequest({ action: 'getSkills' });
+        const sr = await apiRequest({ action: 'getSkills' }, task);
         const sres = await sr.json();
-        if (sres.success) allSkills = sres.skills;
-        const r = await apiRequest({ action: 'getPlayerSkills', nickname: currentUser });
+        if (!clientScopeCurrent_(task) || !playerSkillsSavedDraftCurrent_(savedDraft)) return;
+        const r = await apiRequest({ action: 'getPlayerSkills', nickname: currentUser }, task);
         const res = await r.json();
+        if (!clientScopeCurrent_(task) || !playerSkillsSavedDraftCurrent_(savedDraft)) return;
+        if (sres.success) allSkills = sres.skills;
         const f = document.getElementById('skillsForm');
         const am = document.getElementById('skillsApprovedMessage');
         const ss = document.getElementById('skillsStatus');
@@ -27,7 +48,7 @@ async function loadPlayerSkills() {
                         const skillName = res.data.skills[i];
                         const skillObj = allSkills.find(function(s) { return s.name === skillName; });
                         const s = skillObj || { name: skillName, color: 'Белый', rarity: 'common' };
-                        const color = s.color || 'Белый';
+                        const color = safeSkillColor_(s.color);
                         const borderColor = colorMap[color] || 'var(--border)';
                         html += '<div class="approved-skill-badge" style="border-color:' + borderColor + ';">';
                         html += '<div id="approvedSkillIcon_' + i + '" class="icon-preview-cabinet" style="width:32px;height:32px;border:2px solid ' + borderColor + ';"><span class="icon-placeholder" style="font-size:8px;">...</span></div>';
@@ -39,7 +60,7 @@ async function loadPlayerSkills() {
                         const skillName = res.data.skills[i];
                         const skillObj = allSkills.find(function(s) { return s.name === skillName; });
                         const s = skillObj || { name: skillName, color: 'Белый' };
-                        const color = s.color || 'Белый';
+                        const color = safeSkillColor_(s.color);
                         const borderColor = colorMap[color] || 'var(--border)';
                         loadApprovedSkillIconWithColor(s.name, 'approvedSkillIcon_' + i, borderColor);
                     }
@@ -69,7 +90,7 @@ async function loadPlayerSkills() {
             myPlayerSkills = { skills: [], status: '' };
         }
         buildSkillsForm();
-    } catch (e) { console.error(e); }
+    } catch (e) { if (!clientScopeCurrent_(task) || !playerSkillsSavedDraftCurrent_(savedDraft) || isClientScopeError_(e)) return; console.error(e); }
 }
 
 function buildSkillsForm() {
@@ -83,24 +104,29 @@ function buildSkillsForm() {
     for (let i = 0; i < allSkills.length; i++) {
         const s = allSkills[i];
         const ic = ps.indexOf(s.name) !== -1;
-        const rarity = s.rarity || 'common';
-        const color = s.color || 'Белый';
+        const rarity = safeSkillRarity_(s.rarity);
+        const color = safeSkillColor_(s.color);
         const borderColor = colorMap[color] || 'var(--border)';
         const rc = useRarity ? 'rarity-' + rarity : '';
         const rb = useRarity ? '<span class="rarity-badge ' + rc + '">' + rl[rarity] + '</span>' : '';
         const cb = '<span class="skill-color-badge skill-color-' + color + '" style="border-color:' + borderColor + ';">' + color + '</span>';
         html += '<div class="skill-item ' + (ic ? 'checked' : '') + '" onclick="toggleSkill(this, \'' + escapeForOnclick(s.name) + '\')">';
-        html += '<input type="checkbox" class="skill-checkbox" ' + (ic ? 'checked' : '') + ' onclick="event.stopPropagation(); toggleSkill(this.parentElement, \'' + escapeForOnclick(s.name) + '\');">';
+        html += '<input type="checkbox" class="skill-checkbox" ' + (ic ? 'checked' : '') + ' onclick="event.stopPropagation()" onchange="syncSkillSelection(this)">';
         html += '<div class="skill-name">' + escapeHtml(s.name) + rb + cb + '</div></div>';
     }
     l.innerHTML = html;
 }
 
 async function loadApprovedSkillIconWithColor(n, containerId, borderColor) {
+    const task = beginClientTask_('approved-skill-icon:' + containerId + '');
+    const target = document.getElementById(containerId);
+    if (!target) return;
     try {
-        const r = await apiRequest({ action: 'getSkillIcon', skillName: n });
+        const r = await apiRequest({ action: 'getSkillIcon', skillName: n }, task);
         const res = await r.json();
+        if (!clientScopeCurrent_(task)) return;
         const c = document.getElementById(containerId);
+        if (c !== target || target.isConnected === false) return;
         
         if (!c) {
             console.warn('Контейнер навыка не найден:', containerId);
@@ -114,33 +140,43 @@ async function loadApprovedSkillIconWithColor(n, containerId, borderColor) {
             c.innerHTML = '<span class="icon-placeholder" style="font-size:8px;">Нет</span>';
             c.style.border = '2px solid ' + borderColor;
         }
-    } catch (e) {
+    } catch (e) { if (!clientScopeCurrent_(task) || isClientScopeError_(e)) return;
         console.error('Ошибка загрузки иконки навыка:', n, e);
     }
 }
 
 function toggleSkill(el, n) {
     const cb = el.querySelector('.skill-checkbox');
-    if (cb) { cb.checked = !cb.checked; el.classList.toggle('checked', cb.checked); }
+    if (cb) { cb.checked = !cb.checked; syncSkillSelection(cb); }
+}
+
+function syncSkillSelection(checkbox) {
+    if (checkbox && checkbox.parentElement) checkbox.parentElement.classList.toggle('checked', checkbox.checked);
 }
 
 async function savePlayerSkills(e) {
     e.preventDefault();
+    if (playerSkillsSavePending_ && clientScopeCurrent_(playerSkillsSavePending_)) return;
+    const task = beginClientTask_('savePlayerSkills');
     const b = document.getElementById('saveSkillsBtn');
     const m = document.getElementById('skillsMessage');
     if (b) { b.disabled = true; b.innerHTML = '<span class="loader"></span> ...'; }
-    const cbs = document.querySelectorAll('#skillsList .skill-checkbox');
-    const sel = [];
-    for (let i = 0; i < cbs.length; i++) { if (cbs[i].checked) sel.push(allSkills[i].name); }
+    const sel = playerSkillsDraft_();
+    const saved = {scope:task, snapshot:JSON.stringify(sel)};
+    const pending = playerSkillsSavePending_ = captureClientScope_();
     try {
-        const r = await apiRequest({ action: 'savePlayerSkills', nickname: currentUser, skills: sel });
+        const r = await apiRequest({ action: 'savePlayerSkills', nickname: currentUser, skills: sel }, task);
         const res = await r.json();
+        if (!clientScopeCurrent_(task)) return;
         if (m) {
-            if (res.success) { m.className = 'message success'; m.innerText = res.message; setTimeout(loadPlayerSkills, 1000); }
+            if (res.success) {
+                m.className = 'message success'; m.innerText = res.message;
+                if (playerSkillsSavedDraftCurrent_(saved)) setTimeout(function() { if (playerSkillsSavedDraftCurrent_(saved)) loadPlayerSkills(saved); }, 1000);
+            }
             else { m.className = 'message error'; m.innerText = res.message; }
         }
-    } catch (err) { if (m) { m.className = 'message error'; m.innerText = 'Ошибка.'; } }
-    finally { if (b) { b.disabled = false; b.innerText = 'Отправить'; } if (m) m.style.display = 'block'; }
+    } catch (err) { if (!clientScopeCurrent_(task) || isClientScopeError_(err)) return; if (m) { m.className = 'message error'; m.innerText = 'Ошибка.'; } }
+    finally { if (playerSkillsSavePending_ === pending) playerSkillsSavePending_ = null; if (!clientScopeCurrent_(task)) return; if (b) { b.disabled = false; b.innerText = 'Отправить'; } if (m) m.style.display = 'block'; }
 }
 
 // ============================================================
@@ -148,10 +184,12 @@ async function savePlayerSkills(e) {
 // ============================================================
 
 async function loadAdminSkills() {
+    const task = beginClientTask_('loadAdminSkills');
     try {
         const an = isFeatureEnabled('skillRarity') ? 'getSkillsWithRarity' : 'getSkills';
-        const r = await apiRequest({ action: an });
+        const r = await apiRequest({ action: an }, task);
         const res = await r.json();
+        if (!clientScopeCurrent_(task)) return;
         const l = document.getElementById('adminSkillsList');
         if (!l) return;
         const rl = { 'common': 'Обычный', 'uncommon': 'Необычный', 'rare': 'Редкий', 'epic': 'Эпический', 'legendary': 'Легендарный' };
@@ -162,8 +200,8 @@ async function loadAdminSkills() {
             for (let i = 0; i < res.skills.length; i++) {
                 const s = res.skills[i];
                 const sn = s.name.replace(/[^a-zA-Z0-9а-яА-Я]/g, '_');
-                const rarity = s.rarity || 'common';
-                const color = s.color || 'Белый';
+                const rarity = safeSkillRarity_(s.rarity);
+                const color = safeSkillColor_(s.color);
                 const borderColor = colorMap[color] || 'var(--border)';
                 html += '<div class="admin-skill-item"><div style="display:flex;align-items:center;gap:6px;flex:1;"><div id="skillIcon_' + sn + '" class="icon-preview-small" style="border:2px solid ' + borderColor + ';" onclick="openIconModal(\'skill\',\'' + escapeForOnclick(s.name) + '\',\'' + escapeForOnclick(s.name) + '\')"><span class="icon-placeholder">...</span></div><div><span class="admin-skill-name">' + escapeHtml(s.name) + '</span>';
                 if (s.isAdminCreated) html += '<span class="admin-skill-tag">Админ</span>';
@@ -179,20 +217,26 @@ async function loadAdminSkills() {
             l.innerHTML = html;
             for (let i = 0; i < res.skills.length; i++) {
                 const s = res.skills[i];
-                const color = s.color || 'Белый';
+                const color = safeSkillColor_(s.color);
                 const borderColor = colorMap[color] || 'var(--border)';
                 loadSkillIconWithColor(s.name, borderColor);
             }
         } else l.innerHTML = '<div class="empty-state">Пусто</div>';
-    } catch (e) { console.error(e); }
+    } catch (e) { if (!clientScopeCurrent_(task) || isClientScopeError_(e)) return; console.error(e); }
 }
 
 async function loadSkillIconWithColor(n, borderColor) {
+    const task = beginClientTask_('skill-icon:' + String(n).replace(/[^a-zA-Z0-9а-яА-Я]/g, '_') + '');
+    const targetId = 'skillIcon_' + n.replace(/[^a-zA-Z0-9а-яА-Я]/g, '_');
+    const target = document.getElementById(targetId);
+    if (!target) return;
     try {
-        const r = await apiRequest({ action: 'getSkillIcon', skillName: n });
+        const r = await apiRequest({ action: 'getSkillIcon', skillName: n }, task);
         const res = await r.json();
+        if (!clientScopeCurrent_(task)) return;
         const sn = n.replace(/[^a-zA-Z0-9а-яА-Я]/g, '_');
         const c = document.getElementById('skillIcon_' + sn);
+        if (c !== target || target.isConnected === false) return;
         
         if (!c) {
             console.warn('Контейнер иконки навыка не найден:', 'skillIcon_' + sn);
@@ -206,51 +250,69 @@ async function loadSkillIconWithColor(n, borderColor) {
             c.innerHTML = '<span class="icon-placeholder">Нет</span>';
             c.style.border = '2px solid ' + borderColor;
         }
-    } catch (e) {
+    } catch (e) { if (!clientScopeCurrent_(task) || isClientScopeError_(e)) return;
         console.error('Ошибка загрузки иконки навыка:', n, e);
     }
 }
 
 async function setSkillColor(n, c) {
+    const task = beginClientTask_('setSkillColor');
     try {
-        const r = await apiRequest({ action: 'setSkillColor', skillName: n, color: c, role: currentRole });
+        const r = await apiRequest({ action: 'setSkillColor', skillName: n, color: c, role: currentRole }, task);
         const res = await r.json();
+        if (!clientScopeCurrent_(task)) return;
         if (res.success) loadAdminSkills();
         else alert('❌ ' + res.message);
-    } catch (e) { alert('❌ Ошибка'); }
+    } catch (e) { if (!clientScopeCurrent_(task) || isClientScopeError_(e)) return; alert('❌ Ошибка'); }
 }
 
 async function addSkill(e) {
     e.preventDefault();
+    if (adminSkillCreatePending_ && clientScopeCurrent_(adminSkillCreatePending_)) return;
+    const task = beginClientTask_('addSkill');
     const i = document.getElementById('newSkillName');
     const m = document.getElementById('adminSkillsMessage');
+    const name = String(i.value || '').trim();
+    if (!name || name.length > 200) { if (m) { m.className = 'message error'; m.innerText = 'Название навыка: 1–200 символов'; m.style.display = 'block'; } return; }
+    const pending = adminSkillCreatePending_ = captureClientScope_();
     try {
-        const r = await apiRequest({ action: 'addSkill', skillName: i.value });
+        const r = await apiRequest({ action: 'addSkill', skillName: name }, task);
         const res = await r.json();
+        if (!clientScopeCurrent_(task)) return;
         if (m) {
-            if (res.success) { m.className = 'message success'; m.innerText = res.message; i.value = ''; setTimeout(function() { loadAdminSkills(); m.style.display = 'none'; }, 800); }
+            if (res.success) {
+                const unchanged = String(i.value || '').trim() === name;
+                m.className = 'message success'; m.innerText = res.message + (unchanged ? '' : ' Новые изменения в форме ещё не сохранены.'); m.style.display = 'block';
+                if (unchanged) i.value = '';
+                setTimeout(function() { if (!clientScopeCurrent_(task)) return; loadAdminSkills(); if (unchanged && i.value === '') m.style.display = 'none'; }, 800);
+            }
             else { m.className = 'message error'; m.innerText = res.message; m.style.display = 'block'; }
         }
-    } catch (err) { if (m) { m.className = 'message error'; m.innerText = 'Ошибка.'; m.style.display = 'block'; } }
+    } catch (err) { if (!clientScopeCurrent_(task) || isClientScopeError_(err)) return; if (m) { m.className = 'message error'; m.innerText = 'Ошибка.'; m.style.display = 'block'; } }
+    finally { if (adminSkillCreatePending_ === pending) adminSkillCreatePending_ = null; }
 }
 
 async function removeSkill(n) {
+    const task = beginClientTask_('removeSkill');
     if (!confirm('Удалить "' + n + '"?')) return;
     const m = document.getElementById('adminSkillsMessage');
     try {
-        const r = await apiRequest({ action: 'removeSkill', skillName: n });
+        const r = await apiRequest({ action: 'removeSkill', skillName: n }, task);
         const res = await r.json();
+        if (!clientScopeCurrent_(task)) return;
         if (m) {
-            if (res.success) { m.className = 'message success'; m.innerText = res.message; setTimeout(function() { loadAdminSkills(); m.style.display = 'none'; }, 800); }
+            if (res.success) { m.className = 'message success'; m.innerText = res.message; setTimeout(function() { if (!clientScopeCurrent_(task)) return; loadAdminSkills(); m.style.display = 'none'; }, 800); }
             else { m.className = 'message error'; m.innerText = res.message; m.style.display = 'block'; }
         }
-    } catch (e) { if (m) { m.className = 'message error'; m.innerText = 'Ошибка.'; m.style.display = 'block'; } }
+    } catch (e) { if (!clientScopeCurrent_(task) || isClientScopeError_(e)) return; if (m) { m.className = 'message error'; m.innerText = 'Ошибка.'; m.style.display = 'block'; } }
 }
 
 async function loadPendingSkills() {
+    const task = beginClientTask_('loadPendingSkills');
     try {
-        const r = await apiRequest({ action: 'getPendingSkills' });
+        const r = await apiRequest({ action: 'getPendingSkills' }, task);
         const res = await r.json();
+        if (!clientScopeCurrent_(task)) return;
         const l = document.getElementById('pendingSkillsList');
         if (!l) return;
         if (res.success && res.players.length > 0) {
@@ -265,21 +327,25 @@ async function loadPendingSkills() {
             }
             l.innerHTML = html;
         } else l.innerHTML = '<div class="empty-state">Нет</div>';
-    } catch (e) { console.error(e); }
+    } catch (e) { if (!clientScopeCurrent_(task) || isClientScopeError_(e)) return; console.error(e); }
 }
 
 async function approveSkills(n) {
+    const task = beginClientTask_('approveSkills');
     try {
-        const r = await apiRequest({ action: 'approveSkills', nickname: n });
+        const r = await apiRequest({ action: 'approveSkills', nickname: n }, task);
         const res = await r.json();
+        if (!clientScopeCurrent_(task)) return;
         if (res.success) { alert('✅ ' + res.message); loadPendingSkills(); }
-    } catch (e) {}
+    } catch (e) { if (!clientScopeCurrent_(task) || isClientScopeError_(e)) return;}
 }
 
 async function rejectSkills(n) {
+    const task = beginClientTask_('rejectSkills');
     try {
-        const r = await apiRequest({ action: 'rejectSkills', nickname: n });
+        const r = await apiRequest({ action: 'rejectSkills', nickname: n }, task);
         const res = await r.json();
+        if (!clientScopeCurrent_(task)) return;
         if (res.success) { alert('✅ ' + res.message); loadPendingSkills(); }
-    } catch (e) {}
+    } catch (e) { if (!clientScopeCurrent_(task) || isClientScopeError_(e)) return;}
 }
