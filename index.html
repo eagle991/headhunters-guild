@@ -2,14 +2,15 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <title>RF Online Next</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body data-theme="light">
+<div id="backendPreviewNotice" role="status" hidden style="position:sticky;top:0;z-index:10000;padding:9px 12px;text-align:center;background:#fff4d6;color:#7a4b00;border-bottom:1px solid #e7c76a;font:600 12px Arial,sans-serif;">Предпросмотр RF ONLINE NEXT v18 TEST-67: сервер ещё не подключён. Вход, ставки, DKP и запись данных временно недоступны; это только просмотр интерфейса.</div>
 
 <!-- 🏠 ПУБЛИЧНЫЙ ЭКРАН -->
 <div id="publicScreen" class="screen active">
@@ -34,7 +35,7 @@
         </div>
     </div>
     <div id="publicLoginPrompt" style="text-align:center;padding:30px;color:var(--text-dim);font-family:var(--font-display);font-size:12px;">🔒 Топы доступны после входа</div>
-    <div class="footer">© RF Online Next | v17.20</div>
+    <div class="footer">© RF Online Next | v18.0-test72</div>
 </div>
 
 <!-- 🔐 ЭКРАН АВТОРИЗАЦИИ -->
@@ -125,6 +126,7 @@
 
     <!-- 🏠 ГЛАВНАЯ -->
     <div id="homeContent" class="panel">
+        <div id="announcementsBlock" style="display:none;margin-bottom:12px;"></div>
         <div class="top-tabs-container" style="margin-bottom:14px;">
             <div class="top-tabs-header">
                 <button class="top-tab-btn active" onclick="switchTopTab('bm','mainTopList',this)">🏆 По БМ</button>
@@ -169,18 +171,19 @@
             <div id="characterScreenshotsBlock" class="hidden" style="margin:10px 0;padding:10px;background:var(--bg-soft);border:1px solid var(--border);border-radius:var(--radius-sm);">
                 <div style="font-family:var(--font-display);font-size:11px;color:var(--accent);font-weight:700;margin-bottom:8px;text-transform:uppercase;">📸 Автозаполнение из скриншотов</div>
                 <div class="character-screenshot-upload">
-                    <div class="screenshot-upload-block" id="screenshotBlock1" onclick="document.getElementById('charScreenshot1').click()">
-                        <div class="upload-title">⚔️ Скриншот 1: СТАТЫ</div>
-                        <div id="screenshotPreview1" style="min-height:100px;display:flex;align-items:center;justify-content:center;color:var(--text-dim);font-size:10px;width:100%;">Нажмите или перетащите<br><span style="font-size:9px;margin-top:3px;display:block;">Атака / Защита / Меткость / Уклонение</span></div>
-                        <input type="file" id="charScreenshot1" accept="image/*" style="display:none;" onchange="handleCharacterScreenshot(event,1)">
-                    </div>
-                    <div class="screenshot-upload-block" id="screenshotBlock2" onclick="document.getElementById('charScreenshot2').click()">
-                        <div class="upload-title">📊 Скриншот 2: БМ и УРОВЕНЬ</div>
+                    <div class="screenshot-upload-block" id="screenshotBlock2" role="button" tabindex="0" aria-label="Загрузить скриншот боевой мощи и уровня" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('charScreenshot2').click();}" onclick="document.getElementById('charScreenshot2').click()">
+                        <div class="upload-title">📊 Скриншот 1: БМ и УРОВЕНЬ</div>
                         <div id="screenshotPreview2" style="min-height:100px;display:flex;align-items:center;justify-content:center;color:var(--text-dim);font-size:10px;width:100%;">Нажмите или перетащите<br><span style="font-size:9px;margin-top:3px;display:block;">Боевая мощь + Уровень</span></div>
-                        <input type="file" id="charScreenshot2" accept="image/*" style="display:none;" onchange="handleCharacterScreenshot(event,2)">
+                        <input type="file" id="charScreenshot2" accept="image/jpeg,image/png,image/webp" aria-label="Файл скриншота БМ и уровня" style="display:none;" onchange="handleCharacterScreenshot(event,2)">
+                    </div>
+                    <div class="screenshot-upload-block" id="screenshotBlock1" role="button" tabindex="0" aria-label="Загрузить скриншот атаки, защиты, меткости и уклонения" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('charScreenshot1').click();}" onclick="document.getElementById('charScreenshot1').click()">
+                        <div class="upload-title">⚔️ Скриншот 2: СТАТЫ</div>
+                        <div id="screenshotPreview1" style="min-height:100px;display:flex;align-items:center;justify-content:center;color:var(--text-dim);font-size:10px;width:100%;">Нажмите или перетащите<br><span style="font-size:9px;margin-top:3px;display:block;">Атака / Защита / Меткость / Уклонение</span></div>
+                        <input type="file" id="charScreenshot1" accept="image/jpeg,image/png,image/webp" aria-label="Файл скриншота характеристик" style="display:none;" onchange="handleCharacterScreenshot(event,1)">
                     </div>
                 </div>
-                <div id="charScreenshotOcrProgress" class="ocr-progress hidden" style="margin-top:8px;">
+                <div class="ocr-review-hint">OCR выполняется в браузере. Перед сохранением проверьте распознанные значения вручную.</div>
+                <div id="charScreenshotOcrProgress" class="ocr-progress hidden" role="status" aria-live="polite" style="margin-top:8px;">
                     <div class="progress-text" id="charOcrProgressText">Распознавание...</div>
                     <div class="progress-bar"><div class="progress-bar-fill" id="charOcrProgressBar"></div></div>
                 </div>
@@ -266,7 +269,7 @@
     <!-- 💰 DKP -->
     <div id="dkpContent" class="panel hidden">
         <div class="dkp-mode-tabs">
-            <button class="dkp-mode-tab active" id="dkpModeGlobal" onclick="switchDkpMode('global')">💼 Глобальные DKP</button>
+            <button class="dkp-mode-tab active" id="dkpModeGlobal" onclick="switchDkpMode('global')">💼 Мои DKP и рейды</button>
             <button class="dkp-mode-tab guild-mode" id="dkpModeGuild" onclick="switchDkpMode('guild')">🏰 Гильдейские DKP</button>
         </div>
         <div id="dkpGlobalContent">
@@ -335,9 +338,9 @@
                         <div class="panel-title">⚙️ Управление DKP гильдии</div>
                         <div class="guild-actions-bar">
                             <button class="guild-action-btn-mini" onclick="showAdjustGuildDkpModal()">💰 Изменить DKP</button>
-                            <button class="guild-action-btn-mini" onclick="showGuildPendingDkpModal()">📋 Заявки (<span id="guildPendingCount">0</span>)</button>
-                            <button class="guild-action-btn-mini" onclick="showGuildEventsModal()">🎯 Мероприятия</button>
-                            <button class="guild-action-btn-mini" onclick="showGuildSettingsModal()">⚙️ Настройки</button>
+                            <button class="guild-action-btn-mini" onclick="openGuildAdminTabV18('pending')">📋 Заявки</button>
+                            <button class="guild-action-btn-mini" onclick="openGuildAdminTabV18('events')">🎯 Мероприятия</button>
+                            <button class="guild-action-btn-mini" onclick="openGuildAdminTabV18('settings')">⚙️ Настройки</button>
                         </div>
                     </div>
                 </div>
@@ -348,11 +351,13 @@
     <!-- 🔨 АУКЦИОН -->
     <div id="auctionContent" class="panel hidden">
         <div class="tabs">
-            <button class="tab-btn active" id="tabAuctionActive" onclick="switchAuctionTab('active',event)">🔨 Активные</button>
-            <button class="tab-btn" id="tabAuctionCompleted" onclick="switchAuctionTab('completed',event)">✅ Завершённые</button>
-            <button class="tab-btn hidden" id="tabAuctionCreate" onclick="switchAuctionTab('create',event)">➕ Создать</button>
+            <button class="tab-btn active" id="tabAuctionGuild" onclick="switchAuctionTab('guild',event)">🏰 Торги гильдии (v18)</button>
+            <button style="display:none" class="tab-btn" id="tabAuctionActive" onclick="switchAuctionTab('active',event)">🔨 Активные</button>
+            <button style="display:none" class="tab-btn" id="tabAuctionCompleted" onclick="switchAuctionTab('completed',event)">✅ Завершённые</button>
+            <button style="display:none" class="tab-btn hidden" id="tabAuctionCreate" onclick="switchAuctionTab('create',event)">➕ Создать</button>
         </div>
-        <div id="auctionActiveContent">
+        <div id="auctionGuildContent"><div id="guildAuctionPanelV18"></div></div>
+        <div id="auctionActiveContent" class="hidden">
             <div style="margin-bottom:8px;"><div class="panel-title" style="font-size:11px;">🏆 Последние победы</div><div id="auctionRecentWins"></div></div>
             <div id="activeAuctionsList"></div>
         </div>
@@ -538,9 +543,9 @@
                 <div class="panel-title" style="font-size:11px;">⚡ Быстрые действия лидера</div>
                 <div class="guild-actions-bar">
                     <button class="guild-action-btn-mini" onclick="showGuildDkpHistoryModal()">💰 DKP</button>
-                    <button class="guild-action-btn-mini" onclick="showGuildEventsModal()">🎯 Мероприятия</button>
-                    <button class="guild-action-btn-mini" onclick="showGuildSettingsModal()">⚙️ Настройки</button>
-                    <button class="guild-action-btn-mini" onclick="showGuildPendingDkpModal()">📋 Заявки</button>
+                    <button class="guild-action-btn-mini" onclick="openGuildAdminTabV18('events')">🎯 Мероприятия</button>
+                    <button class="guild-action-btn-mini" onclick="openGuildAdminTabV18('settings')">⚙️ Настройки</button>
+                    <button class="guild-action-btn-mini" onclick="openGuildAdminTabV18('pending')">📋 Заявки</button>
                 </div>
             </div>
         </div>
@@ -548,6 +553,32 @@
             <button class="submit-btn" style="flex:1;min-width:140px;" onclick="showCreateGuildModal()">➕ Создать гильдию</button>
             <button class="submit-btn" style="flex:1;min-width:140px;" onclick="loadGuilds()">🔄 Обновить</button>
             <button class="submit-btn" style="flex:1;min-width:140px;" onclick="showMyInvitationsModal()">📨 Мои приглашения</button>
+        </div>
+        <div class="panel" id="guildMaterialsPanel" style="margin-bottom:14px;">
+          <div class="panel-title">📦 Гильдбанк материалов и крафт (TEST-72)</div>
+          <div style="font-size:11px;color:var(--text-dim);margin-bottom:10px;">Операции учитываются после подтверждения офицером. Сайт не переносит предметы внутри игры.</div>
+          <button type="button" class="submit-btn" onclick="loadGuildMaterialsV18()">🔄 Обновить материалы</button>
+          <div id="guildMaterialsStatus" role="status" style="margin:8px 0;"></div>
+          <div id="guildMaterialsStock" style="margin:8px 0;"></div>
+          <div id="guildMaterialsRequests" style="margin:8px 0;"></div>
+          <div id="guildMaterialsRecipes" style="margin:8px 0;"></div>
+          <div class="form-row-2">
+            <div class="form-group"><label>ID материала</label><input id="materialItemId" maxlength="64" placeholder="ore_001"></div>
+            <div class="form-group"><label>Количество</label><input id="materialQuantity" type="number" min="1" max="1000000" value="1"></div>
+          </div>
+          <button type="button" class="submit-btn" onclick="submitGuildMaterialsV18()">📤 Заявка на сдачу</button>
+          <div id="guildMaterialOfficer" class="hidden" style="margin-top:12px;">
+            <div class="panel-title" style="font-size:12px;">Управление складом (права DKP)</div>
+            <div class="form-row-2"><div class="form-group"><label>Название материала</label><input id="materialName"></div><div class="form-group"><label>DKP за штуку</label><input id="materialPrice" type="number" min="0" max="1000000" value="0"></div></div>
+            <button type="button" class="submit-btn" onclick="setGuildMaterialPriceV18()">💾 Сохранить цену</button>
+            <div class="form-group"><label>Причина выдачи со склада</label><input id="materialWithdrawReason" placeholder="Выдано игроку в игре"></div>
+            <button type="button" class="submit-btn" onclick="withdrawGuildMaterialV18()">📥 Списать со склада</button>
+            <div class="panel-title" style="font-size:12px;margin-top:12px;">Рецепт крафта</div>
+            <div class="form-row-2"><div class="form-group"><label>ID рецепта</label><input id="craftRecipeId" placeholder="recipe_001"></div><div class="form-group"><label>Название</label><input id="craftRecipeName"></div></div>
+            <div class="form-row-2"><div class="form-group"><label>ID результата</label><input id="craftResultItem"></div><div class="form-group"><label>Количество результата</label><input id="craftResultQty" type="number" min="1" value="1"></div></div>
+            <div class="form-group"><label>Ингредиенты (JSON, пример: [{&quot;itemId&quot;:&quot;ore_001&quot;,&quot;quantity&quot;:3}])</label><textarea id="craftIngredients" rows="2"></textarea></div>
+            <button type="button" class="submit-btn" onclick="createGuildRecipeV18()">⚒️ Добавить рецепт</button>
+          </div>
         </div>
         <div class="chart-container" style="margin-bottom:12px;">
             <div class="chart-title">🏆 Рейтинг гильдий</div>
@@ -561,13 +592,13 @@
     <div id="analyticsContent" class="panel hidden">
         <div class="panel-title">📊 Аналитика</div>
         <div id="adminDashboard" style="display:none;">
-            <div class="panel-title" style="font-size:11px;">📈 Дашборд администратора</div>
+            <div class="panel-title" style="font-size:11px;">📈 Статистика своей гильдии</div>
             <div id="dashboardGrid" class="dashboard-grid"></div>
             <div class="chart-container">
                 <div class="chart-title">🔥 Популярные предметы</div>
                 <div id="popularItemsList" class="popular-items-list"></div>
             </div>
-            <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+            <div id="legacyAdminExport" style="display:none;gap:8px;margin-top:12px;flex-wrap:wrap;">
                 <button class="submit-btn" style="flex:1;min-width:140px;" onclick="exportData('players')">📥 Игроки</button>
                 <button class="submit-btn" style="flex:1;min-width:140px;" onclick="exportData('auctions')">📥 Аукционы</button>
                 <button class="submit-btn" style="flex:1;min-width:140px;" onclick="exportData('guilds')">📥 Гильдии</button>
@@ -589,10 +620,11 @@
                 </div>
             </div>
             <div class="chart-container">
-                <div class="chart-title">📅 Посещаемость (3 месяца)</div>
+                <div class="chart-title">📅 Посещаемость (90 дней)</div>
                 <div class="stat-row">
                     <div class="stat-box"><div class="stat-box-label">✓ Посещено</div><div class="stat-box-value" style="color:var(--success);" id="attendedEvents">0</div></div>
                     <div class="stat-box"><div class="stat-box-label">✕ Пропущено</div><div class="stat-box-value" style="color:var(--danger);" id="missedEvents">0</div></div>
+                    <div class="stat-box"><div class="stat-box-label">Уважительная причина</div><div class="stat-box-value" id="excusedEvents">0</div></div>
                 </div>
             </div>
             <div class="chart-container">
@@ -619,6 +651,8 @@
 
     <!-- 🏰 АДМИНКА ГИЛЬДИИ -->
     <div id="guildAdminContent" class="panel hidden">
+        <div id="guildAdminAccessNotice" class="info-hint warning hidden" role="status" aria-live="polite"></div>
+        <div id="guildAdminPanel">
         <div class="panel-title">🏰 Админка гильдии</div>
         <div id="guildAdminInfo" class="guild-dkp-panel">
             <div class="guild-dkp-header">
@@ -673,6 +707,7 @@
             </div>
             <div id="guildAdminInvitesList"></div>
         </div>
+        </div>
     </div>
 
     <!-- ⚙ АДМИНКА -->
@@ -681,19 +716,21 @@
             <button class="tab-btn active" id="tabAdminPlayers" onclick="switchAdminTab('players',event)">📋 Игроки</button>
             <button class="tab-btn" id="tabAdminSkillsPending" onclick="switchAdminTab('skillsPending',event)">🔍 Навыки</button>
             <button class="tab-btn" id="tabAdminEquipmentPending" onclick="switchAdminTab('equipmentPending',event)">🛡 Экип</button>
-            <button class="tab-btn" id="tabAdminDkpPending" onclick="switchAdminTab('dkpPending',event)">💰 Заявки</button>
+            <button style="display:none" class="tab-btn" id="tabAdminDkpPending" onclick="switchAdminTab('dkpPending',event)">💰 Заявки</button>
             <button class="tab-btn" id="tabAdminEvents" onclick="switchAdminTab('events',event)">🎯 Мероприятия</button>
-            <button class="tab-btn" id="tabAdminDkpAdjust" onclick="switchAdminTab('dkpAdjust',event)">💵 Ручное</button>
+            <button style="display:none" class="tab-btn" id="tabAdminDkpAdjust" onclick="switchAdminTab('dkpAdjust',event)">💵 Ручное</button>
             <button class="tab-btn" id="tabAdminSkills" onclick="switchAdminTab('skills',event)">🎯 Навыки</button>
             <button class="tab-btn" id="tabAdminItems" onclick="switchAdminTab('items',event)">⚔ Предметы</button>
             <button class="tab-btn hidden" id="tabAdminUsers" onclick="switchAdminTab('users',event)">👥 Юзеры</button>
             <button class="tab-btn" id="tabAdminSettings" onclick="switchAdminTab('settings',event)">⚙ Настройки</button>
             <button class="tab-btn" id="tabAdminFeatures" onclick="switchAdminTab('features',event)">⚙️ Функции</button>
             <button class="tab-btn" id="tabAdminTimers" onclick="switchAdminTab('timers',event)">⏰ Таймеры</button>
+            <button class="tab-btn" id="tabAdminAnnouncements" onclick="switchAdminTab('announcements',event)">📢 Объявления</button>
             <button class="tab-btn" id="tabAdminLog" onclick="switchAdminTab('log',event)">📝 Лог</button>
             <button class="tab-btn" id="tabAdminMissing" onclick="switchAdminTab('missing',event)">📋 Пробелы</button>
             <button class="tab-btn" id="tabAdminExport" onclick="switchAdminTab('export',event)">📤 Экспорт</button>
             <button class="tab-btn" id="tabAdminTwinks" onclick="switchAdminTab('twinks',event)">🔗 Твинки</button>
+            <button class="tab-btn hidden" id="tabAdminUpdates" onclick="switchAdminTab('updates',event)">⬆ Обновления</button>
         </div>
         <div id="adminPlayersContent"><div id="pendingPlayersList"></div><div id="adminMessage" class="message"></div></div>
         <div id="adminSkillsPendingContent" class="hidden"><div id="pendingSkillsList"></div></div>
@@ -809,12 +846,12 @@
                 <div class="settings-card-title">🎭 Иконки профессий</div>
                 <div id="professionIconsList"></div>
             </div>
-            <div class="settings-card">
+            <div class="settings-card" style="display:none">
                 <div class="settings-card-title">💾 Резервное копирование DKP</div>
                 <button class="submit-btn" style="background:var(--success);border-color:var(--success);color:#fff;" onclick="archiveDKP()">💾 Создать архив</button>
                 <div id="archiveMessage" class="message"></div>
             </div>
-            <div class="settings-card">
+            <div class="settings-card" style="display:none">
                 <div class="settings-card-title">🔨 Настройки аукциона</div>
                 <div class="settings-row"><div class="settings-label">Запрет повторных побед:</div><div class="settings-value"><label class="toggle-switch"><input type="checkbox" id="auctionRepeatBanEnabled"><span class="toggle-slider"></span></label></div></div>
                 <div class="settings-row"><div class="settings-label">Период запрета:</div><div class="settings-value"><select id="auctionRepeatBanPeriod"><option value="week">Неделя</option><option value="month">Месяц</option><option value="custom_days">Свои дни</option><option value="forever">Навсегда</option></select></div></div>
@@ -833,7 +870,7 @@
                 <button class="submit-btn" style="margin-top:8px;" onclick="saveAuctionSettings()">💾 Сохранить</button>
                 <div id="auctionSettingsMessage" class="message"></div>
             </div>
-            <div class="settings-card">
+            <div class="settings-card" style="display:none">
                 <div class="settings-card-title">💰 Коэффициент DKP за мероприятия</div>
                 <div class="settings-row"><div class="settings-label">Включить:</div><div class="settings-value"><label class="toggle-switch"><input type="checkbox" id="eventCoefEnabled"><span class="toggle-slider"></span></label></div></div>
                 <div class="settings-row"><div class="settings-label">Режим:</div><div class="settings-value"><select id="eventCoefMode"><option value="disabled">Выключен</option><option value="all">Для всех</option><option value="selective">Выборочно</option></select></div></div>
@@ -842,7 +879,7 @@
                 <button class="submit-btn" style="margin-top:8px;" onclick="saveEventCoefficientSettings()">💾 Сохранить</button>
                 <div id="eventCoefSettingsMessage" class="message"></div>
             </div>
-            <div class="settings-card">
+            <div class="settings-card" style="display:none">
                 <div class="settings-card-title">👥 Индивидуальные коэффициенты</div>
                 <div class="settings-row"><div class="settings-label">Игрок:</div><div class="settings-value"><select id="playerEventCoefSelect" onchange="loadPlayerEventCoefSettings()"><option value="">— Выберите —</option></select></div></div>
                 <div id="playerEventCoefForm" style="display:none;">
@@ -853,7 +890,7 @@
                     <div id="playerEventCoefMessage" class="message"></div>
                 </div>
             </div>
-            <div class="settings-card">
+            <div class="settings-card" style="display:none">
                 <div class="settings-card-title">⚠️ Глобальные штрафы</div>
                 <div class="settings-row"><div class="settings-label">Включить:</div><div class="settings-value"><label class="toggle-switch"><input type="checkbox" id="penaltyEnabled"><span class="toggle-slider"></span></label></div></div>
                 <div class="settings-row"><div class="settings-label">Процент (%):</div><div class="settings-value"><input type="number" id="penaltyPercent" min="0" max="100" value="10" style="width:80px;"></div></div>
@@ -863,7 +900,7 @@
                 <div style="display:flex;gap:6px;margin-top:8px;"><button class="submit-btn" style="flex:1;" onclick="savePenaltySettings()">💾 Сохранить</button><button class="submit-btn dkp-btn" style="flex:1;" onclick="applyPenalties()">⚡ Применить</button></div>
                 <div id="penaltySettingsMessage" class="message"></div>
             </div>
-            <div class="settings-card">
+            <div class="settings-card" style="display:none">
                 <div class="settings-card-title">👥 Индивидуальные штрафы</div>
                 <div class="settings-row"><div class="settings-label">Игрок:</div><div class="settings-value"><select id="playerPenaltySelect" onchange="loadPlayerPenaltySettings()"><option value="">— Выберите —</option></select></div></div>
                 <div id="playerPenaltyForm" style="display:none;">
@@ -876,6 +913,15 @@
                     <div id="playerPenaltyMessage" class="message"></div>
                 </div>
             </div>
+        </div>
+        <div id="adminAnnouncementsContent" class="hidden">
+            <div class="panel-title">📢 Объявления платформы</div>
+            <div class="form-group"><label for="newAnnouncementTitle">Заголовок</label><input id="newAnnouncementTitle" type="text" maxlength="200"></div>
+            <div class="form-group"><label for="newAnnouncementType">Тип</label><select id="newAnnouncementType"><option value="info">🔵 Информация</option><option value="event">🟡 Событие</option><option value="important">🔴 Важно</option><option value="success">🟢 Успех</option></select></div>
+            <div class="form-group"><label for="newAnnouncementMessage">Сообщение</label><textarea id="newAnnouncementMessage" maxlength="10000"></textarea></div>
+            <button type="button" class="submit-btn" onclick="createAnnouncement()">📢 Опубликовать</button>
+            <div id="announcementsMessage" class="message"></div>
+            <div id="adminAnnouncementsList" style="margin-top:12px;"></div>
         </div>
         <div id="adminFeaturesContent" class="hidden"><div class="panel-title">⚙️ Функции сайта</div><div id="featuresList"></div></div>
 <div id="adminTimersContent" class="hidden">
@@ -1036,6 +1082,54 @@
             <div id="adminTwinksList"></div>
             <div id="twinksMessage" class="message"></div>
         </div>
+
+        <div id="adminUpdatesContent" class="hidden">
+            <div class="panel-title">⬆ Центр автоматических обновлений</div>
+            <div class="settings-card" style="margin-bottom:12px;">
+                <div class="settings-card-title">🔌 Однократное подключение сайта</div>
+                <div style="font-size:10px;color:var(--text-dim);line-height:1.5;margin-bottom:10px;">
+                    Подключение требуется один раз. После него обновления TEST и FINAL можно будет загружать здесь без ручного копирования файлов.
+                    Для GitHub нужен Fine-grained token с доступом Contents: Read and write только к репозиторию сайта.
+                    <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Создать GitHub token</a>.
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Владелец GitHub</label><input id="releaseGithubOwner" type="text" maxlength="39" placeholder="username или organization"></div>
+                    <div class="form-group"><label>Репозиторий сайта</label><input id="releaseGithubRepo" type="text" maxlength="100" placeholder="rf-online-next-site"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Ветка GitHub Pages</label><input id="releaseGithubBranch" type="text" maxlength="120" value="main"></div>
+                    <div class="form-group"><label>Папка публикации (обычно пусто)</label><input id="releaseGithubSitePrefix" type="text" maxlength="120" placeholder="оставить пустым для корня"></div>
+                </div>
+                <div class="form-group"><label>GitHub token (сохраняется только на сервере)</label><input id="releaseGithubToken" type="password" autocomplete="new-password" placeholder="github_pat_…"></div>
+                <button type="button" class="submit-btn" onclick="saveReleaseUpdaterConfig()">🔐 Подключить GitHub</button>
+                <div id="releaseUpdaterConfigMessage" class="message"></div>
+            </div>
+            <div class="settings-card" style="margin-bottom:12px;">
+                <div class="settings-card-title">📡 Состояние установщика</div>
+                <div id="releaseUpdaterStatus"><div class="empty-state">Загрузка состояния…</div></div>
+                <button type="button" class="submit-btn" style="margin-top:8px;" onclick="loadReleaseUpdaterStatus()">🔄 Проверить подключение</button>
+                <button type="button" class="submit-btn" style="margin-top:8px;display:none;" id="inspectReleaseTransactionButton" onclick="inspectReleaseTransaction()">🔍 Сверить зависшую транзакцию (без изменений)</button>
+                <div id="releaseUpdaterInspection" style="margin-top:8px;"></div>
+                <button type="button" class="submit-btn" id="finalizeVerifiedReleaseTransactionButton" style="display:none;margin-top:8px;" onclick="finalizeVerifiedReleaseTransaction()">✅ Подтвердить полностью установленный релиз без повторной загрузки</button>
+            </div>
+            <div class="settings-card" style="margin-bottom:12px;">
+                <div class="settings-card-title">📦 Установить обновление</div>
+                <div style="font-size:10px;color:var(--text-dim);line-height:1.5;margin-bottom:10px;">
+                    Загружай только подписанный архив UPDATE, который я подготовил для текущей версии. Полный CLEAN-архив предназначен для резервного хранения, а не для загрузки в установщик.
+                    Установщик проверит подпись, совместимость и SHA-256, создаст резервную версию Apps Script, обновит backend и отправит клиентские файлы в GitHub Pages.
+                </div>
+                <div class="form-group"><label>ZIP обновления</label><input type="file" id="releaseUpdateZip" accept=".zip,application/zip"></div>
+                <button type="button" id="previewReleaseUpdateButton" class="submit-btn" onclick="previewReleaseUpdateFile()" disabled>🔍 Проверить обновление</button>
+                <div id="releaseUpdatePreview" style="margin-top:10px;"></div>
+                <button type="button" id="installReleaseUpdateButton" class="submit-btn" style="display:none;margin-top:10px;" onclick="installReleaseUpdate()">🚀 Создать backup и установить</button>
+                <div id="releaseUpdaterInstallMessage" class="message"></div>
+            </div>
+            <div class="settings-card">
+                <div class="settings-card-title">🕘 История обновлений</div>
+                <div id="releaseUpdaterHistory"><div class="empty-state">Нет записей</div></div>
+                <button type="button" id="rollbackReleaseUpdateButton" class="submit-btn" style="display:none;margin-top:10px;background:var(--danger);border-color:var(--danger);" onclick="rollbackLastReleaseUpdate()">↩ Откатить последнее обновление</button>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -1048,15 +1142,13 @@
 <div id="banModal" class="modal-overlay hidden" onclick="closeBanModal()"><div class="modal-content" style="max-width:420px;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeBanModal()">✕</button><h3 style="color:var(--danger);font-family:var(--font-display);margin-bottom:10px;font-size:13px;">🚫 БЛОКИРОВКА</h3><input type="hidden" id="banNickname"><div style="padding:8px;background:var(--danger-soft);border-radius:var(--radius-sm);margin-bottom:10px;font-size:10px;color:var(--danger);">Пользователь <b id="banNicknameDisplay"></b> будет заблокирован.</div><div class="form-group"><label>Причина</label><textarea id="banReason"></textarea></div><button type="button" class="submit-btn" style="background:var(--danger);border-color:var(--danger);" onclick="confirmBanUser()">🚫 Заблокировать</button><div id="banMessage" class="message"></div></div></div>
 <div id="createGuildModal" class="modal-overlay hidden" onclick="closeCreateGuildModal()"><div class="modal-content" style="max-width:500px;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeCreateGuildModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">🏰 Создание гильдии</h3><div style="padding:8px;background:var(--success-soft);border:1px solid var(--success);border-radius:var(--radius-sm);margin-bottom:10px;font-size:10px;color:var(--success);">✅ Создание БЕСПЛАТНО</div><div class="form-group"><label>Название</label><input type="text" id="newGuildName" maxlength="30"></div><div class="form-group"><label>Описание</label><textarea id="newGuildDescription" maxlength="200"></textarea></div><div class="form-group"><label>🖼️ Эмблема (необязательно)</label><div class="emblem-upload-area" id="emblemUploadArea" onclick="document.getElementById('guildEmblemInput').click()"><div id="emblemPreviewContainer"><div style="font-size:32px;margin-bottom:4px;">🖼️</div><div style="color:var(--text-main);font-size:11px;font-weight:600;">Нажмите или перетащите</div><div class="emblem-hint">PNG, JPG • Макс. 500 КБ • 64×64 px</div></div><input type="file" id="guildEmblemInput" accept="image/*" style="display:none;" onchange="handleGuildEmblemSelect(event)"></div><input type="hidden" id="guildEmblemData"></div><div class="form-group"><label>Или выберите эмодзи:</label><select id="newGuildIcon"><option value="">— Без эмодзи —</option><option value="🏰">🏰 Замок</option><option value="⚔️">⚔️ Мечи</option><option value="🛡️">🛡️ Щит</option><option value="🐉">🐉 Дракон</option><option value="🦅">🦅 Орёл</option><option value="🐺">🐺 Волк</option><option value="🔥">🔥 Огонь</option><option value="❄️">❄️ Лёд</option><option value="⚡">⚡ Молния</option><option value="🌟">🌟 Звезда</option><option value="💀">💀 Череп</option><option value="👑">👑 Корона</option></select></div><button class="submit-btn" onclick="createGuild_v17_12()">🏰 Создать гильдию</button><div id="createGuildMessage" class="message"></div></div></div>
 <div id="guildInfoModal" class="modal-overlay hidden" onclick="closeGuildInfoModal()"><div class="modal-content" style="max-width:700px;max-height:90vh;overflow-y:auto;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeGuildInfoModal()">✕</button><div id="guildInfoContent"><div class="loading-overlay"><span class="loader"></span> Загрузка...</div></div></div></div>
-<div id="editGuildModal" class="modal-overlay hidden" onclick="closeEditGuildModal()"><div class="modal-content" style="max-width:500px;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeEditGuildModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">✏️ Редактирование</h3><input type="hidden" id="editGuildId"><div class="form-group"><label>Название</label><input type="text" id="editGuildName" maxlength="30"></div><div class="form-group"><label>Описание</label><textarea id="editGuildDescription" maxlength="200"></textarea></div><div class="form-group"><label>Иконка</label><select id="editGuildIcon"><option value="🏰">🏰 Замок</option><option value="⚔️">⚔️ Мечи</option><option value="🛡️">🛡️ Щит</option><option value="🐉">🐉 Дракон</option><option value="🦅">🦅 Орёл</option><option value="🐺">🐺 Волк</option><option value="🔥">🔥 Огонь</option><option value="❄️">❄️ Лёд</option><option value="⚡">⚡ Молния</option><option value="🌟">🌟 Звезда</option></select></div><button class="submit-btn" style="margin-top:12px;" onclick="saveGuildEdit()">💾 Сохранить</button><div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);"><button class="submit-btn" style="background:var(--gradient-danger);border-color:var(--danger);" onclick="deleteCurrentGuild()">🗑 Удалить гильдию</button></div><div id="editGuildMessage" class="message"></div></div></div>
+<div id="editGuildModal" class="modal-overlay hidden" onclick="closeEditGuildModal()"><div class="modal-content" style="max-width:500px;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeEditGuildModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">✏️ Редактирование</h3><input type="hidden" id="editGuildId"><div class="form-group"><label>Название</label><input type="text" id="editGuildName" maxlength="30"></div><div class="form-group"><label>Описание</label><textarea id="editGuildDescription" maxlength="200"></textarea></div><div class="form-group"><label>Иконка</label><select id="editGuildIcon"><option value="🏰">🏰 Замок</option><option value="⚔️">⚔️ Мечи</option><option value="🛡️">🛡️ Щит</option><option value="🐉">🐉 Дракон</option><option value="🦅">🦅 Орёл</option><option value="🐺">🐺 Волк</option><option value="🔥">🔥 Огонь</option><option value="❄️">❄️ Лёд</option><option value="⚡">⚡ Молния</option><option value="🌟">🌟 Звезда</option></select></div><button class="submit-btn" style="margin-top:12px;" onclick="saveGuildEdit()">💾 Сохранить</button><div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);"><button class="submit-btn" style="background:var(--gradient-danger);border-color:var(--danger);" onclick="deleteCurrentGuild()">🗃 Архивировать гильдию</button></div><div id="editGuildMessage" class="message"></div></div></div>
 <div id="inviteToGuildModal" class="modal-overlay hidden" onclick="closeInviteToGuildModal()"><div class="modal-content" style="max-width:500px;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeInviteToGuildModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">📨 Пригласить</h3><input type="hidden" id="inviteGuildId"><div class="form-group"><label>Ник игрока</label><input type="text" id="invitePlayerName" list="guildInvitePlayersList"><datalist id="guildInvitePlayersList"></datalist></div><button class="submit-btn" onclick="sendGuildInvitation()">📨 Отправить</button><div id="inviteToGuildMessage" class="message"></div></div></div>
 <div id="myInvitationsModal" class="modal-overlay hidden" onclick="closeMyInvitationsModal()"><div class="modal-content" style="max-width:600px;max-height:90vh;overflow-y:auto;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeMyInvitationsModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">📨 Мои приглашения</h3><div id="myInvitationsList"></div></div></div>
 <div id="adjustGuildDkpModal" class="modal-overlay hidden" onclick="closeAdjustGuildDkpModal()"><div class="modal-content" style="max-width:500px;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeAdjustGuildDkpModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">💰 Изменить DKP</h3><div class="form-group"><label>Игрок</label><select id="adjustGuildDkpPlayer"><option value="">— Выберите —</option></select></div><div class="form-group"><label>Сумма (+/-)</label><input type="number" id="adjustGuildDkpAmount"></div><div class="form-group"><label>Причина</label><input type="text" id="adjustGuildDkpReason"></div><button class="submit-btn" onclick="executeAdjustGuildDkp()">💾 Применить</button><div id="adjustGuildDkpMessage" class="message"></div></div></div>
 <div id="guildEventModal" class="modal-overlay hidden" onclick="closeGuildEventModal()"><div class="modal-content" style="max-width:500px;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeGuildEventModal()">✕</button><h3 style="color:var(--secondary);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">🎯 Мероприятия гильдии</h3><div id="guildEventsList"></div><div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);"><div class="panel-title" style="font-size:11px;">➕ Создать</div><div class="form-group"><label>Название</label><input type="text" id="newGuildEventName"></div><div class="form-group"><label>DKP</label><input type="number" id="newGuildEventDkp" min="0"></div><div class="form-group"><label>Описание</label><textarea id="newGuildEventDescription"></textarea></div><button class="submit-btn" onclick="createGuildEvent()">🎯 Создать</button></div><div id="guildEventMessage" class="message"></div></div></div>
-<div id="guildSettingsModal" class="modal-overlay hidden" onclick="closeGuildSettingsModal()"><div class="modal-content" style="max-width:600px;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeGuildSettingsModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">⚙️ Настройки гильдии</h3><div class="info-hint">💡 Только для вашей гильдии</div><div class="guild-settings-grid"><div class="guild-setting-item"><div class="guild-setting-label">💰 DKP за мероприятие</div><div class="guild-setting-value"><input type="number" id="guildSettingDkpPerEvent" min="0" value="100"></div></div><div class="guild-setting-item"><div class="guild-setting-label">📉 Отрицательный баланс</div><div class="guild-setting-value"><label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="guildSettingAllowNegative"><span style="font-size:11px;">Разрешить</span></label></div></div><div class="guild-setting-item"><div class="guild-setting-label">🔨 Аукционы гильдии</div><div class="guild-setting-value"><label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="guildSettingAuctionEnabled" checked><span style="font-size:11px;">Включить</span></label></div></div><div class="guild-setting-item"><div class="guild-setting-label">📸 Требовать скриншоты</div><div class="guild-setting-value"><label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="guildSettingRequireScreenshots" checked><span style="font-size:11px;">Требовать</span></label></div></div></div><button class="submit-btn" style="margin-top:12px;" onclick="saveGuildSettings()">💾 Сохранить</button><div id="guildSettingsMessage" class="message"></div></div></div>
-<div id="guildPendingDkpModal" class="modal-overlay hidden" onclick="closeGuildPendingDkpModal()"><div class="modal-content" style="max-width:700px;max-height:90vh;overflow-y:auto;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeGuildPendingDkpModal()">✕</button><h3 style="color:var(--dkp);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">📋 Заявки DKP</h3><div id="guildPendingDkpList"></div></div></div>
 <div id="guildDkpHistoryModal" class="modal-overlay hidden" onclick="closeGuildDkpHistoryModal()"><div class="modal-content" style="max-width:600px;max-height:90vh;overflow-y:auto;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeGuildDkpHistoryModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">📜 История DKP</h3><div id="guildDkpHistoryList"></div></div></div>
-<div id="guildSubmitDkpModal" class="modal-overlay hidden" onclick="closeGuildSubmitDkpModal()"><div class="modal-content" style="max-width:600px;max-height:90vh;overflow-y:auto;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeGuildSubmitDkpModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">📸 Скриншоты гильдии</h3><div class="info-hint">🏰 OCR проверит только участников гильдии</div><div class="form-group"><label>Мероприятие</label><select id="guildDkpEventSelect" required><option value="">— Выберите —</option></select></div><div class="screenshot-upload-area" onclick="document.getElementById('guildScreenshotInput').click()"><div class="upload-icon">📷</div><div class="upload-text">Нажмите или перетащите</div><div class="upload-hint">До 5 изображений</div><input type="file" id="guildScreenshotInput" accept="image/*" multiple style="display:none;" onchange="handleGuildScreenshotSelect(event)"></div><div class="screenshots-preview" id="guildScreenshotsPreview"></div><div id="guildOcrProgressBlock" class="ocr-progress hidden"><div class="progress-text" id="guildOcrProgressText">Распознавание...</div><div class="progress-bar"><div class="progress-bar-fill" id="guildOcrProgressBar"></div></div></div><div id="guildRecognizedNicksBlock" class="hidden"><div class="panel-title" style="font-size:11px;">👥 Участники гильдии</div><div id="guildOcrMatchInfo"></div><div class="recognized-nicks-list" id="guildRecognizedNicksList"></div></div><button type="button" class="submit-btn dkp-btn" onclick="submitGuildDkpSubmission()" style="margin-top:8px;">📤 Отправить</button><div id="guildSubmitDkpMessage" class="message"></div></div></div>
+<div id="guildSubmitDkpModal" class="modal-overlay hidden" onclick="closeGuildSubmitDkpModal()"><div class="modal-content" style="max-width:600px;max-height:90vh;overflow-y:auto;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeGuildSubmitDkpModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">📸 Скриншоты гильдии</h3><div class="info-hint">🏰 OCR проверит только участников гильдии</div><div class="form-group"><label>Мероприятие</label><select id="guildDkpEventSelect" required><option value="">— Выберите —</option></select></div><div class="screenshot-upload-area" role="button" tabindex="0" aria-label="Загрузить скриншоты гильдии" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('guildScreenshotInput').click();}" onclick="document.getElementById('guildScreenshotInput').click()"><div class="upload-icon">📷</div><div class="upload-text">Нажмите или перетащите</div><div class="upload-hint">До 5 изображений</div><input type="file" id="guildScreenshotInput" accept="image/jpeg,image/png,image/webp" aria-label="Файлы скриншотов гильдии" multiple style="display:none;" onchange="handleGuildScreenshotSelect(event)"></div><div class="screenshots-preview" id="guildScreenshotsPreview"></div><div id="guildOcrProgressBlock" class="ocr-progress hidden" role="status" aria-live="polite"><div class="progress-text" id="guildOcrProgressText">Распознавание...</div><div class="progress-bar"><div class="progress-bar-fill" id="guildOcrProgressBar"></div></div></div><div id="guildRecognizedNicksBlock" class="hidden"><div class="panel-title" style="font-size:11px;">👥 Участники гильдии</div><div id="guildOcrMatchInfo"></div><div class="recognized-nicks-list" id="guildRecognizedNicksList"></div></div><button type="button" class="submit-btn dkp-btn" onclick="submitGuildDkpSubmission()" style="margin-top:8px;">📤 Отправить</button><div id="guildSubmitDkpMessage" class="message"></div></div></div>
 <div id="editInfoModal" class="modal-overlay hidden" onclick="closeEditInfoModal()"><div class="modal-content" style="max-width:900px;max-height:90vh;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeEditInfoModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">✏️ Редактирование ИНФО</h3><div class="info-hint">💡 Markdown: # заголовки, **жирный**, *курсив*</div><div class="form-group"><label>Содержимое</label><textarea id="editInfoContent" style="min-height:500px;font-family:var(--font-mono);font-size:11px;line-height:1.5;"></textarea></div><div style="display:flex;gap:8px;margin-top:12px;"><button class="submit-btn" style="flex:1;" onclick="saveInfoContent()">💾 Сохранить</button><button class="submit-btn" style="flex:1;background:var(--gradient-danger);border-color:var(--danger);" onclick="resetInfoToDefault()">🔄 Сбросить</button></div><div id="editInfoMessage" class="message"></div></div></div>
 <div id="editEventModal" class="modal-overlay hidden" onclick="closeEditEventModal()"><div class="modal-content" style="max-width:440px;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeEditEventModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:10px;font-size:13px;">✎ РЕДАКТИРОВАНИЕ</h3><div style="margin-bottom:10px;"><div style="font-size:10px;color:var(--text-dim);">ID:</div><div id="editEventId" style="font-size:11px;padding:4px 6px;background:var(--bg-soft);border-radius:var(--radius-sm);"></div></div><div class="form-group"><label>Название</label><input type="text" id="editEventName"></div><div class="form-group"><label>Стоимость DKP</label><input type="number" id="editEventDkp" min="0"></div><button type="button" class="submit-btn" onclick="saveEventEdit()">💾 Сохранить</button><div id="editEventMessage" class="message"></div></div></div>
 <div id="deleteEventModal" class="modal-overlay hidden" onclick="closeDeleteEventModal()"><div class="modal-content" style="max-width:480px;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeDeleteEventModal()">✕</button><h3 style="color:var(--danger);font-family:var(--font-display);margin-bottom:10px;font-size:13px;">🗑 УДАЛЕНИЕ</h3><div style="margin-bottom:10px;padding:8px;background:var(--bg-soft);border-radius:var(--radius-sm);"><div style="font-size:10px;color:var(--text-dim);">Мероприятие:</div><div id="deleteEventName" style="font-size:13px;font-weight:700;"></div><div style="font-size:10px;color:var(--text-dim);margin-top:3px;">ID: <span id="deleteEventId"></span></div></div><div style="display:flex;gap:6px;margin-bottom:6px;"><label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-size:11px;"><input type="checkbox" id="deleteEventRelated" checked>Удалить связанные данные</label></div><div style="display:flex;gap:6px;margin-bottom:10px;"><label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-size:11px;"><input type="checkbox" id="deleteEventRevertDkp">Вернуть DKP</label></div><div style="display:flex;gap:6px;"><button type="button" class="submit-btn" style="background:var(--border);color:var(--text-main);" onclick="closeDeleteEventModal()">Отмена</button><button type="button" class="submit-btn" style="background:var(--danger);" onclick="confirmDeleteEvent()">🗑 Удалить</button></div><div id="deleteEventMessage" class="message"></div></div></div>
@@ -1126,10 +1218,13 @@
 <script src="js/calendar.js"></script>
 <script src="js/guild.js"></script>
 <script src="js/guild-admin.js"></script>
+<script src="js/materials.js"></script>
 <script src="js/notifications.js"></script>
+<script src="js/announcements.js"></script>
 <script src="js/timers.js"></script>
 <script src="js/ocr.js"></script>
 <script src="js/admin.js"></script>
+<script src="js/release-updater.js"></script>
 <script src="js/analytics.js"></script>
 <script src="js/info.js"></script>
 <script src="js/app.js"></script>
