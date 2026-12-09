@@ -1,5 +1,5 @@
 // ============================================================
-// 🚀 RF ONLINE NEXT v17.20 — ТОЧКА ВХОДА
+// 🚀 RF ONLINE NEXT v18.0-test59 — ТОЧКА ВХОДА
 // ============================================================
 
 // ============================================================
@@ -111,8 +111,7 @@ function initGlobalHandlers() {
                 'guildInfoModal', 'inviteToGuildModal',
                 'myInvitationsModal', 'editGuildModal',
                 'editInfoModal', 'adjustGuildDkpModal',
-                'guildEventModal', 'guildSettingsModal',
-                'guildPendingDkpModal', 'guildDkpHistoryModal',
+                'guildEventModal', 'guildDkpHistoryModal',
                 'guildSubmitDkpModal'
             ];
             for (let i = 0; i < otherModals.length; i++) {
@@ -141,6 +140,11 @@ function initGlobalHandlers() {
 // ============================================================
 
 window.addEventListener('DOMContentLoaded', async function() {
+    captureClientViewDefaults_();
+    const startupScope = captureClientScope_();
+    const startupAuthGeneration = authAttemptGeneration_;
+    const previewNotice = document.getElementById('backendPreviewNotice');
+    if (previewNotice) previewNotice.hidden = !(typeof SCRIPT_URL_BASE === 'string' && SCRIPT_URL_BASE === 'REPLACE_WITH_TEST_APPS_SCRIPT_URL');
     console.log('%c🌌 RF ONLINE NEXT v' + APP_VERSION, 'color: #2563eb; font-size: 16px; font-weight: bold;');
     console.log('%c✅ Загрузка модулей...', 'color: #10b981; font-size: 12px;');
     
@@ -150,20 +154,23 @@ window.addEventListener('DOMContentLoaded', async function() {
     
     initDragAndDrop();
     initGlobalHandlers();
+    startPeriodicTasks();
     
     localStorage.removeItem('rf_saved_password');
-    if (localStorage.getItem('rf_session_token')) {
+    const startupSessionToken = getActiveApiSessionToken_();
+    if (startupSessionToken) {
         try {
             const res = await (await apiRequest({action:'sessionInfo'})).json();
+            if (startupAuthGeneration !== authAttemptGeneration_ || !clientScopeCurrent_(startupScope) || !apiSessionMatches_(startupSessionToken)) return;
             if (res.success) {
-                currentUser = res.nickname;
-                currentRole = res.role;
+                setClientIdentity_(res.nickname, res.role);
                 showMainScreen();
                 startPeriodicTasks();
                 return;
             }
-            localStorage.removeItem('rf_session_token');
-        } catch (e) { console.warn('Session check failed', e); }
+            if (!['MIGRATION_MAINTENANCE','CLIENT_VERSION_MISMATCH','RUNTIME_NOT_READY','SERVER_BUSY'].includes(res.code)) clearActiveApiSessionToken_();
+            else { console.warn(res.message); alert(res.message); }
+        } catch (e) { if (startupAuthGeneration !== authAttemptGeneration_ || !clientScopeCurrent_(startupScope)) return; console.warn('Session check failed', e); }
     }
     const sl = localStorage.getItem('rf_saved_login');
     if (sl) { document.getElementById('loginNick').value = sl; document.getElementById('rememberMe').checked = true; }
@@ -174,7 +181,10 @@ window.addEventListener('DOMContentLoaded', async function() {
     console.log('%c✅ Сайт загружен успешно', 'color: #10b981; font-size: 12px;');
 });
 
+let periodicTasksStartedV18 = false;
 function startPeriodicTasks() {
+    if (periodicTasksStartedV18) return;
+    periodicTasksStartedV18 = true;
     setTimeout(checkForUpdates, 3000);
     setInterval(checkForUpdates, 5 * 60 * 1000);
     
