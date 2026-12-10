@@ -175,7 +175,7 @@ function verifyApiRelease() {
         releaseProbe = (async () => {
             const response = guardClientResponse_(await rawApiRequest({action:'getVersion'},null), null, 'getVersion');
             const result = await response.json();
-            if (result.success === false && ['MIGRATION_MAINTENANCE','RUNTIME_NOT_READY','SERVER_BUSY'].includes(result.code)) return result;
+            if (result.success === false && ['MIGRATION_MAINTENANCE','DATABASE_NOT_CONFIGURED','SERVER_BUSY'].includes(result.code)) return result;
             if (result.success !== true || result.version !== APP_VERSION) return releaseMismatch();
             releaseVerifiedUntil = Date.now()+60000;
             return null;
