@@ -148,7 +148,7 @@ window.addEventListener('DOMContentLoaded', async function() {
     console.log('%c🌌 RF ONLINE NEXT v' + APP_VERSION, 'color: #2563eb; font-size: 16px; font-weight: bold;');
     console.log('%c✅ Загрузка модулей...', 'color: #10b981; font-size: 12px;');
     
-    const savedTheme = localStorage.getItem('rf_theme') || 'light';
+    const savedTheme = localStorage.getItem('rf_theme') || 'dark';
     document.body.setAttribute('data-theme', savedTheme);
     updateThemeButton(savedTheme);
     
@@ -168,7 +168,7 @@ window.addEventListener('DOMContentLoaded', async function() {
                 startPeriodicTasks();
                 return;
             }
-            if (!['MIGRATION_MAINTENANCE','CLIENT_VERSION_MISMATCH','RUNTIME_NOT_READY','SERVER_BUSY'].includes(res.code)) clearActiveApiSessionToken_();
+            if (!['MIGRATION_MAINTENANCE','CLIENT_VERSION_MISMATCH','DATABASE_NOT_CONFIGURED','SERVER_BUSY'].includes(res.code)) clearActiveApiSessionToken_();
             else { console.warn(res.message); alert(res.message); }
         } catch (e) { if (startupAuthGeneration !== authAttemptGeneration_ || !clientScopeCurrent_(startupScope)) return; console.warn('Session check failed', e); }
     }
