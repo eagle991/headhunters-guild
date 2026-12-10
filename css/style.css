@@ -1418,3 +1418,74 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior:auto !important; animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; }
 }
+
+/* TEST73: PWA navigation + parity of guild and legacy auction cards */
+.guild-auction-card { border-radius:12px; padding:13px; }
+.guild-auction-head { align-items:center; }
+.guild-auction-item { display:flex; flex:1 1 220px; min-width:0; align-items:center; gap:11px; }
+.guild-auction-icon { width:52px; height:52px; border-width:2px; border-radius:10px; font-size:25px; }
+.guild-auction-item-text { flex:1; min-width:0; }
+.guild-auction-item-text .auction-title { overflow-wrap:anywhere; font-size:13px; line-height:1.35; }
+.guild-auction-type { font-size:11px; color:var(--text-dim); line-height:1.5; margin-top:3px; overflow-wrap:anywhere; }
+.guild-auction-status { padding:5px 9px; border-radius:999px; font-size:10px; font-weight:700; font-family:var(--font-display); border:1px solid var(--border); white-space:nowrap; }
+.guild-auction-status.status-active { background:var(--success-soft); color:var(--success); border-color:var(--success); }
+.guild-auction-status.status-completed { background:var(--accent-soft); color:var(--accent); border-color:var(--accent); }
+.guild-auction-status.status-cancelled { background:var(--danger-soft); color:var(--danger); border-color:var(--danger); }
+.guild-auction-info { grid-template-columns:repeat(2,minmax(0,1fr)); margin:12px 0; gap:9px; padding:10px; }
+.guild-auction-info .auction-info-value { font-size:12px; overflow-wrap:anywhere; }
+.guild-auction-price { color:var(--dkp)!important; }
+.guild-auction-flags { color:var(--text-dim); font-size:11px; margin:4px 0 10px; line-height:1.5; }
+.guild-auction-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.guild-auction-actions .guild-action-btn-mini { min-height:38px; min-width:95px; margin:0; }
+.pwa-install-banner { position:sticky; top:0; z-index:2000; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 13px; background:#1b2639; border-bottom:1px solid #d5aa45; color:#f6e8c1; font:12px/1.45 'Segoe UI',sans-serif; }
+.pwa-install-banner[hidden],.pwa-offline-notice[hidden],.mobile-more-menu[hidden] { display:none!important; }
+.pwa-install-button { border:1px solid #d5aa45; background:#e4b954; color:#131821; border-radius:8px; padding:9px 12px; font-weight:700; cursor:pointer; }
+.pwa-install-close { border:0; background:transparent; color:#f6e8c1; padding:7px; cursor:pointer; }
+.pwa-offline-notice { background:#44231b; color:#fff1b7; padding:8px 14px; font-size:12px; text-align:center; }
+.mobile-bottom-nav, .mobile-more-menu { display:none; }
+@media (max-width:768px) {
+    #mainScreen.screen.active { padding-bottom:calc(94px + env(safe-area-inset-bottom)); }
+    /* Keep extended menus at the top; key destinations are reachable in the dock. */
+    #mainTabs { scrollbar-width:none; }
+    #mainTabs::-webkit-scrollbar { display:none; }
+    .mobile-bottom-nav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); position:fixed; z-index:1200; bottom:0; left:0; right:0; width:100%; padding:6px max(5px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left)); background:rgba(12,20,34,.97); border-top:1px solid rgba(228,185,84,.45); box-shadow:0 -8px 30px rgba(0,0,0,.4); gap:3px; }
+    .mobile-nav-item { border:1px solid transparent; background:transparent; color:#bac9dd; padding:4px 1px; min-height:54px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:3px; border-radius:9px; cursor:pointer; min-width:0; }
+    .mobile-nav-item span { font-size:23px; line-height:1.1; }
+    .mobile-nav-item small { font-size:10px; font-weight:600; line-height:1.1; white-space:nowrap; }
+    .mobile-nav-item.active { color:#fbd06e; background:linear-gradient(180deg,rgba(251,191,36,.19),rgba(251,191,36,.045)); border-color:rgba(251,191,36,.18); }
+    .mobile-nav-item:focus-visible { outline:2px solid #fbd06e; }
+    .mobile-more-menu { display:block; position:fixed; z-index:1190; left:0; right:0; bottom:calc(69px + env(safe-area-inset-bottom)); padding:12px max(16px,env(safe-area-inset-right)) 17px max(16px,env(safe-area-inset-left)); background:#131e30; color:#eef3fb; border:1px solid #42506a; border-radius:16px 16px 0 0; box-shadow:0 -10px 30px rgba(0,0,0,.4); max-height:72dvh; overflow-y:auto; }
+    .mobile-more-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+    .mobile-more-header strong { font:700 14px 'Segoe UI',sans-serif; }
+    .mobile-more-header button { color:#eef3fb; border:0; background:transparent; min-width:36px; min-height:36px; font-size:19px; }
+    .mobile-more-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .mobile-more-grid button { color:#eef3fb; background:#202f49; border:1px solid #40516a; border-radius:9px; min-height:48px; padding:11px 8px; font-size:12px; cursor:pointer; }
+    .mobile-more-grid button.active { border-color:#fbd06e; color:#fbd06e; }
+    .mobile-more-grid button[hidden] { display:none; }
+    .guild-auction-actions .guild-action-btn-mini { flex:1 1 136px; min-height:44px; }
+    .guild-auction-icon { width:54px; height:54px; }
+    .guild-auction-card { padding:11px; }
+    .guild-auction-status { font-size:9px; }
+    /* Safari may zoom the page while entering 12px inputs. */
+    input, select, textarea { font-size:16px; }
+}
+@media (max-width:375px) {
+    .mobile-nav-item small { font-size:9px; }
+    .guild-auction-info { gap:7px; }
+    .guild-auction-info .auction-info-value { font-size:11px; }
+}
+
+/* TEST73 readability and public app entrance */
+@media (max-width:768px) {
+  .guild-auction-item-text .auction-title { font-size:15px; }
+  .guild-auction-type { font-size:12px; }
+  .guild-auction-info .auction-info-label { font-size:10px; }
+  .guild-auction-info .auction-info-value { font-size:13px; }
+  .guild-auction-actions .guild-action-btn-mini { font-size:11px; }
+  .public-hero { height:270px; border-radius:17px; background:radial-gradient(circle at 50% 20%,rgba(228,185,84,.18),transparent 55%),linear-gradient(140deg,#172b44,#0b1525 70%,#1b2433); }
+  .public-hero-content { padding:18px 12px; }
+  .public-hero-content::before { content:''; display:block; width:70px; height:70px; margin:0 auto 15px; background:url('../icons/icon-192.png') center/contain no-repeat; }
+  .public-title { font-size:25px; letter-spacing:2px; text-shadow:0 2px 9px rgba(0,0,0,.4); }
+  .public-subtitle { font-size:10px; }
+  .login-link { min-height:46px; border-radius:10px; font-size:12px; }
+}
