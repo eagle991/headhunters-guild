@@ -3,7 +3,7 @@
 // ============================================================
 
 const APP_VERSION = '18.0-test72';
-const SCRIPT_URL_BASE = 'https://script.google.com/macros/s/AKfycbw6Ags0yTsvYxoridpF7rgzIPZoUcMWwnlz9uhUoPgU1FHOFYU4yy8cSLW5mY2-GCMM/exec';
+const SCRIPT_URL_BASE = 'https://script.google.com/macros/s/AKfycby318GotpEnZCAOv_PgMRUGJKK4wiUc0sVanaSsvskDdHw2f-CihvHFI4PnBtdBpF1L/exec';
 const SCRIPT_URL = SCRIPT_URL_BASE + '?v=' + APP_VERSION + '&_t=' + Date.now();
 const NOTIFICATION_POLL_INTERVAL = 20000;
 
