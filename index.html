@@ -3,15 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0b1220">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="RF NEXT">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icons/icon-180.png">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <title>RF Online Next</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
     <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
-<body data-theme="light">
-<div id="backendPreviewNotice" role="status" hidden style="position:sticky;top:0;z-index:10000;padding:9px 12px;text-align:center;background:#fff4d6;color:#7a4b00;border-bottom:1px solid #e7c76a;font:600 12px Arial,sans-serif;">Предпросмотр RF ONLINE NEXT v18 TEST-67: сервер ещё не подключён. Вход, ставки, DKP и запись данных временно недоступны; это только просмотр интерфейса.</div>
+<body data-theme="dark">
+<div id="backendPreviewNotice" role="status" hidden style="position:sticky;top:0;z-index:10000;padding:9px 12px;text-align:center;background:#fff4d6;color:#7a4b00;border-bottom:1px solid #e7c76a;font:600 12px Arial,sans-serif;">Предпросмотр RF ONLINE NEXT v18 TEST-73: сервер ещё не подключён. Вход, ставки, DKP и запись данных временно недоступны; это только просмотр интерфейса.</div>
 
+<div id="pwaInstallBanner" class="pwa-install-banner" hidden role="status">
+    <span id="pwaInstallText">📱 Установить RF ONLINE NEXT на телефон</span>
+    <button type="button" class="pwa-install-button" id="pwaInstallButton">Установить</button>
+    <button type="button" class="pwa-install-close" id="pwaInstallDismiss" aria-label="Закрыть подсказку">✕</button>
+</div>
+<div id="pwaOfflineNotice" class="pwa-offline-notice" hidden role="status">⚠️ Нет интернета. Онлайн-функции, DKP и аукционы временно недоступны.</div>
 <!-- 🏠 ПУБЛИЧНЫЙ ЭКРАН -->
 <div id="publicScreen" class="screen active">
     <div class="public-hero">
@@ -122,6 +134,28 @@
         <button class="tab-btn" data-tab="info" onclick="switchMainTab('info',event)">ℹ️ ИНФО</button>
         <button class="tab-btn hidden" data-tab="guildAdmin" id="tabGuildAdmin" onclick="switchMainTab('guildAdmin',event)">🏰 Админка гильдии</button>
         <button class="tab-btn hidden" data-tab="admin" id="tabAdmin" onclick="switchMainTab('admin',event)">⚙ Админ</button>
+    </div>
+
+    <!-- 📱 МОБИЛЬНАЯ НАВИГАЦИЯ. На ПК сохраняется полное верхнее меню. -->
+    <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Основные разделы">
+        <button type="button" class="mobile-nav-item active" data-main-tab="home" onclick="RFMobile.openTab('home')" aria-current="page"><span aria-hidden="true">⌂</span><small>Главная</small></button>
+        <button type="button" class="mobile-nav-item" data-main-tab="guilds" onclick="RFMobile.openTab('guilds')"><span aria-hidden="true">♜</span><small>Гильдия</small></button>
+        <button type="button" class="mobile-nav-item" data-main-tab="dkp" onclick="RFMobile.openTab('dkp')"><span aria-hidden="true">◈</span><small>DKP</small></button>
+        <button type="button" class="mobile-nav-item" data-main-tab="auction" onclick="RFMobile.openTab('auction')"><span aria-hidden="true">⚒</span><small>Аукцион</small></button>
+        <button type="button" class="mobile-nav-item" id="mobileNavMore" onclick="RFMobile.toggleMore()" aria-expanded="false" aria-controls="mobileMoreMenu"><span aria-hidden="true">☰</span><small>Ещё</small></button>
+    </nav>
+    <div id="mobileMoreMenu" class="mobile-more-menu" hidden>
+        <div class="mobile-more-header"><strong>Все разделы</strong><button type="button" onclick="RFMobile.closeMore()" aria-label="Закрыть меню">✕</button></div>
+        <div class="mobile-more-grid">
+            <button type="button" data-main-tab="cabinet" onclick="RFMobile.openTab('cabinet')">👤 Кабинет</button>
+            <button type="button" data-main-tab="queue" onclick="RFMobile.openTab('queue')">📦 Очередь лута</button>
+            <button type="button" data-main-tab="calendar" onclick="RFMobile.openTab('calendar')">📅 Мероприятия</button>
+            <button type="button" data-main-tab="players" onclick="RFMobile.openTab('players')">👥 Игроки</button>
+            <button type="button" data-main-tab="analytics" onclick="RFMobile.openTab('analytics')">📊 Аналитика</button>
+            <button type="button" data-main-tab="info" onclick="RFMobile.openTab('info')">ℹ️ Информация</button>
+            <button type="button" data-main-tab="guildAdmin" onclick="RFMobile.openTab('guildAdmin')">🏰 Админка гильдии</button>
+            <button type="button" data-main-tab="admin" onclick="RFMobile.openTab('admin')">⚙️ Админка сайта</button>
+        </div>
     </div>
 
     <!-- 🏠 ГЛАВНАЯ -->
@@ -1227,6 +1261,7 @@
 <script src="js/release-updater.js"></script>
 <script src="js/analytics.js"></script>
 <script src="js/info.js"></script>
+<script src="js/mobile.js"></script>
 <script src="js/app.js"></script>
 
 </body>
