@@ -3,7 +3,7 @@
 // ============================================================
 
 const APP_VERSION = '18.0-test72';
-const SCRIPT_URL_BASE = 'REPLACE_WITH_TEST_APPS_SCRIPT_URL';
+const SCRIPT_URL_BASE = 'https://script.google.com/macros/s/AKfycbwcg1O4apsxVU8fDMWmJqItspHYdWlzPX5V3DA4T-aYkCNg7ZXBd1jPtb1nQF2RIV1L/exec';
 const SCRIPT_URL = SCRIPT_URL_BASE + '?v=' + APP_VERSION + '&_t=' + Date.now();
 const NOTIFICATION_POLL_INTERVAL = 20000;
 
