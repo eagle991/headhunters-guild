@@ -15,7 +15,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <title>RF Online Next</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=18.0-test75-session-restore-v6">
+    <link rel="stylesheet" href="css/style.css?v=18.0-test75-timer-icons-v7">
     <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body data-theme="dark">
@@ -1080,6 +1080,45 @@
                 </select>
             </div>
         </div>
+        <div class="form-group timer-icon-form-group">
+            <label for="newTimerIconPreset">Иконка мероприятия</label>
+            <div class="timer-icon-input-row">
+                <span id="newTimerIconPreview" class="timer-icon-picker-preview" aria-hidden="true">⏰</span>
+                <select id="newTimerIconPreset" onchange="refreshTimerIconPicker_('new')" aria-label="Выбрать иконку">
+                  <option value="⏰">⏰ Таймер</option>
+                  <option value="☢️">☢️ Ядерный мир</option>
+                  <option value="🛡️">🛡️ Альберн</option>
+                  <option value="🐉">🐉 Вавилон</option>
+                  <option value="⚔️">⚔️ Рейд</option>
+                  <option value="🏆">🏆 Лига</option>
+                  <option value="🌌">🌌 Элизиум</option>
+                  <option value="🌍">🌍 Мир</option>
+                  <option value="🚀">🚀 Космос</option>
+                  <option value="🔥">🔥 Битва</option>
+                  <option value="🏰">🏰 Крепость</option>
+                  <option value="👑">👑 Босс</option>
+                  <option value="💎">💎 Добыча</option>
+                  <option value="🛰️">🛰️ Станция</option>
+                  <option value="🎯">🎯 Цель</option>
+                  <option value="🐺">🐺 Клан</option>
+                  <option value="🌟">🌟 Особое</option>
+                  <option value="📅">📅 Событие</option>
+                  <option value="🎮">🎮 Игра</option>
+                  <option value="⚡">⚡ Энергия</option>
+                  <option value="custom">✍️ Свой символ / эмодзи</option>
+                  <option value="image">🖼 Загрузить свою картинку</option>
+                </select>
+            </div>
+            <div id="newTimerIconCustomGroup" hidden>
+                <input type="text" id="newTimerIconCustom" maxlength="16" placeholder="Например: 🔮 или 🦾" oninput="refreshTimerIconPicker_('new')" aria-label="Свой символ таймера">
+                <small class="timer-icon-hint">Короткий символ или эмодзи.</small>
+            </div>
+            <div id="newTimerIconImageGroup" hidden>
+                <input type="file" id="newTimerIconImageFile" accept="image/png,image/jpeg,image/webp" onchange="handleTimerIconFile_('new',event)">
+                <input type="hidden" id="newTimerIconImageData" value="">
+                <small class="timer-icon-hint" id="newTimerIconImageStatus">PNG, JPG, WebP до 2 МБ. Автоматически уменьшится до 56 × 56.</small>
+            </div>
+        </div>
         <div class="form-group" id="newTimerBaseDateGroup" style="display:none;">
             <label>Базовая дата (для двухнедельного)</label>
             <input type="date" id="newTimerBaseDate" value="2026-11-22">
@@ -1235,6 +1274,45 @@
                     <option value="biweekly">Каждые 2 недели</option>
                 </select>
             </div>
+            <div class="form-group timer-icon-form-group">
+            <label for="editTimerIconPreset">Иконка мероприятия</label>
+            <div class="timer-icon-input-row">
+                <span id="editTimerIconPreview" class="timer-icon-picker-preview" aria-hidden="true">⏰</span>
+                <select id="editTimerIconPreset" onchange="refreshTimerIconPicker_('edit')" aria-label="Выбрать иконку">
+                  <option value="⏰">⏰ Таймер</option>
+                  <option value="☢️">☢️ Ядерный мир</option>
+                  <option value="🛡️">🛡️ Альберн</option>
+                  <option value="🐉">🐉 Вавилон</option>
+                  <option value="⚔️">⚔️ Рейд</option>
+                  <option value="🏆">🏆 Лига</option>
+                  <option value="🌌">🌌 Элизиум</option>
+                  <option value="🌍">🌍 Мир</option>
+                  <option value="🚀">🚀 Космос</option>
+                  <option value="🔥">🔥 Битва</option>
+                  <option value="🏰">🏰 Крепость</option>
+                  <option value="👑">👑 Босс</option>
+                  <option value="💎">💎 Добыча</option>
+                  <option value="🛰️">🛰️ Станция</option>
+                  <option value="🎯">🎯 Цель</option>
+                  <option value="🐺">🐺 Клан</option>
+                  <option value="🌟">🌟 Особое</option>
+                  <option value="📅">📅 Событие</option>
+                  <option value="🎮">🎮 Игра</option>
+                  <option value="⚡">⚡ Энергия</option>
+                  <option value="custom">✍️ Свой символ / эмодзи</option>
+                  <option value="image">🖼 Загрузить свою картинку</option>
+                </select>
+            </div>
+            <div id="editTimerIconCustomGroup" hidden>
+                <input type="text" id="editTimerIconCustom" maxlength="16" placeholder="Например: 🔮 или 🦾" oninput="refreshTimerIconPicker_('edit')" aria-label="Свой символ таймера">
+                <small class="timer-icon-hint">Короткий символ или эмодзи.</small>
+            </div>
+            <div id="editTimerIconImageGroup" hidden>
+                <input type="file" id="editTimerIconImageFile" accept="image/png,image/jpeg,image/webp" onchange="handleTimerIconFile_('edit',event)">
+                <input type="hidden" id="editTimerIconImageData" value="">
+                <small class="timer-icon-hint" id="editTimerIconImageStatus">PNG, JPG, WebP до 2 МБ. Автоматически уменьшится до 56 × 56.</small>
+            </div>
+        </div>
             <div class="biweekly-row" id="editTimerBiweeklyRow" style="display:none;">
                 <label>📅 Базовая дата:</label>
                 <input type="date" id="editTimerBaseDate">
@@ -1271,7 +1349,7 @@
 <script src="js/materials.js?v=18.0-test75-session-restore-v6"></script>
 <script src="js/notifications.js?v=18.0-test75-session-restore-v6"></script>
 <script src="js/announcements.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/timers.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/timers.js?v=18.0-test75-timer-icons-v7"></script>
 <script src="js/ocr.js?v=18.0-test75-session-restore-v6"></script>
 <script src="js/admin.js?v=18.0-test75-session-restore-v6"></script>
 <script src="js/release-updater.js?v=18.0-test75-session-restore-v6"></script>

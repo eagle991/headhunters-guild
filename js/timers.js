@@ -8,6 +8,7 @@ const DAYS_OF_WEEK_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'С�
 let eventTimersData = [];
 let eventTimersInterval = null;
 let eventTimerStatusSignature_ = '';
+let adminEventTimersData_ = [];
 let timerCreatePending_ = null;
 
 function timerCreateDraft_() {
@@ -16,11 +17,12 @@ function timerCreateDraft_() {
         time: document.getElementById('newTimerTime').value,
         dayOfWeek: Number(document.getElementById('newTimerDayOfWeek').value),
         type: document.getElementById('newTimerType').value,
-        baseDate: document.getElementById('newTimerBaseDate').value
+        baseDate: document.getElementById('newTimerBaseDate').value,
+        icon: timerIconFormValue_('new')
     };
 }
 function timerCreateCanonical_(draft) {
-    return JSON.stringify(['createEventTimer', draft.name, draft.time, draft.dayOfWeek, draft.type, draft.type === 'biweekly' ? draft.baseDate : '']);
+    return JSON.stringify(['createEventTimer', draft.name, draft.time, draft.dayOfWeek, draft.type, draft.type === 'biweekly' ? draft.baseDate : '', timerIconIntentKey_(draft.icon)]);
 }
 function timerCreateJournalKey_(user) { return 'rf_event_timer_create_v18:' + String(user || '').trim().toLowerCase(); }
 function timerCreateUuid_() {
@@ -36,6 +38,119 @@ function timerCreateJournal_(key) {
             typeof entry.canonical === 'string' && entry.canonical.length <= 1000)) return entries;
     } catch (_) {}
     throw new Error('Повреждён журнал таймеров. Сверьте список перед повтором.');
+}
+
+// Timer icons are short emoji/symbols, never remote HTML or executable markup.
+// Existing rows without an icon keep a recognizable default until edited.
+const TIMER_ICON_PRESETS_ = ['⏰','☢️','🛡️','🐉','⚔️','🏆','🌌','🌍','🚀','🔥','🏰','👑','💎','🛰️','🎯','🐺','🌟','📅','🎮','⚡'];
+function defaultEventTimerIcon_(name) {
+    const title = String(name || '').toLocaleLowerCase('ru-RU');
+    if (title.includes('ядер')) return '☢️';
+    if (title.includes('альберн')) return '🛡️';
+    if (title.includes('вавилон')) return '🐉';
+    if (title.includes('гильд') || title.includes('рейд') || title.includes('экспедиц')) return '⚔️';
+    if (title.includes('лига') || title.includes('фракц')) return '🏆';
+    if (title.includes('элизиум')) return '🌌';
+    return '⏰';
+}
+function isTimerIconImage_(value) {
+    return typeof value === 'string' && value.length <= 18000 &&
+        /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value);
+}
+function eventTimerIconMarkup_(value, name) {
+    const icon = normalizeTimerIcon_(value, name);
+    if (isTimerIconImage_(icon)) return '<img src="' + escapeHtml(icon) + '" class="timer-user-icon-img" alt="">';
+    return escapeHtml(icon);
+}
+function timerIconIntentKey_(value) {
+    if (!isTimerIconImage_(value)) return value;
+    let hash = 2166136261;
+    for (let i=0; i<value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 16777619) >>> 0;
+    return 'image:' + value.length + ':' + hash.toString(16) + ':' + value.slice(0,30) + ':' + value.slice(-30);
+}
+function validTimerIcon_(value) {
+    if (isTimerIconImage_(value)) return true;
+    if (typeof value !== 'string') return false;
+    const trimmed = value.trim();
+    return trimmed.length > 0 && Array.from(trimmed).length <= 8 && !/[<>\r\n\t]/.test(trimmed);
+}
+function normalizeTimerIcon_(value, name) {
+    return validTimerIcon_(value) ? value.trim() : defaultEventTimerIcon_(name);
+}
+function timerIconFormValue_(prefix) {
+    const select = document.getElementById(prefix + 'TimerIconPreset');
+    const custom = document.getElementById(prefix + 'TimerIconCustom');
+    if (!select) return '⏰';
+    if (select.value === 'image') { const image = document.getElementById(prefix + 'TimerIconImageData'); return image ? image.value : ''; }
+    return select.value === 'custom' ? String(custom ? custom.value : '').trim() : select.value;
+}
+function refreshTimerIconPicker_(prefix) {
+    const select = document.getElementById(prefix + 'TimerIconPreset');
+    const customGroup = document.getElementById(prefix + 'TimerIconCustomGroup');
+    const imageGroup = document.getElementById(prefix + 'TimerIconImageGroup');
+    const preview = document.getElementById(prefix + 'TimerIconPreview');
+    if (!select) return;
+    if (customGroup) customGroup.hidden = select.value !== 'custom';
+    if (imageGroup) imageGroup.hidden = select.value !== 'image';
+    if (preview) {
+        const icon = timerIconFormValue_(prefix);
+        if (isTimerIconImage_(icon)) preview.innerHTML = eventTimerIconMarkup_(icon,'');
+        else preview.textContent = normalizeTimerIcon_(icon, '');
+    }
+}
+function setTimerIconPicker_(prefix, icon) {
+    const select = document.getElementById(prefix + 'TimerIconPreset');
+    const custom = document.getElementById(prefix + 'TimerIconCustom');
+    const imageField = document.getElementById(prefix + 'TimerIconImageData');
+    if (!select) return;
+    const chosen = validTimerIcon_(icon) ? icon.trim() : '⏰';
+    select.value = isTimerIconImage_(chosen) ? 'image' : TIMER_ICON_PRESETS_.includes(chosen) ? chosen : 'custom';
+    if (imageField) imageField.value = isTimerIconImage_(chosen) ? chosen : '';
+    if (custom && !isTimerIconImage_(chosen)) custom.value = chosen;
+    refreshTimerIconPicker_(prefix);
+}
+
+// Local pictures are resized to 56px in the browser. Do not store original
+// multi-megabyte files in a Google Sheets cell or allow remote image URLs.
+function handleTimerIconFile_(prefix, event) {
+    const file = event && event.target && event.target.files && event.target.files[0];
+    const status = document.getElementById(prefix + 'TimerIconImageStatus');
+    if (!file) return;
+    if (!/^image\/(?:png|jpeg|webp)$/.test(file.type) || file.size > 2 * 1024 * 1024) {
+        if (status) status.textContent = 'Нужна PNG, JPG или WebP до 2 МБ.';
+        event.target.value = '';
+        return;
+    }
+    if (status) status.textContent = 'Подготавливаем иконку…';
+    const reader = new FileReader();
+    reader.onerror = () => { if (status) status.textContent = 'Не удалось прочитать файл.'; };
+    reader.onload = () => {
+        const source = new Image();
+        source.onerror = () => { if (status) status.textContent = 'Файл изображения повреждён.'; };
+        source.onload = () => {
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = canvas.height = 56;
+                const ctx = canvas.getContext('2d');
+                const ratio = Math.min(56 / source.width, 56 / source.height);
+                const width = Math.max(1, Math.round(source.width * ratio));
+                const height = Math.max(1, Math.round(source.height * ratio));
+                ctx.clearRect(0,0,56,56);
+                ctx.drawImage(source,Math.floor((56 - width) / 2),Math.floor((56 - height) / 2),width,height);
+                let icon = canvas.toDataURL('image/webp',0.78);
+                if (!isTimerIconImage_(icon)) icon = canvas.toDataURL('image/jpeg',0.68);
+                if (!isTimerIconImage_(icon)) throw new Error('Сжатая иконка слишком большая. Выберите другую.');
+                const value = document.getElementById(prefix + 'TimerIconImageData');
+                if (value) value.value = icon;
+                const select = document.getElementById(prefix + 'TimerIconPreset');
+                if (select) select.value = 'image';
+                if (status) status.textContent = '✓ Изображение готово (56 × 56). Сохраните таймер.';
+                refreshTimerIconPicker_(prefix);
+            } catch (error) { if (status) status.textContent = error.message || 'Ошибка обработки изображения'; }
+        };
+        source.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
 }
 
 // ============================================================
@@ -192,6 +307,7 @@ function normalizeEventTimerDate_(value) {
 function normalizeEventTimer_(raw) {
     return Object.assign({}, raw, {
         time: normalizeEventTimerTime_(raw.time),
+        icon: normalizeTimerIcon_(raw.icon, raw.name),
         dayOfWeek: Number(raw.dayOfWeek),
         isBiweekly: raw.isBiweekly === true || String(raw.isBiweekly).toLowerCase() === 'true',
         baseDate: normalizeEventTimerDate_(raw.baseDate),
@@ -332,24 +448,24 @@ function renderEventTimers() {
     let html = '';
     filteredTimers.forEach(timer => {
         const status = timer.status;
-        const statusLabel = {active:'🟢 ИДЁТ',passed:'🔴 ПРОШЛО',upcoming:'🔵 ОЖИДАНИЕ',invalid:'⚠ ПРОВЕРЬТЕ'}[status];
         const target = status === 'active' ? timer.endsAt : timer.nextEvent;
         const targetMs = target instanceof Date && Number.isFinite(target.getTime()) ? target.getTime() : null;
         const countdown = targetMs !== null ? getTimeUntil(targetMs, now) : '—';
         const nextText = timer.nextEvent instanceof Date && Number.isFinite(timer.nextEvent.getTime())
-            ? timer.nextEvent.toLocaleString('ru-RU', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})
-            : 'Проверьте дату и время';
-        html += '<article class="event-timer-card status-' + status + '">';
-        html += '<div class="event-timer-header"><div class="event-timer-name">' + escapeHtml(timer.name || 'Без названия') + '</div>';
-        html += '<span class="event-timer-status-badge ' + status + '">' + statusLabel + '</span></div>';
-        html += '<div class="event-timer-schedule"><span class="schedule-day">' + (DAYS_OF_WEEK_SHORT[timer.dayOfWeek] || '—') + '</span>';
-        html += '<span class="schedule-time">⏰ ' + escapeHtml(normalizeEventTimerTime_(timer.time) || '—') + '</span>';
-        if (timer.isBiweekly) html += '<span class="schedule-biweekly">2 недели</span>';
-        html += '</div><div class="event-timer-countdown">';
-        html += '<div class="countdown-label">' + (status === 'active' ? 'До окончания' : 'До начала') + '</div>';
-        html += '<div class="countdown-value"' + (targetMs !== null ? ' data-timer-target-ms="' + targetMs + '"' : '') + '>' + countdown + '</div>';
-        html += '<div class="countdown-next">📅 ' + nextText + '</div></div>';
-        html += '<div class="event-timer-footer">' + (timer.isBiweekly ? '🔁 Каждые 2 недели' : '🔁 Еженедельно') + '</div>';
+            ? timer.nextEvent.toLocaleString('ru-RU', {weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'})
+            : 'Уточните расписание';
+        const phase = {active:'● Идёт', passed:'○ След. старт', upcoming:'○ До начала', invalid:'! Проверьте'}[status];
+        const schedule = (DAYS_OF_WEEK_SHORT[timer.dayOfWeek] || '—') + ' · ' + (normalizeEventTimerTime_(timer.time) || '—') + (timer.isBiweekly ? ' · 14д' : '');
+        const icon = normalizeTimerIcon_(timer.icon, timer.name);
+        const title = escapeHtml(String(timer.name || 'Без названия'));
+        const tooltip = escapeHtml((timer.name || 'Событие') + ' · ' + schedule + ' · ' + nextText);
+        html += '<article class="event-timer-card status-' + status + '" title="' + tooltip + '">';
+        html += '<span class="event-timer-icon" aria-hidden="true">' + eventTimerIconMarkup_(icon, timer.name) + '</span>';
+        html += '<span class="event-timer-content"><span class="event-timer-name">' + title + '</span>';
+        html += '<span class="event-timer-meta">' + escapeHtml(schedule) + '</span></span>';
+        html += '<span class="event-timer-countdown"><span class="countdown-value" aria-label="Обратный отсчёт"'
+            + (targetMs !== null ? ' data-timer-target-ms="' + targetMs + '"' : '') + '>' + countdown + '</span>';
+        html += '<span class="event-timer-phase">' + phase + '</span></span>';
         html += '</article>';
     });
     container.innerHTML = html;
@@ -366,6 +482,13 @@ function getTimeUntil(targetDate, now = new Date()) {
     const seconds = secondsLeft % 60;
     const time = String(hours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
     return days ? days + 'д ' + time : time;
+}
+
+async function assertTimerIconBackend_(scope) {
+    const response = await apiRequest({action:'getEventTimers'}, scope);
+    const result = await response.json();
+    if (!result.success) throw new Error(result.message || 'Не удалось проверить сервер таймеров');
+    if (result.supportsTimerIcons !== true) throw new Error('В Google Apps Script ещё старая версия Timers.gs. Обновите файл и опубликуйте новую версию веб-приложения — иначе иконка не сохранится.');
 }
 
 // ============================================================
@@ -387,9 +510,10 @@ async function loadAdminTimers() {
         if (!clientScopeCurrent_(scope)) return;
         
         if (res.success && res.timers && res.timers.length > 0) {
+            adminEventTimersData_ = res.timers.map(normalizeEventTimer_);
             let html = '';
-            for (let i = 0; i < res.timers.length; i++) {
-                const t = normalizeEventTimer_(res.timers[i]);
+            for (let i = 0; i < adminEventTimersData_.length; i++) {
+                const t = adminEventTimersData_[i];
                 const typeLabel = t.isBiweekly ? '🔁 Каждые 2 недели' : '📅 Еженедельно';
                 const statusBadge = t.active !== false
                     ? '<span style="color:var(--success);font-size:8px;">✅ Активен</span>'
@@ -397,7 +521,7 @@ async function loadAdminTimers() {
                 
                 html += '<div style="background:var(--bg-soft);border:1px solid var(--border);border-left:4px solid var(--accent);padding:8px;border-radius:var(--radius-sm);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">';
                 html += '<div style="flex:1;">';
-                html += '<div style="font-family:var(--font-display);font-size:12px;font-weight:700;color:var(--text-main);margin-bottom:3px;">⏰ ' + escapeHtml(t.name) + ' ' + statusBadge + '</div>';
+                html += '<div style="font-family:var(--font-display);font-size:12px;font-weight:700;color:var(--text-main);margin-bottom:3px;"><span class="timer-admin-list-icon">' + eventTimerIconMarkup_(t.icon, t.name) + '</span> ' + escapeHtml(t.name) + ' ' + statusBadge + '</div>';
                 html += '<div style="font-size:10px;color:var(--text-dim);">';
                 html += '🕐 ' + escapeHtml(t.time || '—') + ' | ';
                 html += '📅 ' + (DAYS_OF_WEEK[t.dayOfWeek] || '—') + ' | ';
@@ -409,7 +533,7 @@ async function loadAdminTimers() {
                 html += '<div style="font-size:9px;color:var(--text-dim);margin-top:2px;">👤 ' + escapeHtml(t.createdBy || '—') + ' | 📅 ' + escapeHtml(t.createdAt) + '</div>';
                 html += '</div>';
                 html += '<div style="display:flex;gap:4px;">';
-                html += '<button class="btn-edit" style="width:auto;margin-top:0;padding:3px 6px;" onclick="openEditTimerModal(\'' + escapeForOnclick(t.id) + '\',\'' + escapeForOnclick(t.name) + '\',\'' + escapeForOnclick(t.time || '') + '\',' + t.dayOfWeek + ',' + (t.isBiweekly ? 'true' : 'false') + ',\'' + escapeForOnclick(t.baseDate || '') + '\',' + (t.active !== false) + ')">✎</button>';
+                html += '<button class="btn-edit" style="width:auto;margin-top:0;padding:3px 6px;" onclick="editEventTimerById_(\'' + escapeForOnclick(t.id) + '\')">✎</button>';
                 html += '<button class="btn-remove" onclick="deleteEventTimer(\'' + escapeForOnclick(t.id) + '\')">🗑</button>';
                 html += '</div>';
                 html += '</div>';
@@ -434,6 +558,10 @@ async function createEventTimer() {
         if (msg) { msg.className = 'message error'; msg.innerText = '❌ Заполните корректные поля таймера'; msg.style.display = 'block'; }
         return;
     }
+    if (!validTimerIcon_(draft.icon)) {
+        if (msg) { msg.className = 'message error'; msg.innerText = '❌ Выберите иконку или введите один короткий символ'; msg.style.display = 'block'; }
+        return;
+    }
     if (draft.type === 'biweekly' && !draft.baseDate) {
         if (msg) { msg.className = 'message error'; msg.innerText = '❌ Укажите базовую дату'; msg.style.display = 'block'; }
         return;
@@ -443,6 +571,8 @@ async function createEventTimer() {
     try {
         const user = String(currentUser || '').trim();
         if (!user) throw new Error('Требуется войти в аккаунт');
+        await assertTimerIconBackend_(scope);
+        if (!clientScopeCurrent_(scope)) return;
         const journalKey = timerCreateJournalKey_(user), entries = timerCreateJournal_(journalKey);
         let entry = entries.find(item => item.canonical === canonical);
         if (!entry) {
@@ -456,6 +586,7 @@ async function createEventTimer() {
             action: 'createEventTimer', requestId: entry.id,
             name: draft.name, time: draft.time, dayOfWeek: draft.dayOfWeek,
             isBiweekly: draft.type === 'biweekly', baseDate: draft.type === 'biweekly' ? draft.baseDate : '',
+            icon: draft.icon,
             createdBy: user, role: currentRole
         }, scope);
         const res = await r.json();
@@ -467,7 +598,10 @@ async function createEventTimer() {
         if (remaining.length) localStorage.setItem(journalKey, JSON.stringify(remaining));
         else localStorage.removeItem(journalKey);
         const unchanged = timerCreateCanonical_(timerCreateDraft_()) === snapshot;
-        if (unchanged) document.getElementById('newTimerName').value = '';
+        if (unchanged) {
+            document.getElementById('newTimerName').value = '';
+            setTimerIconPicker_('new', '⏰');
+        }
         if (msg) {
             msg.className = 'message success';
             msg.innerText = '✅ ' + (res.message || 'Таймер создан') + (unchanged ? '' : ' Новые изменения в форме ещё не сохранены.');
@@ -484,7 +618,14 @@ async function createEventTimer() {
     }
 }
 
-function openEditTimerModal(id, name, time, dayOfWeek, isBiweekly, baseDate, active) {
+function editEventTimerById_(id) {
+    if (currentRole !== 'Админ' && currentRole !== 'Модератор') return;
+    const t = adminEventTimersData_.find(timer => timer.id === id);
+    if (!t) return;
+    openEditTimerModal(t.id,t.name,t.time,t.dayOfWeek,t.isBiweekly,t.baseDate,t.active,t.icon);
+}
+
+function openEditTimerModal(id, name, time, dayOfWeek, isBiweekly, baseDate, active, icon) {
     invalidateClientTask_('timers:saveEditTimer');
     document.getElementById('editTimerId').value = id;
     document.getElementById('editTimerName').value = name;
@@ -493,6 +634,7 @@ function openEditTimerModal(id, name, time, dayOfWeek, isBiweekly, baseDate, act
     document.getElementById('editTimerType').value = isBiweekly ? 'biweekly' : 'weekly';
     document.getElementById('editTimerBaseDate').value = baseDate || '';
     document.getElementById('editTimerActive').checked = active;
+    setTimerIconPicker_('edit', normalizeTimerIcon_(icon, name));
     toggleEditTimerBiweekly();
     
     const msg = document.getElementById('editTimerMessage');
@@ -522,14 +664,17 @@ async function saveEditTimer() {
     const type = document.getElementById('editTimerType').value;
     const baseDate = document.getElementById('editTimerBaseDate').value;
     const active = document.getElementById('editTimerActive').checked;
+    const icon = timerIconFormValue_('edit');
     const msg = document.getElementById('editTimerMessage');
     
-    if (!name || !time) {
+    if (!name || !time || !validTimerIcon_(icon)) {
         if (msg) { msg.className = 'message error'; msg.innerText = '❌ Заполните все поля'; msg.style.display = 'block'; }
         return;
     }
     
     try {
+        await assertTimerIconBackend_(scope);
+        if (!clientScopeCurrent_(scope) || !isOpenClientModal_('editTimerModal')) return;
         const r = await apiRequest({
                 action: 'updateEventTimer',
                 id: id,
@@ -539,6 +684,7 @@ async function saveEditTimer() {
                 isBiweekly: type === 'biweekly',
                 baseDate: type === 'biweekly' ? baseDate : '',
                 active: active,
+                icon: icon,
                 role: currentRole
             }, scope);
         const res = await r.json();
@@ -561,7 +707,7 @@ async function saveEditTimer() {
             }
         }
     } catch (e) { if (!clientScopeCurrent_(scope) || !isOpenClientModal_('editTimerModal')) return;
-        if (msg) { msg.className = 'message error'; msg.innerText = '❌ Ошибка'; msg.style.display = 'block'; }
+        if (msg) { msg.className = 'message error'; msg.innerText = '❌ ' + (e.message || 'Ошибка'); msg.style.display = 'block'; }
     }
 }
 
