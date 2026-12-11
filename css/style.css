@@ -1924,3 +1924,9 @@ html.rf-session-pending #publicScreen { visibility:hidden; }
 .recovery-modal .submit-btn{margin-top:10px}
 #recoveryPhoneApproveModal{z-index:10001}
 @media (max-width:480px){.recovery-methods .btn-edit{min-width:45%;font-size:11px}.recovery-modal{width:94%;padding:16px}}
+
+/* Character OCR: each screenshot is independently uploadable and storable. */
+.character-slot-save-btn {display:block;width:100%;margin-top:8px;padding:7px 8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:var(--radius-sm);font-size:11px;font-weight:700;cursor:pointer;line-height:1.35;}
+.character-slot-save-btn:disabled {opacity:.55;cursor:not-allowed;}
+.character-slot-save-btn:not(:disabled):hover {filter:brightness(1.13);}
+#characterScreenshotSaveInfo:not(:empty) {margin:8px 0;}

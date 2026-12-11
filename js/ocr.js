@@ -165,6 +165,45 @@ function releaseCharacterScreenshotUiV18(owner) {
     renderCharacterScreenshotUiV18(owner.channel, next);
 }
 function characterStatKeysV18(type){return Number(type)===1?['attack','defense','accuracy','evasion']:['bm','level'];}
+function updateCharacterScreenshotSaveButtonV18(type, mode) {
+    const button=document.getElementById('saveCharacterScreenshot'+type+'Btn');
+    if (!button) return;
+    if (mode==='saved') {button.disabled=true;button.textContent='✅ Снимок сохранён';}
+    else if (mode==='ready') {button.disabled=false;button.textContent='💾 Сохранить только снимок '+(type===2?'1':'2');}
+    else if (mode==='busy') {button.disabled=true;button.textContent='⏳ Сохранение…';}
+    else {button.disabled=true;button.textContent='💾 Сохранить только снимок '+(type===2?'1':'2');}
+}
+function applyRecognizedCharacterSlotV18(type) {
+    // Never overwrite fields already entered by the player. A later screenshot
+    // enriches the existing draft rather than replacing the previous one.
+    for (const key of characterStatKeysV18(type)) {
+        const field=document.getElementById(key), value=parsedCharacterStats[key];
+        if (field && !String(field.value||'').trim() && Number.isSafeInteger(value) && value>0) field.value=String(value);
+    }
+}
+async function saveSingleCharacterScreenshotV18(type) {
+    type=Number(type);
+    if (![1,2].includes(type)||!currentUser||!characterScreenshots[type]) return;
+    const progress=characterScreenshotPreparationV18[type];
+    if(progress&&progress.active()&&progress.state!=='ready')return;
+    const scope=beginClientTask_('save-character-screenshot-'+type);
+    const nickname=currentUser,revision=characterScreenshotRevisionV18[type];
+    const active=()=>clientScopeCurrent_(scope)&&currentUser===nickname&&revision===characterScreenshotRevisionV18[type];
+    updateCharacterScreenshotSaveButtonV18(type,'busy');
+    const notice=document.getElementById('characterScreenshotSaveInfo');
+    try {
+        const draft=captureCharacterScreenshotDraftV18(true,type);
+        await saveCharacterScreenshots(scope,draft,{onlyType:type});
+        if(!active())return;
+        updateCharacterScreenshotSaveButtonV18(type,'saved');
+        if(notice){notice.textContent='✅ Снимок '+(type===2?'1':'2')+' сохранён отдельно. Второй можно загрузить позже, не теряя первый.';notice.className='message success';notice.style.display='block';}
+    } catch(error) {
+        if(!active()||isClientScopeError_(error))return;
+        updateCharacterScreenshotSaveButtonV18(type,'ready');
+        if(notice){notice.textContent='❌ '+(error.message||'Не удалось сохранить снимок');notice.className='message error';notice.style.display='block';}
+    }
+}
+
 function captureCharacterParsedEditsV18() {
     // Compare with the last render, not with the current OCR model: another
     // slot may just have added new recognized values to that model.
@@ -212,6 +251,7 @@ async function loadCharacterScreenshots() {
                     preview.innerHTML = '<img src="' + safeImageAttribute(s.imageData) + '" onclick="event.stopPropagation(); openScreenshotZoom(\'' + escapeForOnclick(s.imageData) + '\')" style="max-width:100%;max-height:140px;cursor:zoom-in;border-radius:4px;"><button class="remove-screenshot" onclick="event.stopPropagation(); removeCharacterScreenshot(' + type + ')">✕</button>';
                     block.classList.add('has-image');
                 }
+                updateCharacterScreenshotSaveButtonV18(type,'saved');
                 if (s.parsedData && Object.keys(s.parsedData).length > 0) {
                     for (const key of characterStatKeysV18(type)) if(Number.isSafeInteger(s.parsedData[key])&&s.parsedData[key]>0) parsedCharacterStats[key] = s.parsedData[key];
                 }
@@ -236,6 +276,7 @@ async function handleCharacterScreenshot(event, type) {
     for (const channel of ['progress','message']) releaseCharacterScreenshotUiV18(characterScreenshotUiOwnersV18[channel].get(type));
     const messageOwner=beginCharacterScreenshotUiV18('message',type,active);
     characterScreenshotDirtyV18[type]=true;
+    updateCharacterScreenshotSaveButtonV18(type,'busy');
     clearCharacterParsedV18(type);showParsedStats();
     characterScreenshots[type]=null;
     const reader = new FileReader();
@@ -254,6 +295,7 @@ async function handleCharacterScreenshot(event, type) {
             if (result.success && Object.keys(result.stats).length > 0) {
                 for (const key in result.stats) parsedCharacterStats[key] = result.stats[key];
                 showParsedStats();
+                applyRecognizedCharacterSlotV18(type);
                 const labels = { attack: 'Атака', defense: 'Защита', accuracy: 'Меткость', evasion: 'Уклонение', bm: 'БМ', level: 'Уровень' };
                 const recognized = [];
                 for (const key in result.stats) recognized.push((labels[key] || key) + ': ' + result.stats[key]);
@@ -266,85 +308,109 @@ async function handleCharacterScreenshot(event, type) {
             updateCharacterScreenshotUiV18(messageOwner, {className:'message error',text:'❌ Ошибка: ' + err.message});
         }
         preparation.state = 'ready';
+        updateCharacterScreenshotSaveButtonV18(type,'ready');
         messageOwner.pending=false;
         setTimeout(function() { releaseCharacterScreenshotUiV18(messageOwner); }, 6000);
     };
-    reader.onerror=()=>{if(!active())return;preparation.state='error';messageOwner.pending=false;updateCharacterScreenshotUiV18(messageOwner,{visible:true,className:'message error',text:'Ошибка чтения файла'});};
+    reader.onerror=()=>{if(!active())return;preparation.state='error';updateCharacterScreenshotSaveButtonV18(type,'empty');messageOwner.pending=false;updateCharacterScreenshotUiV18(messageOwner,{visible:true,className:'message error',text:'Ошибка чтения файла'});};
     try { reader.readAsDataURL(file); } catch (error) { reader.onerror(); }
 }
 
-// Screenshot-specific OCR: fixed relative ROIs are intentionally used only when
-// the source looks like the RF NEXT 1544x829 reference layout. The coordinates
-// are proportions, not hardcoded recognized numbers. All extracted values still
-// require player and administrator approval.
-const rfNextReferenceRegionsV18 = {
-    1: { attack:[55,541,121,572], defense:[183,541,261,572], accuracy:[308,541,390,572], evasion:[345,654,405,688] },
-    2: { bm:[252,798,339,823], level:[12,740,91,800] }
-};
-function rfNextReferenceRegionKeysV18(type) {
-    return Object.keys(rfNextReferenceRegionsV18[type] || {});
+// Fixed field positions for two verified RF NEXT layouts. Only digit boxes are
+// cropped: the adjacent 180%, 152.8% and 110% speed rows are NEVER passed as
+// attack, defense, accuracy or evasion. Coordinates are normalized to the
+// reference resolution, not hardcoded player values.
+const rfNextReferenceLayoutsV18 = [
+    {name:'1920x1080-hud',width:1920,height:1080,digital:true,regions:{
+        1:{attack:[82,673,173,727],defense:[225,673,333,727],accuracy:[393,673,511,727],evasion:[428,817,516,862]},
+        2:{bm:[304,1034,410,1078],level:[34,979,110,1038]}
+    }},
+    {name:'1544x829-reference',width:1544,height:829,digital:false,regions:{
+        1:{attack:[55,541,121,572],defense:[183,541,261,572],accuracy:[308,541,390,572],evasion:[345,654,405,688]},
+        2:{bm:[252,798,339,823],level:[12,740,91,800]}
+    }}
+];
+function rfNextReferenceLayoutV18(image) {
+    if (!image || image.width<900 || image.height<480) return null;
+    const ratio=image.width/image.height;
+    const options=rfNextReferenceLayoutsV18
+        .map(l=>({layout:l,diff:Math.abs(ratio-l.width/l.height)}))
+        .sort((a,b)=>a.diff-b.diff);
+    return options.length&&options[0].diff<.035?options[0].layout:null;
 }
-function rfNextPrepareRegionV18(base64, rect, scale) {
-    return new Promise(function(resolve,reject) {
+function rfNextLoadImageV18(base64) {
+    return new Promise((resolve,reject)=>{
         const img=new Image();
+        img.onload=()=>resolve(img);
         img.onerror=()=>reject(new Error('Не удалось открыть скриншот'));
-        img.onload=function() {
-            // Require same screenshot proportions: do not misread arbitrary images.
-            const ratio=img.width/img.height;
-            if (Math.abs(ratio-1544/829)>0.045 || img.width<900 || img.height<480) {
-                resolve(null);return;
-            }
-            const sx=img.width/1544, sy=img.height/829;
-            const x=Math.round(rect[0]*sx),y=Math.round(rect[1]*sy);
-            const w=Math.round((rect[2]-rect[0])*sx),h=Math.round((rect[3]-rect[1])*sy);
-            if(w<2||h<2){resolve(null);return;}
-            const c=document.createElement('canvas');
-            c.width=w*scale;c.height=h*scale;
-            const ctx=c.getContext('2d');
-            ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-            ctx.drawImage(img,x,y,w,h,0,0,c.width,c.height);
-            resolve(c.toDataURL('image/png'));
-        };
         img.src=base64;
     });
 }
+function rfNextCropReferenceCanvasV18(image,rect,layout,scale) {
+    const sx=image.width/layout.width,sy=image.height/layout.height;
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round((rect[2]-rect[0])*scale));
+    canvas.height=Math.max(1,Math.round((rect[3]-rect[1])*scale));
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    if(!ctx)return null;
+    ctx.imageSmoothingEnabled=true;
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(image,rect[0]*sx,rect[1]*sy,(rect[2]-rect[0])*sx,(rect[3]-rect[1])*sy,0,0,canvas.width,canvas.height);
+    return canvas;
+}
+async function rfNextRecognizeVisualHudV18(base64,type,active) {
+    if(typeof Image==='undefined'||typeof document==='undefined'||typeof rfNextReadHudDigitsV18!=='function')return {};
+    const image=await rfNextLoadImageV18(base64);
+    if(!active())return {};
+    const layout=rfNextReferenceLayoutV18(image);
+    if(!layout||!layout.digital)return {};
+    const stats={};
+    for(const [key,rect] of Object.entries(layout.regions[type]||{})) {
+        if(!active())return {};
+        const canvas=rfNextCropReferenceCanvasV18(image,rect,layout,1);
+        if(!canvas)continue;
+        const data=canvas.getContext('2d',{willReadFrequently:true}).getImageData(0,0,canvas.width,canvas.height);
+        const value=rfNextReadHudDigitsV18(data,key);
+        if(value!==null)stats[key]=value;
+    }
+    // Ignore partial accidental matches on a screenshot of the wrong screen.
+    if(Number(type)===1&&Object.keys(stats).length<3)return {};
+    if(Number(type)===2&&Object.keys(stats).length<2)return {};
+    return stats;
+}
 function rfNextCleanRegionNumberV18(text,key) {
+    // Punctuation and '%' cannot become extra digits in an integer stat.
     const digits=String(text||'').replace(/[^0-9]/g,'');
-    if (!digits || digits.length>(key==='bm'?8:4)) return null;
+    if(!digits||digits.length>(key==='bm'?8:key==='level'?3:6))return null;
     const value=Number(digits);
-    if (!Number.isSafeInteger(value)||value<1||value>(key==='level'?150:100000000))return null;
+    if(!Number.isSafeInteger(value)||value<1||value>(key==='level'?200:100000000))return null;
     return value;
 }
-async function rfNextRecognizeReferenceRegionsV18(worker, base64, type, active) {
-    // Test harnesses and non-browser callers may have no image decoder.
-    if (typeof Image === 'undefined' || typeof document === 'undefined') return {};
-    const regions=rfNextReferenceRegionsV18[type]||{};
-    const result={};
-    const entries=Object.entries(regions);
-    // Whole-screen recognition with Tesseract's default PSM struggles to split
-    // three adjacent numbers. Segmenting the digit boxes avoids this.
+async function rfNextRecognizeReferenceRegionsV18(worker,base64,type,active) {
+    if(typeof Image==='undefined'||typeof document==='undefined')return {};
+    const image=await rfNextLoadImageV18(base64);
+    if(!active())return null;
+    const layout=rfNextReferenceLayoutV18(image);
+    if(!layout)return {};
+    const regions=layout.regions[type]||{},result={};
     try {
-        for (const [key,rect] of entries) {
+        for(const [key,rect] of Object.entries(regions)) {
             if(!active())return null;
-            const candidates=[];
-            const image=await rfNextPrepareRegionV18(base64,rect,3);
-            if(!image)return {};
+            const canvas=rfNextCropReferenceCanvasV18(image,rect,layout,3);
+            if(!canvas)continue;
+            const source=canvas.toDataURL('image/png'),candidates=[];
             for(const psm of [7,6]) {
                 if(!active())return null;
                 if(typeof worker.setParameters==='function')await worker.setParameters({tessedit_pageseg_mode:psm,tessedit_char_whitelist:'0123456789'});
-                const recognition=await worker.recognize(image);
-                const text=recognition&&recognition.data?recognition.data.text:'';
-                const n=rfNextCleanRegionNumberV18(text,key);
-                if(n!==null)candidates.push(n);
+                const recognition=await worker.recognize(source);
+                const value=rfNextCleanRegionNumberV18(recognition?.data?.text,key);
+                if(value!==null)candidates.push(value);
             }
-            // Two page-segmentation modes must agree. Disagreements are treated as
-            // uncertain instead of inserting a possibly false value.
             if(candidates.length===2&&candidates[0]===candidates[1])result[key]=candidates[0];
         }
         return result;
     } finally {
-        // Reset OCR settings for raid-player nickname recognition.
-        if(typeof worker.setParameters==='function') await worker.setParameters({tessedit_pageseg_mode:3,tessedit_char_whitelist:''});
+        if(typeof worker.setParameters==='function')await worker.setParameters({tessedit_pageseg_mode:3,tessedit_char_whitelist:''});
     }
 }
 
@@ -356,13 +422,18 @@ async function recognizeCharacterStats(base64, type, ownerActive) {
     if(!active())return stale();
     const progressOwner=beginCharacterScreenshotUiV18('progress',type,active);
     updateCharacterScreenshotUiV18(progressOwner,{visible:true,width:'5%',text:'Подготовка OCR...'});
-    if (typeof Tesseract === 'undefined') {
-        releaseCharacterScreenshotUiV18(progressOwner);
-        return { success: false, message: 'Tesseract не загружен', stats: {}, text: '' };
-    }
     const variants = characterOcrVariantPlanV18(base64);
     try {
-        updateCharacterScreenshotUiV18(progressOwner,{text:'Запуск распознавания...'});
+        updateCharacterScreenshotUiV18(progressOwner,{text:'Распознавание цифровых полей...'});
+        let fastStats={};
+        try {fastStats=await rfNextRecognizeVisualHudV18(base64,type,active);}catch(error){console.warn('[RF OCR] Региональный разбор недоступен:',error.message);}
+        if(!active())return stale();
+        const expected=characterStatKeysV18(type).length;
+        if(Object.keys(fastStats).length===expected)
+            return {success:true,stats:fastStats,text:'',variant:'rf-next-digital-hud'};
+        if(typeof Tesseract==='undefined')
+            return {success:Object.keys(fastStats).length>0,stats:fastStats,text:'',variant:'rf-next-digital-hud',message:'Модуль Tesseract не загружен'};
+        updateCharacterScreenshotUiV18(progressOwner,{text:'Дополнительная проверка распознавания...'});
         const best = await runTesseractWorkerV18(async function(worker) {
             const regional = (typeof Image === 'undefined' || String(base64).length < 1024) ? {} : await rfNextRecognizeReferenceRegionsV18(worker,base64,type,active);
             if (!active()) return null;
@@ -399,8 +470,8 @@ async function recognizeCharacterStats(base64, type, ownerActive) {
         });
         if(!active())return stale();
         updateCharacterScreenshotUiV18(progressOwner,{width:'95%',text:'Проверка распознанных значений...'});
-        const stats = best.stats || parseCharacterStatsV18(best.text, type);
-        return { success: Object.keys(stats).length > 0, stats: stats, text: best.text, variant: best.variant };
+        const stats = Object.assign({},best.stats||parseCharacterStatsV18(best.text,type),fastStats);
+        return { success: Object.keys(stats).length > 0, stats:stats, text:best.text, variant:Object.keys(fastStats).length?'rf-next-digital-hud + '+best.variant:best.variant };
     } catch (e) {
         if(!active())return stale();
         return { success: false, message: e.message, stats: {}, text: '' };
@@ -569,11 +640,11 @@ function showParsedStats() {
     const order = ['attack','defense','accuracy','evasion','bm','level'];
     let html = '';
     for (let i = 0; i < order.length; i++) {
-        const key = order[i];
-        if (parsedCharacterStats[key] !== undefined) {
-            const raw = String(parsedCharacterStats[key]);
-            characterParsedRenderedV18[key] = raw;
-            html += '<div class="parsed-stat-item"><label>' + labels[key] + '</label><input type="number" id="parsed_' + key + '" value="' + escapeHtml(raw) + '" min="0" oninput="captureCharacterParsedEditsV18()"></div>';
+        const key=order[i],type=['bm','level'].includes(key)?2:1;
+        if (parsedCharacterStats[key]!==undefined || characterScreenshots[type]) {
+            const raw=parsedCharacterStats[key]===undefined?'':String(parsedCharacterStats[key]);
+            characterParsedRenderedV18[key]=raw;
+            html+='<div class="parsed-stat-item"><label>'+labels[key]+'</label><input type="number" id="parsed_'+key+'" value="'+escapeHtml(raw)+'" min="1" placeholder="Проверить вручную" oninput="captureCharacterParsedEditsV18()"></div>';
         } else delete characterParsedRenderedV18[key];
     }
     grid.innerHTML = html;
@@ -604,6 +675,7 @@ function removeCharacterScreenshot(type) {
     invalidateClientTask_('character-screenshot-'+type);
     for (const channel of ['progress','message']) releaseCharacterScreenshotUiV18(characterScreenshotUiOwnersV18[channel].get(type));
     characterScreenshots[type] = null;
+    updateCharacterScreenshotSaveButtonV18(type,'empty');
     lastRecognizedText[type] = '';
     const block = document.getElementById('screenshotBlock' + type);
     const preview = document.getElementById('screenshotPreview' + type);
@@ -623,11 +695,12 @@ function characterScreenshotParsedValuesV18(type) {
     }
     return values;
 }
-function captureCharacterScreenshotDraftV18(validate) {
+function captureCharacterScreenshotDraftV18(validate, onlyType) {
     captureCharacterParsedEditsV18();
     const draft = {owner:currentUser,slots:[1,2].map(type => ({type,revision:characterScreenshotRevisionV18[type],dirty:characterScreenshotDirtyV18[type],imageData:characterScreenshots[type],parsedValues:characterScreenshotParsedValuesV18(type),parsedData:{}}))};
     if (!validate) return draft;
     for (const slot of draft.slots) {
+        if(onlyType && slot.type!==Number(onlyType))continue;
         const preparation = characterScreenshotPreparationV18[slot.type];
         if (preparation && preparation.active()) {
             if (preparation.state === 'reading' || preparation.state === 'ocr') throw new Error('Дождитесь чтения и распознавания выбранных скриншотов перед отправкой.');
@@ -668,12 +741,13 @@ async function saveCharacterScreenshots(operationScope, capturedDraft, options =
     assertClientScope_(scope);
     if (!currentUser) throw new Error('Требуется вход');
     const draft = capturedDraft || captureCharacterScreenshotDraftV18(true);
-    const check=()=>{assertClientScope_(scope);if(currentUser!==draft.owner||draft.slots.some(slot=>slot.revision!==characterScreenshotRevisionV18[slot.type]))throw new Error('Скриншот изменился. Повторите отправку.');};
+    const check=()=>{assertClientScope_(scope);if(currentUser!==draft.owner||draft.slots.some(slot=>(!options.onlyType||slot.type===Number(options.onlyType))&&slot.revision!==characterScreenshotRevisionV18[slot.type]))throw new Error('Скриншот изменился. Повторите отправку.');};
     const prepared = [];
+    const onlyType=Number(options.onlyType)||0;
+    const selected=draft.slots.filter(slot=>!onlyType||slot.type===onlyType);
     invalidateClientTask_('loadCharacterScreenshots');
-    // Validate/capture both slots first, then prepare every image. A bad second
-    // slot must not be discovered only after the first image was written.
-    for (const slot of draft.slots) {
+    // Full profile saves validate both; individual screenshot saves work alone.
+    for (const slot of selected) {
         check();
         // Clean server-hydrated evidence is already persisted. Re-upload only a
         // slot whose image or parsed values were edited, otherwise each profile
@@ -706,7 +780,10 @@ async function saveCharacterScreenshots(operationScope, capturedDraft, options =
     // Keep all slot receipts until the complete profile-evidence batch succeeds.
     // If slot two fails after slot one committed, retrying both safely replays slot one.
     for (const receipt of uploadReceipts) screenshotUploadCompleteV18_(receipt);
-    if (options.markSaved !== false) markCharacterScreenshotDraftSavedV18(draft);
+    if (options.markSaved !== false) {
+        if(onlyType) {if(draft.owner===currentUser){invalidateClientTask_('loadCharacterScreenshots');const slot=draft.slots.find(s=>s.type===onlyType);if(slot)characterScreenshotDirtyV18[onlyType]=!characterScreenshotSlotCurrentV18(slot);}}
+        else markCharacterScreenshotDraftSavedV18(draft);
+    }
     return draft;
 }
 
@@ -1257,15 +1334,31 @@ function preprocessImage(b) {
 }
 
 function parseCharacterStatsV18(text,type){
-    const rules=type===2?{bm:/^(?:боевая мощь|боев\.? мощь|бм|combat power|bm|cp)\s*[:=]?\s*(\d[\d ,.]*)$/i,level:/^(?:уровень|ур\.?|level|lv\.?)\s*[:=]?\s*(\d{1,3})$/i}:type===1?{attack:/^(?:атака|attack|atk)\s*[:=]?\s*(\d[\d ,.]*)$/i,defense:/^(?:защита|defense|defence|def)\s*[:=]?\s*(\d[\d ,.]*)$/i,evasion:/^(?:уклонение|evasion|eva)\s*[:=]?\s*(\d[\d ,.]*)$/i,accuracy:/^(?:меткость|accuracy|acc)\s*[:=]?\s*(\d[\d ,.]*)$/i}:{};
-    const result={};const lines=String(text).split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-    for(const [key,re] of Object.entries(rules)){
-        const found=new Set();
-        for(let i=0;i<lines.length;i++){
-            let m=lines[i].match(re);if(!m&&i+1<lines.length&&/^\d[\d ,.]*$/.test(lines[i+1]))m=(lines[i]+' '+lines[i+1]).match(re);
-            if(m){const n=Number(m[1].replace(/[ ,.]/g,''));if(Number.isSafeInteger(n)&&n>0&&n<=(key==='level'?200:1000000000))found.add(n);}
+    // The label determines the field; nearby "180%" / "152,8%" speed numbers
+    // are not candidate values for attack / defense / accuracy / evasion.
+    const labels=Number(type)===2?{
+        bm:String.raw`(?:боевая\s+мощь|боев\.?\s*мощь|бм|combat\s*power|\bbm\b|\bcp\b)`,
+        level:String.raw`(?:уровень|ур\.?|level|lv\.?)`
+    }:Number(type)===1?{
+        attack:String.raw`(?:(?:общ(?:ая|\.)\s*)?(?:атака|attack|atk))`,
+        defense:String.raw`(?:(?:общ(?:ая|\.)\s*)?(?:защита|защ\.?|defense|defence|def))`,
+        accuracy:String.raw`(?:(?:общ(?:ая|\.)\s*)?(?:меткость|метк\.?|accuracy|acc))`,
+        evasion:String.raw`(?:уклонение|evasion|eva)`
+    }:{};
+    const result={},lines=String(text||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    for(const [key,label] of Object.entries(labels)) {
+        const pattern=new RegExp('(?:^|[\\s|:])'+label+'\\s*[:=]?\\s*([0-9]{1,3}(?:[ \\u00a0\\u202f][0-9]{3}){1,2}|[0-9]{1,8})','iu');
+        const candidates=new Set();
+        for(let i=0;i<lines.length;i++) {
+            const joined=lines[i]+' '+(lines[i+1]||'');
+            const match=pattern.exec(lines[i])||pattern.exec(joined);
+            if(!match)continue;
+            // Deliberately never join a percent or the NEXT number into a stat.
+            const numeric=match[1].replace(/[^0-9]/g,'');
+            const value=Number(numeric);
+            if(Number.isSafeInteger(value)&&value>0&&value<=(key==='level'?200:100000000))candidates.add(value);
         }
-        if(found.size===1)result[key]=[...found][0];
+        if(candidates.size===1)result[key]=Array.from(candidates)[0];
     }
     return result;
 }

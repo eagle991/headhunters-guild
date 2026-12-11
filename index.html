@@ -268,18 +268,21 @@
             <div id="characterScreenshotsBlock" class="hidden" style="margin:10px 0;padding:10px;background:var(--bg-soft);border:1px solid var(--border);border-radius:var(--radius-sm);">
                 <div style="font-family:var(--font-display);font-size:11px;color:var(--accent);font-weight:700;margin-bottom:8px;text-transform:uppercase;">📸 Автозаполнение из скриншотов</div>
                 <div class="character-screenshot-upload">
-                    <div class="screenshot-upload-block" id="screenshotBlock2" role="button" tabindex="0" aria-label="Загрузить скриншот боевой мощи и уровня" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('charScreenshot2').click();}" onclick="document.getElementById('charScreenshot2').click()">
+                    <div class="screenshot-upload-block" id="screenshotBlock2" role="button" tabindex="0" aria-label="Загрузить скриншот боевой мощи и уровня" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();document.getElementById('charScreenshot2').click();}" onclick="document.getElementById('charScreenshot2').click()">
                         <div class="upload-title">📊 Скриншот 1: БМ и УРОВЕНЬ</div>
                         <div id="screenshotPreview2" style="min-height:100px;display:flex;align-items:center;justify-content:center;color:var(--text-dim);font-size:10px;width:100%;">Нажмите или перетащите<br><span style="font-size:9px;margin-top:3px;display:block;">Боевая мощь + Уровень</span></div>
                         <input type="file" id="charScreenshot2" accept="image/jpeg,image/png,image/webp" aria-label="Файл скриншота БМ и уровня" style="display:none;" onchange="handleCharacterScreenshot(event,2)">
+                        <button type="button" class="character-slot-save-btn" id="saveCharacterScreenshot2Btn" disabled onclick="event.stopPropagation();saveSingleCharacterScreenshotV18(2)">💾 Сохранить только снимок 1</button>
                     </div>
-                    <div class="screenshot-upload-block" id="screenshotBlock1" role="button" tabindex="0" aria-label="Загрузить скриншот атаки, защиты, меткости и уклонения" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('charScreenshot1').click();}" onclick="document.getElementById('charScreenshot1').click()">
+                    <div class="screenshot-upload-block" id="screenshotBlock1" role="button" tabindex="0" aria-label="Загрузить скриншот атаки, защиты, меткости и уклонения" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();document.getElementById('charScreenshot1').click();}" onclick="document.getElementById('charScreenshot1').click()">
                         <div class="upload-title">⚔️ Скриншот 2: СТАТЫ</div>
                         <div id="screenshotPreview1" style="min-height:100px;display:flex;align-items:center;justify-content:center;color:var(--text-dim);font-size:10px;width:100%;">Нажмите или перетащите<br><span style="font-size:9px;margin-top:3px;display:block;">Атака / Защита / Меткость / Уклонение</span></div>
                         <input type="file" id="charScreenshot1" accept="image/jpeg,image/png,image/webp" aria-label="Файл скриншота характеристик" style="display:none;" onchange="handleCharacterScreenshot(event,1)">
+                        <button type="button" class="character-slot-save-btn" id="saveCharacterScreenshot1Btn" disabled onclick="event.stopPropagation();saveSingleCharacterScreenshotV18(1)">💾 Сохранить только снимок 2</button>
                     </div>
                 </div>
-                <div class="ocr-review-hint">OCR выполняется в браузере. Перед сохранением проверьте распознанные значения вручную.</div>
+                <div class="ocr-review-hint">Снимки загружаются <b>по очереди</b>: сначала БМ и уровень, затем атака, защита, меткость и уклонение. Можно сохранить каждый снимок отдельно и вернуться позже. Для четырёх основных характеристик используются <b>только целые цифры, без %</b>. Проверьте числа перед отправкой на проверку.</div>
+                <div id="characterScreenshotSaveInfo" class="message" role="status" aria-live="polite"></div>
                 <div id="charScreenshotOcrProgress" class="ocr-progress hidden" role="status" aria-live="polite" style="margin-top:8px;">
                     <div class="progress-text" id="charOcrProgressText">Распознавание...</div>
                     <div class="progress-bar"><div class="progress-bar-fill" id="charOcrProgressBar"></div></div>
@@ -1431,7 +1434,7 @@
 <script src="js/utils.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/auth.js?v=18.0-test75-recovery-v12"></script>
 <script src="js/tabs.js?v=18.0-test75-portrait-v9"></script>
-<script src="js/player.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/player.js?v=18.0-test75-ocr-v13"></script>
 <script src="js/skills.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/equipment.js?v=18.0-test75-equipment-v10"></script>
 <script src="js/dkp.js?v=18.0-test75-portrait-v9"></script>
@@ -1445,7 +1448,8 @@
 <script src="js/announcements.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/timers.js?v=18.0-test75-alerts-v11"></script>
 <script src="js/timer-reminders.js?v=18.0-test75-alerts-v11"></script>
-<script src="js/ocr.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/ocr-digits.js?v=18.0-test75-ocr-v13"></script>
+<script src="js/ocr.js?v=18.0-test75-ocr-v13"></script>
 <script src="js/admin.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/release-updater.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/analytics.js?v=18.0-test75-portrait-v9"></script>
