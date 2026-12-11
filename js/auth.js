@@ -259,6 +259,7 @@ function showMainScreen() {
     loadPlayerItems();
     loadPublicTops();
     loadUserEmail();
+    if (typeof rfRecoveryOnMainScreenV18_ === 'function') rfRecoveryOnMainScreenV18_();
     
     const homeBtn = document.querySelector('#mainTabs .tab-btn[data-tab="home"]');
     switchMainTab('home', { target: homeBtn }, {deferLoad:true});

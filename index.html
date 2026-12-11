@@ -15,7 +15,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <title>RF Online Next</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=18.0-test75-alerts-v11">
+    <link rel="stylesheet" href="css/style.css?v=18.0-test75-recovery-v12">
     <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body data-theme="dark">
@@ -82,6 +82,7 @@
             <div class="form-group"><label>Код доступа</label><input type="password" id="loginPass" required placeholder="Введите код..."></div>
             <div style="display:flex;align-items:center;gap:4px;margin-bottom:8px;"><input type="checkbox" id="rememberMe"><label for="rememberMe" style="margin:0;cursor:pointer;font-size:11px;">🔒 Запомнить меня</label></div>
             <button type="submit" class="submit-btn" id="loginBtn">Войти</button>
+            <button type="button" class="recovery-link" id="openPasswordRecoveryBtn">🔑 Забыли пароль? Восстановить доступ</button>
             <div style="text-align:center;margin-top:6px;"><button type="button" class="btn-edit" style="width:auto;padding:4px 10px;font-size:9px;" onclick="clearSavedCredentials()">🗑 Очистить</button></div>
         </form>
         <form id="registerForm" class="hidden" onsubmit="handleAuth(event,'register')">
@@ -89,6 +90,7 @@
             <div class="form-group"><label>Код доступа</label><input type="password" id="regPass" required placeholder="Придумайте пароль..."></div>
             <div class="form-group"><label>Ключ (Админ/Мод)</label><input type="password" id="regKey" placeholder="Пусто = Игрок"></div>
             <button type="submit" class="submit-btn" id="regBtn">Зарегистрироваться</button>
+            <div class="recovery-hint">После регистрации настройте восстановление в «Кабинет → Защита аккаунта».</div>
         </form>
         <form id="guestForm" class="hidden" onsubmit="handleAuth(event,'guest')">
             <div style="background:var(--warning-soft);border:1px solid var(--warning);border-radius:var(--radius-sm);padding:8px;margin-bottom:10px;font-size:10px;color:var(--warning);">👁 <b>Гостевой режим</b> — только просмотр.</div>
@@ -96,6 +98,47 @@
             <div class="form-group"><label>Код доступа</label><input type="password" id="guestPass" required placeholder="Мин. 4 символа" minlength="4"></div>
             <button type="submit" class="submit-btn" id="guestBtn" style="background:var(--gradient-dkp);border-color:var(--dkp);">👁 Войти как гость</button>
         </form>
+        <section id="passwordRecoveryPanel" class="password-recovery-panel hidden" aria-label="Восстановление пароля">
+            <h2>🔑 Восстановление пароля</h2>
+            <p class="recovery-hint">Выберите способ, который был настроен заранее. QR требует уже открытый сеанс на телефоне.</p>
+            <label for="recoverNickname">Позывной</label>
+            <input id="recoverNickname" autocomplete="username" maxlength="256" placeholder="Ваш позывной">
+            <div class="recovery-methods">
+                <button type="button" class="btn-edit" data-recovery-method="phrase">🗝 Кодовая фраза</button>
+                <button type="button" class="btn-edit" data-recovery-method="email">✉️ Email</button>
+                <button type="button" class="btn-edit" data-recovery-method="phone">📱 QR-код</button>
+            </div>
+            <form id="recoverPhraseForm" class="recovery-method-pane" autocomplete="off">
+                <label for="recoverPhrase">Кодовая фраза, заданная в кабинете</label>
+                <input type="password" id="recoverPhrase" autocomplete="off" required minlength="16" placeholder="Не менее 16 символов">
+                <label for="recoverPhraseNew">Новый пароль</label>
+                <input type="password" id="recoverPhraseNew" autocomplete="new-password" required minlength="8">
+                <button class="submit-btn" type="submit">Изменить пароль по фразе</button>
+            </form>
+            <form id="recoverEmailForm" class="recovery-method-pane hidden" autocomplete="off">
+                <button type="button" class="btn-edit" id="recoverEmailSend">✉️ Отправить код на подтверждённую почту</button>
+                <label for="recoverEmailCode">Код из письма (8 цифр)</label>
+                <input id="recoverEmailCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" placeholder="XXXXXXXX" required>
+                <label for="recoverEmailNew">Новый пароль</label>
+                <input id="recoverEmailNew" type="password" autocomplete="new-password" required minlength="8">
+                <button class="submit-btn" type="submit">Изменить пароль по email</button>
+            </form>
+            <form id="recoverPhoneForm" class="recovery-method-pane hidden" autocomplete="off">
+                <button type="button" class="btn-edit" id="recoverPhoneStart">📱 Создать запрос для телефона</button>
+                <div id="recoverPhonePair" class="hidden recovery-phone-pair">
+                    <img src="icons/recovery-qr.png" width="164" height="164" alt="QR для открытия подтверждения восстановления на телефоне">
+                    <span class="recovery-hint">Откройте QR через камеру телефона, где вы уже вошли в этот аккаунт. Введите там код:</span>
+                    <strong id="recoverPhoneCode" class="recovery-pair-code"></strong>
+                    <span class="recovery-hint">Запрос действует 10 минут. Никому не передавайте этот код.</span>
+                    <span id="recoverPhoneStatus" role="status">Ожидаем подтверждения на телефоне…</span>
+                    <label for="recoverPhoneNew">Новый пароль</label>
+                    <input type="password" id="recoverPhoneNew" autocomplete="new-password" minlength="8" required>
+                    <button class="submit-btn" type="submit" id="recoverPhoneFinish" disabled>Изменить пароль после подтверждения</button>
+                </div>
+            </form>
+            <div id="recoverMessage" class="message" role="status" aria-live="polite"></div>
+            <button type="button" class="btn-edit" id="recoverBackToLogin">← Вернуться ко входу</button>
+        </section>
         <div id="authMessage" class="message"></div>
     </div>
 </div>
@@ -286,6 +329,11 @@
             <div class="form-group"><label>Email</label><input type="email" id="userEmail" placeholder="example@mail.com"></div>
             <button class="submit-btn" onclick="saveUserEmail()" style="max-width:180px;">💾 Сохранить email</button>
             <div id="emailMessage" class="message"></div>
+        </div>
+        <div class="cabinet-section" id="accountRecoverySection">
+            <div class="panel-title">🔐 Защита аккаунта</div>
+            <p class="recovery-hint">Подтвердите почту и сохраните секретную фразу заранее, чтобы восстановить пароль без администратора.</p>
+            <button type="button" class="btn-edit" id="recoverySettingsOpen">🔑 Настроить восстановление пароля</button>
         </div>
         <div class="cabinet-section" id="friendsSection">
             <div class="panel-title">👥 Друзья <span id="friendsCounter" style="font-size:10px;color:var(--text-dim);"></span></div>
@@ -1335,11 +1383,53 @@
 </div>
     <div id="viewPlayerModal" class="modal-overlay hidden" onclick="closeViewPlayerModal()"><div class="modal-content" style="max-width:700px;max-height:90vh;overflow-y:auto;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeViewPlayerModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:10px;font-size:14px;">👤 Кабинет: <span id="viewPlayerNick" style="color:var(--dkp);"></span></h3><div id="viewPlayerContent"></div></div></div>
 
+<!-- 🔐 НАСТРОЙКИ ВОССТАНОВЛЕНИЯ ДЛЯ АВТОРИЗОВАННОГО ПОЛЬЗОВАТЕЛЯ -->
+<div class="modal-overlay hidden" id="recoverySettingsModal" role="dialog" aria-modal="true" aria-label="Защита аккаунта">
+  <div class="modal-content recovery-modal">
+    <button type="button" class="modal-close" id="recoverySettingsClose" aria-label="Закрыть">✕</button>
+    <h3>🔐 Защита аккаунта</h3>
+    <div id="recoverySettingsStatus" class="recovery-hint">Загрузка настроек…</div>
+    <form id="recoverySetPhraseForm" autocomplete="off">
+      <h4>🗝 Кодовая фраза</h4>
+      <p class="recovery-hint">Минимум 16 символов. Сохраните её вне сайта. После восстановления кода потребуется создать новый.</p>
+      <label for="recoveryCurrentPassword">Текущий пароль</label>
+      <input id="recoveryCurrentPassword" type="password" autocomplete="current-password" required>
+      <label for="recoveryNewPhrase">Новая кодовая фраза</label>
+      <input id="recoveryNewPhrase" type="password" minlength="16" maxlength="200" autocomplete="off" required>
+      <button class="submit-btn" type="submit">Сохранить кодовую фразу</button>
+    </form>
+    <form id="recoveryEmailVerifyForm" autocomplete="off">
+      <h4>✉️ Подтверждение почты</h4>
+      <label for="recoveryVerifyEmail">Email для восстановления</label>
+      <input id="recoveryVerifyEmail" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com">
+      <label for="recoveryVerifyPassword">Текущий пароль</label>
+      <input id="recoveryVerifyPassword" type="password" autocomplete="current-password" required>
+      <button type="button" class="btn-edit" id="recoveryEmailSendVerify">Отправить код подтверждения</button>
+      <label for="recoveryVerifyCode">Код из письма (8 цифр)</label>
+      <input id="recoveryVerifyCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required>
+      <button class="submit-btn" type="submit">Подтвердить почту</button>
+    </form>
+    <div id="recoverySettingsMessage" class="message" role="status" aria-live="polite"></div>
+  </div>
+</div>
+<!-- 📱 ПОДТВЕРЖДЕНИЕ ВОССТАНОВЛЕНИЯ НА УЖЕ ВОШЕДШЕМ ТЕЛЕФОНЕ -->
+<div class="modal-overlay hidden" id="recoveryPhoneApproveModal" role="dialog" aria-modal="true" aria-label="Подтверждение восстановления пароля">
+  <div class="modal-content recovery-modal">
+    <button type="button" class="modal-close" id="recoveryPhoneApproveClose" aria-label="Закрыть">✕</button>
+    <h3>📱 Восстановление с другого устройства</h3>
+    <p class="recovery-hint">Подтверждайте только если вы сами начали восстановление на компьютере. Никому не сообщайте код, который видите на ПК.</p>
+    <label for="recoveryApproveCode">Введите 12-символьный код с ПК</label>
+    <input id="recoveryApproveCode" autocapitalize="characters" maxlength="12" autocomplete="off" placeholder="XXXXXXXXXXXX">
+    <button class="submit-btn" type="button" id="recoveryPhoneApproveSubmit">Подтвердить восстановление пароля на ПК</button>
+    <div id="recoveryPhoneApproveMessage" class="message" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
 <!-- 📜 ПОДКЛЮЧЕНИЕ МОДУЛЕЙ -->
 <script src="js/config.js?v=18.0-test75-portrait-v9"></script>
-<script src="js/api.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/api.js?v=18.0-test75-recovery-v12"></script>
 <script src="js/utils.js?v=18.0-test75-portrait-v9"></script>
-<script src="js/auth.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/auth.js?v=18.0-test75-recovery-v12"></script>
 <script src="js/tabs.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/player.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/skills.js?v=18.0-test75-portrait-v9"></script>
@@ -1361,7 +1451,8 @@
 <script src="js/analytics.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/info.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/mobile.js?v=18.0-test75-portrait-v9"></script>
-<script src="js/app.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/password-recovery.js?v=18.0-test75-recovery-v12"></script>
+<script src="js/app.js?v=18.0-test75-recovery-v12"></script>
 
 </body>
 </html>

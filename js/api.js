@@ -197,7 +197,7 @@ async function apiRequest(payload, operationScope) {
         if (!token) return new Response(JSON.stringify({success:true}),{headers:{'Content-Type':'application/json'}});
         return guardClientResponse_(await rawApiRequest({action:'logoutSession'}, token), null, payload.action);
     }
-    const signingIn = ['login','register','registerGuest'].includes(payload.action);
+    const signingIn = ['login','register','registerGuest','recoveryStartEmailReset','recoveryFinishEmailReset','recoveryResetWithPhrase','recoveryStartPhone','recoveryPhoneStatus','recoveryFinishPhone'].includes(payload.action);
     const scope = signingIn ? null : operationScope || captureClientScope_();
     if (scope) assertClientScope_(scope);
     const token = signingIn ? localStorage.getItem('rf_session_token') : requireCurrentApiSession_();

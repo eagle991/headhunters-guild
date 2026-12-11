@@ -1901,3 +1901,26 @@ html.rf-session-pending #publicScreen { visibility:hidden; }
 #eventTimersContainer .event-timer-alert-toggle:focus-visible {border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
 #eventTimersContainer .event-timer-alert-toggle:disabled {opacity:.55;cursor:not-allowed}
 @media (max-width:650px){#eventTimersContainer .event-timer-alert-toggle{width:24px;height:24px;top:5px;right:5px;font-size:13px}}
+
+/* RF NEXT v18 TEST75 — компактные формы восстановления. */
+.recovery-link{display:block;width:100%;margin:7px 0;padding:7px 5px;border:0;background:transparent;color:var(--accent);font-weight:700;cursor:pointer;font-size:12px;text-align:center}
+.recovery-link:hover{text-decoration:underline}
+.recovery-hint{color:var(--text-dim);font-size:11px;line-height:1.55;margin:5px 0 11px}
+.auth-container.recovery-mode .tabs,.auth-container.recovery-mode #loginForm,.auth-container.recovery-mode #registerForm,.auth-container.recovery-mode #guestForm,.auth-container.recovery-mode #authMessage{display:none!important}
+.password-recovery-panel{max-width:100%;padding:5px 0}
+.password-recovery-panel h2{color:var(--accent);font-size:18px;margin:6px 0 10px}
+.password-recovery-panel label,.recovery-modal label{display:block;margin:10px 0 5px;font-weight:700;font-size:11px;color:var(--text)}
+.password-recovery-panel input,.recovery-modal input{width:100%;max-width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg-input,var(--bg-card));color:var(--text);font-size:14px}
+.recovery-methods{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.recovery-methods .btn-edit{flex:1;min-width:110px}
+.recovery-method-pane .submit-btn{margin:12px 0 4px}
+.recovery-phone-pair{display:flex;align-items:center;flex-direction:column;gap:8px;margin:12px auto;text-align:center}
+.recovery-phone-pair.hidden{display:none}
+.recovery-phone-pair img{border:6px solid white;border-radius:12px;max-width:90%}
+.recovery-pair-code{font-size:21px;letter-spacing:2px;word-break:break-all;color:var(--accent)}
+.recovery-modal{max-width:430px;max-height:88vh;overflow-y:auto}
+.recovery-modal form{padding:10px 0;border-top:1px solid var(--border);margin-top:8px}
+.recovery-modal h4{margin:2px 0 8px}
+.recovery-modal .submit-btn{margin-top:10px}
+#recoveryPhoneApproveModal{z-index:10001}
+@media (max-width:480px){.recovery-methods .btn-edit{min-width:45%;font-size:11px}.recovery-modal{width:94%;padding:16px}}
