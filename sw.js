@@ -1,6 +1,6 @@
 // App-shell caching only. Never intercept or cache API, authorization, DKP or auction responses.
 // Network-first prevents an old cached frontend replacing a newly published release.
-const CACHE_NAME = 'rf-online-next-shell-test75-timer-icons-v7';
+const CACHE_NAME = 'rf-online-next-shell-test75-portrait-v9';
 const SHELL = ['./', './index.html', './css/style.css', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './js/mobile.js'];
 self.addEventListener('install', event => {
     event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)));
@@ -30,4 +30,16 @@ self.addEventListener('fetch', event => {
         if (isAppPage) return (await caches.match('./index.html')) || Response.error();
         return Response.error();
     }));
+});
+
+// Local reminder notifications (only with a user's explicit permission).
+self.addEventListener('notificationclick', event => {
+    event.notification.close();
+    event.waitUntil((async () => {
+        const url = new URL('./', self.registration.scope).href;
+        const pages = await clients.matchAll({type:'window',includeUncontrolled:true});
+        const existing = pages.find(page => page.url.startsWith(url));
+        if (existing) { await existing.focus(); return; }
+        if (clients.openWindow) await clients.openWindow(url);
+    })());
 });

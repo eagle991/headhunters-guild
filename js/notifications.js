@@ -87,6 +87,7 @@ function renderNotificationsList(ns) {
         'guild_auction_outbid': {icon:'💔',label:'Ставка перебита',badge:'auction',target:'🔨 Аукцион'},
         'guild_auction_won': {icon:'🏆',label:'Победа в гильдейском аукционе',badge:'auction',target:'🔨 Аукцион'},
         'auction_ending': { icon: '⏰', label: 'Аукцион заканчивается', badge: 'auction', target: '🔨 Аукцион' },
+        'timer_reminder_5m': {icon:'⏰',label:'Скоро мероприятие',badge:'',target:''},
         'new_auction': { icon: '🔨', label: 'Новый аукцион', badge: 'auction', target: '🔨 Аукцион' },
         'auction_won': { icon: '🏆', label: 'Победа', badge: 'auction', target: '🔨 Аукцион' },
         'auction_completed': { icon: '✅', label: 'Аукцион завершён', badge: 'auction', target: '🔨 Аукцион' },
@@ -226,11 +227,12 @@ async function markAllNotificationsRead() {
 
 function showBrowserNotification(n) {
     const scope = captureClientScope_();
-    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+    // Do not request OS permission without an explicit user gesture.
     if ('Notification' in window && Notification.permission === 'granted') {
         const tl = {
             'bid_outbid': '💔 Ставка перебита',
             'auction_ending': '⏰ Аукцион заканчивается',
+            'timer_reminder_5m': '⏰ Событие через 5 минут',
             'new_auction': '🔨 Новый аукцион',
             'auction_won': '🏆 Победа!',
             'achievement': '🏆 Достижение',
@@ -254,6 +256,7 @@ function showToast(n) {
     const tl = {
         'bid_outbid': '💔 Ставка перебита',
         'auction_ending': '⏰ Аукцион заканчивается',
+        'timer_reminder_5m': '⏰ Скоро мероприятие',
         'new_auction': '🔨 Новый аукцион',
         'auction_won': '🏆 Победа!',
         'achievement': '🏆 Достижение',

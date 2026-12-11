@@ -42,6 +42,7 @@ function resetClientGuildState_() {
     }
 }
 function resetClientPrivateState_() {
+    if (typeof timerRemindersResetV18 === 'function') timerRemindersResetV18();
     window._myGuild = null; window._playerGuilds = {}; window._clientGuildStartupPending = false;
     resetClientGuildState_();
     if (typeof resetClientNavigationState_ === 'function') resetClientNavigationState_();
@@ -277,6 +278,7 @@ function showMainScreen() {
 }
 
 function logout() {
+    if (typeof timerRemindersLogoutV18 === 'function') timerRemindersLogoutV18();
     authAttemptGeneration_++;
     resetAuthButtons_();
     apiRequest({action: 'logoutSession'}).catch(console.error);

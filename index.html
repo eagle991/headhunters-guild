@@ -9,13 +9,13 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="RF NEXT">
-    <link rel="manifest" href="manifest.webmanifest?v=18.0-test75">
+    <link rel="manifest" href="manifest.webmanifest?v=18.0-test75-portrait-v9">
     <link rel="icon" type="image/png" href="icons/icon-192.png">
     <link rel="apple-touch-icon" href="icons/icon-180.png">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <title>RF Online Next</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=18.0-test75-timer-icons-v7">
+    <link rel="stylesheet" href="css/style.css?v=18.0-test75-portrait-v9">
     <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body data-theme="dark">
@@ -125,7 +125,10 @@
     </div>
     
     <div id="eventTimersBlock" style="margin-bottom:10px;">
-    <div class="panel-title">⏰ Расписание мероприятий</div>
+    <div class="timer-header-row"><div class="panel-title">⏰ Расписание мероприятий</div>
+      <button type="button" class="timer-reminder-toggle" id="timerReminderToggle" onclick="toggleTimerRemindersV18()" hidden>🔔 Уведомить за 5 минут</button>
+      <button type="button" class="timer-reminder-toggle" id="timerReminderDeviceBtn" onclick="enableTimerNotificationsOnThisDeviceV18()" hidden>📲 Разрешить на устройстве</button></div>
+    <div class="timer-reminder-info" id="timerReminderInfo" aria-live="polite" hidden></div>
     <div class="event-timers-container" id="eventTimersContainer">
         <div style="text-align:center;padding:20px;color:var(--text-dim);grid-column:1/-1;">
             <span class="loader"></span> Загрузка таймеров...
@@ -1332,31 +1335,32 @@
     <div id="viewPlayerModal" class="modal-overlay hidden" onclick="closeViewPlayerModal()"><div class="modal-content" style="max-width:700px;max-height:90vh;overflow-y:auto;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeViewPlayerModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:10px;font-size:14px;">👤 Кабинет: <span id="viewPlayerNick" style="color:var(--dkp);"></span></h3><div id="viewPlayerContent"></div></div></div>
 
 <!-- 📜 ПОДКЛЮЧЕНИЕ МОДУЛЕЙ -->
-<script src="js/config.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/api.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/utils.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/auth.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/tabs.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/player.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/skills.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/equipment.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/dkp.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/auction.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/queue.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/calendar.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/guild.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/guild-admin.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/materials.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/notifications.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/announcements.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/timers.js?v=18.0-test75-timer-icons-v7"></script>
-<script src="js/ocr.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/admin.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/release-updater.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/analytics.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/info.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/mobile.js?v=18.0-test75-session-restore-v6"></script>
-<script src="js/app.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/config.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/api.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/utils.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/auth.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/tabs.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/player.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/skills.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/equipment.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/dkp.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/auction.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/queue.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/calendar.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/guild.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/guild-admin.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/materials.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/notifications.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/announcements.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/timers.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/timer-reminders.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/ocr.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/admin.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/release-updater.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/analytics.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/info.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/mobile.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/app.js?v=18.0-test75-portrait-v9"></script>
 
 </body>
 </html>

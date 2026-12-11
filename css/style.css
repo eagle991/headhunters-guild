@@ -1595,3 +1595,189 @@ html.rf-session-pending #publicScreen { visibility:hidden; }
 .timer-admin-list-icon {width:20px;height:20px;display:inline-grid;place-items:center;vertical-align:middle}
 .timer-admin-list-icon .timer-user-icon-img {width:20px;height:20px;object-fit:contain;display:block}
 .timer-icon-form-group input[type="file"] {font-size:11px;width:100%;max-width:100%;margin:5px 0}
+
+/* TEST75 reminders v8: short, unobtrusive opt-in above ultra-compact timers. */
+.timer-header-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:3px}
+.timer-header-row .panel-title{margin:0;min-width:0}
+.timer-reminder-toggle{font:600 10px var(--font-display),Arial,sans-serif;cursor:pointer;color:var(--text-main);background:var(--bg-soft);border:1px solid var(--border);border-radius:7px;padding:5px 8px;min-height:27px;line-height:1.2}
+.timer-reminder-toggle.is-active{border-color:var(--success);color:var(--success)}
+.timer-reminder-toggle:hover{border-color:var(--accent)}
+.timer-reminder-info{font-size:10px;line-height:1.3;color:var(--text-dim);margin:2px 0 5px}
+.timer-reminder-info[hidden],.timer-reminder-toggle[hidden]{display:none!important}
+@media (max-width:480px){.timer-reminder-toggle{font-size:9px;padding:5px 7px}.timer-header-row .panel-title{font-size:12px}}
+
+
+/* RF NEXT TEST75 v9: compact portrait timer tiles. */
+#eventTimersContainer.event-timers-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+    align-items: stretch;
+    gap: 8px;
+    margin: 7px 0 11px;
+}
+#eventTimersContainer .event-timer-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "portrait" "identity" "clock";
+    grid-template-rows: 81px minmax(41px, auto) auto;
+    align-items: start;
+    justify-items: stretch;
+    gap: 4px;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 171px;
+    padding: 9px 8px 8px;
+    border-radius: 12px;
+    text-align: center;
+    overflow: hidden;
+    transition: background .15s, border-color .15s;
+}
+#eventTimersContainer .event-timer-card::before {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    width: auto;
+    height: 3px;
+}
+#eventTimersContainer .event-timer-icon {
+    grid-area: portrait;
+    box-sizing: border-box;
+    width: 73px;
+    height: 79px;
+    margin: 0 auto;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: var(--bg-soft);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.025);
+    font-size: 41px;
+    line-height: 1;
+    overflow: hidden;
+}
+#eventTimersContainer .event-timer-icon .timer-user-icon-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+}
+#eventTimersContainer .event-timer-content {
+    grid-area: identity;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 3px;
+    min-width: 0;
+    width: 100%;
+    text-align: center;
+}
+#eventTimersContainer .event-timer-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    min-height: 26px;
+    max-height: 27px;
+    margin: 0;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.22;
+    text-align: center;
+}
+#eventTimersContainer .event-timer-meta {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--text-dim);
+    font-size: 9px;
+    line-height: 1.15;
+    text-align: center;
+}
+#eventTimersContainer .event-timer-countdown {
+    grid-area: clock;
+    align-self: end;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    width: 100%;
+    padding: 6px 0 0;
+    margin: 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+    text-align: center;
+}
+#eventTimersContainer .countdown-value {
+    max-width: 100%;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: -.15px;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+}
+#eventTimersContainer .event-timer-phase {
+    max-width: 100%;
+    font-size: 9px;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.timer-icon-picker-preview {
+    width: 40px;
+    height: 47px;
+    flex: 0 0 40px;
+    border-radius: 9px;
+}
+.timer-icon-picker-preview .timer-user-icon-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+@media (max-width: 650px) {
+    #eventTimersContainer.event-timers-container {
+        grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+        gap: 6px;
+        margin: 6px 0 9px;
+    }
+    #eventTimersContainer .event-timer-card {
+        grid-template-rows: 71px minmax(39px, auto) auto;
+        min-height: 157px;
+        padding: 7px 5px 7px;
+        gap: 3px;
+        border-radius: 10px;
+    }
+    #eventTimersContainer .event-timer-icon {
+        width: 64px;
+        height: 69px;
+        font-size: 35px;
+        border-radius: 9px;
+    }
+    #eventTimersContainer .event-timer-name { font-size: 10px; min-height: 25px; max-height: 26px; }
+    #eventTimersContainer .event-timer-countdown { padding-top: 5px; }
+    #eventTimersContainer .countdown-value { font-size: 11px; }
+    #eventTimersContainer .event-timer-phase { font-size: 8px; }
+}
+@media (max-width: 355px) {
+    #eventTimersContainer.event-timers-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    #eventTimersContainer .event-timer-card,
+    #eventTimersContainer .event-timer-card::before { animation: none; transition: none; }
+}

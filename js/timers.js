@@ -110,8 +110,9 @@ function setTimerIconPicker_(prefix, icon) {
     refreshTimerIconPicker_(prefix);
 }
 
-// Local pictures are resized to 56px in the browser. Do not store original
-// multi-megabyte files in a Google Sheets cell or allow remote image URLs.
+// Local pictures are resized for the portrait-shaped icon frame. Preserve the
+// original aspect ratio. Do not store originals in Google Sheets cells or
+// allow arbitrary remote image URLs.
 function handleTimerIconFile_(prefix, event) {
     const file = event && event.target && event.target.files && event.target.files[0];
     const status = document.getElementById(prefix + 'TimerIconImageStatus');
@@ -130,13 +131,14 @@ function handleTimerIconFile_(prefix, event) {
         source.onload = () => {
             try {
                 const canvas = document.createElement('canvas');
-                canvas.width = canvas.height = 56;
+                canvas.width = 68;
+                canvas.height = 80;
                 const ctx = canvas.getContext('2d');
-                const ratio = Math.min(56 / source.width, 56 / source.height);
+                const ratio = Math.min(68 / source.width, 80 / source.height);
                 const width = Math.max(1, Math.round(source.width * ratio));
                 const height = Math.max(1, Math.round(source.height * ratio));
-                ctx.clearRect(0,0,56,56);
-                ctx.drawImage(source,Math.floor((56 - width) / 2),Math.floor((56 - height) / 2),width,height);
+                ctx.clearRect(0,0,68,80);
+                ctx.drawImage(source,Math.floor((68 - width) / 2),Math.floor((80 - height) / 2),width,height);
                 let icon = canvas.toDataURL('image/webp',0.78);
                 if (!isTimerIconImage_(icon)) icon = canvas.toDataURL('image/jpeg',0.68);
                 if (!isTimerIconImage_(icon)) throw new Error('Сжатая иконка слишком большая. Выберите другую.');
@@ -144,7 +146,7 @@ function handleTimerIconFile_(prefix, event) {
                 if (value) value.value = icon;
                 const select = document.getElementById(prefix + 'TimerIconPreset');
                 if (select) select.value = 'image';
-                if (status) status.textContent = '✓ Изображение готово (56 × 56). Сохраните таймер.';
+                if (status) status.textContent = '✓ Изображение готово (портрет 68 × 80). Сохраните таймер.';
                 refreshTimerIconPicker_(prefix);
             } catch (error) { if (status) status.textContent = error.message || 'Ошибка обработки изображения'; }
         };
@@ -328,6 +330,8 @@ async function loadEventTimers() {
         if (!clientScopeCurrent_(scope)) return;
         if (!res.success) throw new Error(res.message || 'Ошибка сервера');
         eventTimersData = Array.isArray(res.timers) ? res.timers.map(normalizeEventTimer_).filter(t => t.active) : [];
+        if (typeof timerReminderSetTimezoneV18 === 'function') timerReminderSetTimezoneV18(res.timeZone || 'Europe/Riga');
+        if (typeof loadTimerReminderStatusV18 === 'function') loadTimerReminderStatusV18();
         if (eventTimersData.length) {
             renderEventTimers();
             startEventTimersUpdate();
@@ -348,6 +352,7 @@ function startEventTimersUpdate() {
     eventTimersInterval = setInterval(function() {
         if (!clientScopeCurrent_(scope)) { stopEventTimersUpdate(); return; }
         updateEventTimerCountdowns_();
+        if (typeof checkTimerReminderCountdownV18 === 'function') checkTimerReminderCountdownV18();
     }, 1000);
 }
 function stopEventTimersUpdate() {
@@ -367,6 +372,9 @@ function eventTimerLocalDate_(dateText, hours, minutes) {
 // Model the last scheduled occurrence AND the next one. Looking only at the
 // future occurrence made the status "Идёт" mathematically impossible.
 function eventTimerSchedule_(timer, now) {
+    if (typeof calculateZonedEventTimerScheduleV18 === 'function') {
+        return calculateZonedEventTimerScheduleV18(timer, now, timerReminderTimeZoneV18);
+    }
     const time = normalizeEventTimerTime_(timer.time);
     const day = Number(timer.dayOfWeek);
     if (!time || !Number.isInteger(day) || day < 0 || day > 6) return null;
@@ -433,6 +441,7 @@ function renderEventTimers() {
     if (!container || !eventTimersData.length) return;
     const now = new Date();
     eventTimerStatusSignature_ = currentEventTimerStatusSignature_(now);
+    if (typeof checkTimerReminderCountdownV18 === 'function') checkTimerReminderCountdownV18();
     const filteredTimers = eventTimersData.map(t => Object.assign({}, t, getTimerStatus(t, now)))
         .filter(t => timerSettings.showPassedTimers || t.status !== 'passed');
     if (timerSettings.sortActiveFirst) {
@@ -452,7 +461,7 @@ function renderEventTimers() {
         const targetMs = target instanceof Date && Number.isFinite(target.getTime()) ? target.getTime() : null;
         const countdown = targetMs !== null ? getTimeUntil(targetMs, now) : '—';
         const nextText = timer.nextEvent instanceof Date && Number.isFinite(timer.nextEvent.getTime())
-            ? timer.nextEvent.toLocaleString('ru-RU', {weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'})
+            ? timer.nextEvent.toLocaleString('ru-RU', {timeZone:(typeof timerReminderTimeZoneV18 === 'string' ? timerReminderTimeZoneV18 : undefined),weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'})
             : 'Уточните расписание';
         const phase = {active:'● Идёт', passed:'○ След. старт', upcoming:'○ До начала', invalid:'! Проверьте'}[status];
         const schedule = (DAYS_OF_WEEK_SHORT[timer.dayOfWeek] || '—') + ' · ' + (normalizeEventTimerTime_(timer.time) || '—') + (timer.isBiweekly ? ' · 14д' : '');
@@ -713,7 +722,8 @@ async function saveEditTimer() {
 
 async function deleteEventTimer(id) {
     const scope = captureClientScope_({});
-    if (!confirm('Удалить таймер?')) return;
+    const target = adminEventTimersData_.find(timer => timer.id === id);
+    if (!confirm('Удалить навсегда таймер «' + (target ? target.name : id) + '»? Он не будет восстановлен автоматически, даже если это базовый таймер.')) return;
     try {
         const r = await apiRequest({
                 action: 'deleteEventTimer',
