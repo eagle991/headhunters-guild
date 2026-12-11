@@ -139,45 +139,137 @@ function initGlobalHandlers() {
 // 🚀 АВТОЗАГРУЗКА ПРИ СТАРТЕ
 // ============================================================
 
+// Refresh must never silently discard a valid server session. Do not trust the
+// locally cached nickname/role for permissions: restore only after sessionInfo.
+let sessionRestoreBusyV18_ = false;
+function sessionRestoreScreenV18_(message, allowRetry) {
+    document.documentElement.classList.remove('rf-session-pending');
+    document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
+    const screen = document.getElementById('sessionRestoreScreen');
+    if (screen) screen.classList.add('active');
+    const text = document.getElementById('sessionRestoreMessage');
+    if (text) text.textContent = message;
+    const retry = document.getElementById('sessionRestoreRetry');
+    if (retry) retry.hidden = !allowRetry;
+    const exit = document.getElementById('sessionRestoreSignOut');
+    if (exit) exit.hidden = false; // Let the user sign out even if Apps Script hangs.
+}
+function sessionRestoreNeedsLoginV18_(result) {
+    if (!result || result.success !== false) return false;
+    // A definitive server-side rejection is different from a networking,
+    // maintenance or release-version failure. Only these cases expire login.
+    if (['AUTH_REQUIRED', 'SESSION_EXPIRED', 'INVALID_SESSION'].includes(result.code)) return true;
+    return result.message === 'Требуется вход в систему' || result.message === 'Недопустимая роль';
+}
+function sessionRestoreShowLoginV18_(message) {
+    document.documentElement.classList.remove('rf-session-pending');
+    showAuthScreen();
+    const savedNickname = localStorage.getItem('rf_saved_login');
+    const loginNick = document.getElementById('loginNick');
+    if (savedNickname && loginNick) loginNick.value = savedNickname;
+    const notice = document.getElementById('authMessage');
+    if (notice) {
+        notice.textContent = message;
+        notice.className = 'message error';
+        notice.style.display = 'block';
+    }
+}
+async function restoreSavedSessionV18_() {
+    if (sessionRestoreBusyV18_) return;
+    const token = getActiveApiSessionToken_();
+    if (!token) {
+        document.documentElement.classList.remove('rf-session-pending');
+        return;
+    }
+    const scope = captureClientScope_();
+    const generation = authAttemptGeneration_;
+    const isCurrent = () => generation === authAttemptGeneration_ &&
+        clientScopeCurrent_(scope) && apiSessionMatches_(token);
+    sessionRestoreBusyV18_ = true;
+    sessionRestoreScreenV18_('Проверяем сохранённый вход…', false);
+    try {
+        let result = null;
+        let networkError = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+            if (!isCurrent()) return;
+            try {
+                result = await (await apiRequest({action:'sessionInfo'})).json();
+                networkError = null;
+                break;
+            } catch (error) {
+                networkError = error;
+                if (isClientScopeError_(error) || !isCurrent()) return;
+                if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 750));
+            }
+        }
+        if (!isCurrent()) return;
+        if (result && result.success === true && typeof result.nickname === 'string' &&
+            ['Админ', 'Модератор', 'Игрок', 'Гость'].includes(result.role)) {
+            document.documentElement.classList.remove('rf-session-pending');
+            setClientIdentity_(result.nickname, result.role);
+            showMainScreen();
+            console.log('[RF NEXT] Вход восстановлен после обновления страницы');
+            return;
+        }
+        if (sessionRestoreNeedsLoginV18_(result)) {
+            clearActiveApiSessionToken_();
+            setClientIdentity_(null, null);
+            sessionRestoreShowLoginV18_('Срок действия сессии закончился или доступ был отозван. Войдите снова.');
+            return;
+        }
+        // Missing server access, CORS errors, a busy backend or mismatched
+        // versions are not evidence that a session expired. Keep the token.
+        if (networkError) console.warn('[RF NEXT] Не удалось проверить сохранённую сессию', networkError);
+        const reason = result && typeof result.message === 'string' && result.message
+            ? result.message : 'Сервер временно недоступен. Сессия сохранена.';
+        sessionRestoreScreenV18_(reason + ' Нажмите «Повторить», когда связь восстановится.', true);
+    } finally {
+        sessionRestoreBusyV18_ = false;
+    }
+}
+
 window.addEventListener('DOMContentLoaded', async function() {
     captureClientViewDefaults_();
-    const startupScope = captureClientScope_();
-    const startupAuthGeneration = authAttemptGeneration_;
     const previewNotice = document.getElementById('backendPreviewNotice');
     if (previewNotice) previewNotice.hidden = !(typeof SCRIPT_URL_BASE === 'string' && SCRIPT_URL_BASE === 'REPLACE_WITH_TEST_APPS_SCRIPT_URL');
     console.log('%c🌌 RF ONLINE NEXT v' + APP_VERSION, 'color: #2563eb; font-size: 16px; font-weight: bold;');
     console.log('%c✅ Загрузка модулей...', 'color: #10b981; font-size: 12px;');
-    
+
     const savedTheme = localStorage.getItem('rf_theme') || 'dark';
     document.body.setAttribute('data-theme', savedTheme);
     updateThemeButton(savedTheme);
-    
     initDragAndDrop();
     initGlobalHandlers();
     startPeriodicTasks();
-    
     localStorage.removeItem('rf_saved_password');
-    const startupSessionToken = getActiveApiSessionToken_();
-    if (startupSessionToken) {
-        try {
-            const res = await (await apiRequest({action:'sessionInfo'})).json();
-            if (startupAuthGeneration !== authAttemptGeneration_ || !clientScopeCurrent_(startupScope) || !apiSessionMatches_(startupSessionToken)) return;
-            if (res.success) {
-                setClientIdentity_(res.nickname, res.role);
-                showMainScreen();
-                startPeriodicTasks();
-                return;
-            }
-            if (!['MIGRATION_MAINTENANCE','CLIENT_VERSION_MISMATCH','DATABASE_NOT_CONFIGURED','SERVER_BUSY'].includes(res.code)) clearActiveApiSessionToken_();
-            else { console.warn(res.message); alert(res.message); }
-        } catch (e) { if (startupAuthGeneration !== authAttemptGeneration_ || !clientScopeCurrent_(startupScope)) return; console.warn('Session check failed', e); }
-    }
-    const sl = localStorage.getItem('rf_saved_login');
-    if (sl) { document.getElementById('loginNick').value = sl; document.getElementById('rememberMe').checked = true; }
 
+    const retry = document.getElementById('sessionRestoreRetry');
+    if (retry) retry.addEventListener('click', () => restoreSavedSessionV18_());
+    const signOut = document.getElementById('sessionRestoreSignOut');
+    if (signOut) signOut.addEventListener('click', () => {
+        const token = getActiveApiSessionToken_();
+        if (token) rawApiRequest({action:'logoutSession'}, token).catch(console.warn);
+        clearActiveApiSessionToken_();
+        setClientIdentity_(null, null);
+        sessionRestoreShowLoginV18_('Вы вышли из аккаунта на этом устройстве.');
+    });
+    window.addEventListener('online', () => {
+        if (document.getElementById('sessionRestoreScreen')?.classList.contains('active')) restoreSavedSessionV18_();
+    });
+
+    if (getActiveApiSessionToken_()) {
+        await restoreSavedSessionV18_();
+        // A temporary server error has its own recovery screen, not an
+        // accidental public-page redirect or automatic sign-out.
+        return;
+    }
+    document.documentElement.classList.remove('rf-session-pending');
+    const savedNick = localStorage.getItem('rf_saved_login');
+    const loginNick = document.getElementById('loginNick');
+    const remember = document.getElementById('rememberMe');
+    if (savedNick && loginNick) loginNick.value = savedNick;
+    if (savedNick && remember) remember.checked = true;
     loadPublicTops();
-    startPeriodicTasks();
-    
     console.log('%c✅ Сайт загружен успешно', 'color: #10b981; font-size: 12px;');
 });
 

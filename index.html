@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#0b1220">
+    <script>try { if (localStorage.getItem('rf_session_token')) document.documentElement.classList.add('rf-session-pending'); } catch (_) {}</script>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,7 +15,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <title>RF Online Next</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=18.0-test75">
+    <link rel="stylesheet" href="css/style.css?v=18.0-test75-session-restore-v6">
     <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body data-theme="dark">
@@ -50,6 +51,19 @@
     </div>
     <div id="publicLoginPrompt" style="text-align:center;padding:30px;color:var(--text-dim);font-family:var(--font-display);font-size:12px;">🔒 Топы доступны после входа</div>
     <div class="footer">© RF Online Next | v18.0-test75</div>
+</div>
+
+<!-- 🔄 ВОССТАНОВЛЕНИЕ СОХРАНЕННОЙ СЕССИИ -->
+<div id="sessionRestoreScreen" class="screen" role="status" aria-live="polite">
+    <div class="session-restore-card">
+        <div class="session-restore-icon" aria-hidden="true">🔐</div>
+        <h2>Восстановление входа</h2>
+        <p id="sessionRestoreMessage">Проверяем сохранённый вход…</p>
+        <div class="session-restore-actions">
+            <button type="button" class="submit-btn" id="sessionRestoreRetry" hidden>↻ Повторить проверку</button>
+            <button type="button" class="btn-edit" id="sessionRestoreSignOut" hidden>Выйти и войти заново</button>
+        </div>
+    </div>
 </div>
 
 <!-- 🔐 ЭКРАН АВТОРИЗАЦИИ -->
@@ -327,7 +341,7 @@
             </div>
             <div id="dkpSubmitContent" class="hidden">
                 <div class="panel-title">📸 Загрузка скриншотов</div>
-                <div class="form-group"><label>Мероприятие</label><select id="dkpEventSelect" required><option value="">— Выберите —</option></select></div>
+                <div class="form-group"><label>Мероприятие</label><select id="dkpEventSelect" required><option value="">— Выберите —</option></select><div id="dkpEventLoadStatus" class="dkp-event-status" role="status" aria-live="polite"></div></div>
                 <div class="screenshot-upload-area" id="screenshotUploadArea" onclick="document.getElementById('screenshotInput').click()">
                     <div class="upload-icon">📷</div><div class="upload-text">Нажмите или перетащите</div><div class="upload-hint">До 5 изображений, до 2 МБ</div>
                     <input type="file" id="screenshotInput" accept="image/*" multiple style="display:none;" onchange="handleScreenshotSelect(event)">
@@ -1240,31 +1254,31 @@
     <div id="viewPlayerModal" class="modal-overlay hidden" onclick="closeViewPlayerModal()"><div class="modal-content" style="max-width:700px;max-height:90vh;overflow-y:auto;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeViewPlayerModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:10px;font-size:14px;">👤 Кабинет: <span id="viewPlayerNick" style="color:var(--dkp);"></span></h3><div id="viewPlayerContent"></div></div></div>
 
 <!-- 📜 ПОДКЛЮЧЕНИЕ МОДУЛЕЙ -->
-<script src="js/config.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/api.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/utils.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/auth.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/tabs.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/player.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/skills.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/equipment.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/dkp.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/auction.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/queue.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/calendar.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/guild.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/guild-admin.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/materials.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/notifications.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/announcements.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/timers.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/ocr.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/admin.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/release-updater.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/analytics.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/info.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/mobile.js?v=18.0-test75-login-fix-v3"></script>
-<script src="js/app.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/config.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/api.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/utils.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/auth.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/tabs.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/player.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/skills.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/equipment.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/dkp.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/auction.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/queue.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/calendar.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/guild.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/guild-admin.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/materials.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/notifications.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/announcements.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/timers.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/ocr.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/admin.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/release-updater.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/analytics.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/info.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/mobile.js?v=18.0-test75-session-restore-v6"></script>
+<script src="js/app.js?v=18.0-test75-session-restore-v6"></script>
 
 </body>
 </html>

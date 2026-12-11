@@ -216,28 +216,69 @@ async function loadFrozenDkpInfo() {
 }
 
 async function loadEventsForSelect() {
+    // The global Admin panel writes Events; guild officers write GuildEvents.
+    // Offer both sources in DKP, with the server validating the selected ID
+    // against the appropriate authoritative sheet before accepting a request.
     const uiScope = beginClientTask_('dkp.js:loadEventsForSelect', {guild:true});
     const uiCurrent = () => clientScopeCurrent_(uiScope);
-    try {
-        const s0=document.getElementById('dkpEventSelect'); if(s0)s0.innerHTML='<option value="">— Выберите —</option>';
-        const roster=await loadRaidRosterV18(uiScope);
-        if (!uiCurrent()) return;
-        const r = await apiRequest({ action: 'getGuildEvents', guildId:roster.guildId }, uiScope);
-        const res = await r.json();
-        if (!uiCurrent()) return;
-        if (res.success) {
-            const raidEvents = res.events;
-            const s = document.getElementById('dkpEventSelect');
-            if (s) {
-                let html = '<option value="">— Выберите —</option>';
-                for (let i = 0; i < raidEvents.length; i++) {
-                    const e = raidEvents[i];
-                    html += '<option value="' + escapeHtml(e.id) + '" data-dkp="' + e.dkp + '" data-name="' + escapeHtml(e.name) + '">' + escapeHtml(e.name) + ' (+' + e.dkp + ')</option>';
-                }
-                s.innerHTML = html;
-            }
+    const select = document.getElementById('dkpEventSelect');
+    const status = document.getElementById('dkpEventLoadStatus');
+    if (!select) return;
+    const previousValue = select.value;
+    select.innerHTML = '<option value="">Загрузка мероприятий…</option>';
+    select.disabled = true;
+    if (status) { status.textContent = 'Загружаем мероприятия из админки и гильдии…'; status.className = 'dkp-event-status'; }
+
+    const readEvents = async (action, data) => {
+        const response = await apiRequest(Object.assign({action}, data || {}), uiScope);
+        const result = await response.json();
+        if (result.success !== true || !Array.isArray(result.events)) throw new Error(result.message || 'Ошибка чтения мероприятий');
+        return result.events.filter(item => item && typeof item.id === 'string' && item.id &&
+            typeof item.name === 'string' && item.name.trim() &&
+            item.dkp !== null && item.dkp !== '' && Number.isFinite(Number(item.dkp)) &&
+            Number(item.dkp) >= 0 && Number(item.dkp) <= 1000000000);
+    };
+    // Both requests start together. A missing guild must not hide Admin events.
+    const [globalResult, guildResult] = await Promise.allSettled([
+        readEvents('getEvents'),
+        (async () => {
+            const roster = await loadRaidRosterV18(uiScope);
+            return readEvents('getGuildEvents', {guildId:roster.guildId});
+        })()
+    ]);
+    if (!uiCurrent()) return;
+    const globalEvents = globalResult.status === 'fulfilled' ? globalResult.value : [];
+    const guildEvents = guildResult.status === 'fulfilled' ? guildResult.value : [];
+    const seen = new Set();
+    let html = '<option value="">— Выберите мероприятие —</option>';
+    const appendGroup = (label, items) => {
+        let content = '';
+        for (const event of items) {
+            if (seen.has(event.id)) continue;
+            seen.add(event.id);
+            const amount = Number(event.dkp);
+            content += '<option value="' + escapeHtml(event.id) + '" data-dkp="' + amount +
+                '" data-name="' + escapeHtml(event.name) + '">' + escapeHtml(event.name) + ' (+' + amount + ' DKP)</option>';
         }
-    } catch (e) { if (!uiCurrent()) return;}
+        if (content) html += '<optgroup label="' + escapeHtml(label) + '">' + content + '</optgroup>';
+    };
+    appendGroup('Общие мероприятия — Админ', globalEvents);
+    appendGroup('Мероприятия гильдии', guildEvents);
+    select.innerHTML = html;
+    select.disabled = seen.size === 0;
+    if (previousValue && seen.has(previousValue)) select.value = previousValue;
+
+    if (status) {
+        if (globalResult.status === 'rejected' || guildResult.status === 'rejected') {
+            status.textContent = seen.size
+                ? '⚠ Часть мероприятий недоступна. Проверьте подключение сервера и участие в гильдии.'
+                : '⚠ Не удалось загрузить мероприятия. Проверьте сервер и доступ к гильдии.';
+            status.className = 'dkp-event-status warning';
+        } else {
+            status.textContent = seen.size ? 'Доступно мероприятий: ' + seen.size : 'Мероприятий пока нет. Создайте их в разделе «Админ» или «Админка гильдии».';
+            status.className = 'dkp-event-status';
+        }
+    }
 }
 
 async function loadDkpRating() {

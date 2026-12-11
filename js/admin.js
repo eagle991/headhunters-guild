@@ -370,6 +370,7 @@ async function addEvent(e) {
             setTimeout(function() {
                 if (!clientScopeCurrent_(scope)) return;
                 loadAdminEvents();
+                loadEventsForSelect();
                 if (m && unchanged && newEventDraft_() === afterSave) m.style.display = 'none';
             }, 800);
         } else if (m) { m.className = 'message error'; m.innerText = '❌ ' + (res.message || 'Запись не подтверждена; проверьте список перед повтором'); m.style.display = 'block'; }

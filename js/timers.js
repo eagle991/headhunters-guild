@@ -7,6 +7,7 @@ const DAYS_OF_WEEK_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'С�
 
 let eventTimersData = [];
 let eventTimersInterval = null;
+let eventTimerStatusSignature_ = '';
 let timerCreatePending_ = null;
 
 function timerCreateDraft_() {
@@ -156,30 +157,72 @@ async function saveTimerSettings() {
 // 📥 ЗАГРУЗКА ТАЙМЕРОВ
 // ============================================================
 
+// Time-only cells from Google Sheets can arrive as Excel serials (0.868055...) or
+// as a serialized 1899-12-30T20:50:00.000Z. Never pass either to Date parsing:
+// recurring timers use an explicit local wall-clock HH:mm.
+function normalizeEventTimerTime_(value) {
+    if (typeof value === 'number' && Number.isFinite(value)) {
+        const fraction = value - Math.floor(value);
+        const minutes = Math.round(fraction * 1440) % 1440;
+        return String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+    }
+    if (typeof value !== 'string') return null;
+    const text = value.trim();
+    let match = /^(\d{1,2}):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?$/.exec(text);
+    if (!match) match = /^\d{4}-\d{2}-\d{2}T(\d{1,2}):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?$/.exec(text);
+    if (!match) return null;
+    const hours = Number(match[1]);
+    if (!Number.isInteger(hours) || hours > 23) return null;
+    return String(hours).padStart(2, '0') + ':' + match[2];
+}
+
+function normalizeEventTimerDate_(value) {
+    if (typeof value === 'string') {
+        const text = value.trim();
+        const match = /^(\d{4}-\d{2}-\d{2})(?:T.*)?$/.exec(text);
+        if (match) return match[1];
+        return null;
+    }
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 1 && value <= 100000) {
+        return new Date(Date.UTC(1899, 11, 30) + Math.floor(value) * 86400000).toISOString().slice(0, 10);
+    }
+    return null;
+}
+
+function normalizeEventTimer_(raw) {
+    return Object.assign({}, raw, {
+        time: normalizeEventTimerTime_(raw.time),
+        dayOfWeek: Number(raw.dayOfWeek),
+        isBiweekly: raw.isBiweekly === true || String(raw.isBiweekly).toLowerCase() === 'true',
+        baseDate: normalizeEventTimerDate_(raw.baseDate),
+        active: raw.active === true || String(raw.active).toLowerCase() === 'true' || raw.active == null
+    });
+}
+
 async function loadEventTimers() {
     const scope = beginClientTask_('timers:loadEventTimers',{});
     const container = document.getElementById('eventTimersContainer');
     if (!container) return;
-    
-    // Загружаем настройки параллельно
+
     await loadTimerSettings();
     if (!clientScopeCurrent_(scope)) return;
-    
     try {
-        const r = await apiRequest({ action: 'getEventTimers' }, scope);
+        const r = await apiRequest({action:'getEventTimers'}, scope);
         const res = await r.json();
         if (!clientScopeCurrent_(scope)) return;
-        
-        if (res.success && res.timers && res.timers.length > 0) {
-            eventTimersData = res.timers.filter(function(t) { return t.active !== false; });
+        if (!res.success) throw new Error(res.message || 'Ошибка сервера');
+        eventTimersData = Array.isArray(res.timers) ? res.timers.map(normalizeEventTimer_).filter(t => t.active) : [];
+        if (eventTimersData.length) {
             renderEventTimers();
             startEventTimersUpdate();
         } else {
-            container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-dim);grid-column:1/-1;">Нет активных таймеров</div>';
+            stopEventTimersUpdate();
+            container.innerHTML = '<div class="empty-state" style="grid-column:1/-1">Нет активных таймеров</div>';
         }
-    } catch (e) { if (!clientScopeCurrent_(scope)) return;
+    } catch (e) {
+        if (!clientScopeCurrent_(scope)) return;
         console.error('Ошибка загрузки таймеров:', e);
-        container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--danger);grid-column:1/-1;">❌ Ошибка загрузки</div>';
+        container.innerHTML = '<div class="empty-state" style="grid-column:1/-1">Не удалось загрузить расписание</div>';
     }
 }
 
@@ -188,220 +231,141 @@ function startEventTimersUpdate() {
     if (eventTimersInterval) clearInterval(eventTimersInterval);
     eventTimersInterval = setInterval(function() {
         if (!clientScopeCurrent_(scope)) { stopEventTimersUpdate(); return; }
-        renderEventTimers();
+        updateEventTimerCountdowns_();
     }, 1000);
 }
-
 function stopEventTimersUpdate() {
     invalidateClientTask_('timers:loadEventTimers');
-    if (eventTimersInterval) {
-        clearInterval(eventTimersInterval);
-        eventTimersInterval = null;
-    }
+    if (eventTimersInterval) clearInterval(eventTimersInterval);
+    eventTimersInterval = null;
+    eventTimerStatusSignature_ = '';
 }
 
-// ============================================================
-// 🧮 РАСЧЁТ СЛЕДУЮЩЕГО СОБЫТИЯ (ИСПРАВЛЕНО)
-// ============================================================
+function eventTimerLocalDate_(dateText, hours, minutes) {
+    if (typeof dateText !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return null;
+    const parts = dateText.split('-').map(Number);
+    const date = new Date(parts[0], parts[1] - 1, parts[2], hours, minutes, 0, 0);
+    return date.getFullYear() === parts[0] && date.getMonth() === parts[1] - 1 && date.getDate() === parts[2] ? date : null;
+}
 
-function calculateNextEvent(timer) {
+// Model the last scheduled occurrence AND the next one. Looking only at the
+// future occurrence made the status "Идёт" mathematically impossible.
+function eventTimerSchedule_(timer, now) {
+    const time = normalizeEventTimerTime_(timer.time);
+    const day = Number(timer.dayOfWeek);
+    if (!time || !Number.isInteger(day) || day < 0 || day > 6) return null;
+    const [hours, minutes] = time.split(':').map(Number);
+    const moveDays = (date, amount) => { const result = new Date(date); result.setDate(result.getDate() + amount); return result; };
+    if (timer.isBiweekly) {
+        let base = eventTimerLocalDate_(normalizeEventTimerDate_(timer.baseDate), hours, minutes);
+        if (!base) return null;
+        base = moveDays(base, (day - base.getDay() + 7) % 7);
+        const dayOrdinal = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+        const periods = Math.floor((dayOrdinal(now) - dayOrdinal(base)) / 14);
+        if (periods < 0) return {previousEvent:null, nextEvent:base};
+        const candidate = moveDays(base, periods * 14);
+        return candidate > now
+            ? {previousEvent:periods === 0 ? null : moveDays(base, (periods - 1) * 14), nextEvent:candidate}
+            : {previousEvent:candidate, nextEvent:moveDays(candidate, 14)};
+    }
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes, 0, 0);
+    const candidate = moveDays(today, (day - today.getDay() + 7) % 7);
+    return candidate > now
+        ? {previousEvent:moveDays(candidate, -7), nextEvent:candidate}
+        : {previousEvent:candidate, nextEvent:moveDays(candidate, 7)};
+}
+
+function calculateNextEvent(timer, now = new Date()) {
+    const schedule = eventTimerSchedule_(timer, now);
+    return schedule ? schedule.nextEvent : null;
+}
+
+function getTimerStatus(timer, now = new Date()) {
+    const schedule = eventTimerSchedule_(timer, now);
+    if (!schedule) return {status:'invalid', nextEvent:null, endsAt:null};
+    const duration = Number(timerSettings.eventDurationMinutes);
+    const durationMs = (Number.isFinite(duration) && duration > 0 ? Math.min(duration, 1440) : 120) * 60000;
+    const previous = schedule.previousEvent;
+    if (previous && now >= previous) {
+        const endsAt = new Date(previous.getTime() + durationMs);
+        if (now < endsAt) return {status:'active', nextEvent:schedule.nextEvent, endsAt};
+        if (previous.getFullYear() === now.getFullYear() && previous.getMonth() === now.getMonth() && previous.getDate() === now.getDate()) {
+            return {status:'passed', nextEvent:schedule.nextEvent, endsAt};
+        }
+    }
+    return {status:'upcoming', nextEvent:schedule.nextEvent, endsAt:null};
+}
+
+function currentEventTimerStatusSignature_(now) {
+    return eventTimersData.map(t => getTimerStatus(t, now).status).join('|');
+}
+function updateEventTimerCountdowns_() {
+    const container = document.getElementById('eventTimersContainer');
+    if (!container || !eventTimersData.length) return;
     const now = new Date();
-    const timeParts = timer.time.split(':');
-    const hours = Number(timeParts[0]);
-    const minutes = Number(timeParts[1]);
-    const targetDay = timer.dayOfWeek;
-    
-    if (timer.isBiweekly && timer.baseDate) {
-        // 🔁 ДВУХНЕДЕЛЬНЫЕ ТАЙМЕРЫ
-        const baseDate = new Date(timer.baseDate + 'T00:00:00');
-        
-        // Находим первое событие (базовая дата + время)
-        let firstEvent = new Date(baseDate);
-        firstEvent.setHours(hours, minutes, 0, 0);
-        
-        // Если базовая дата не совпадает с нужным днём недели — корректируем
-        let safety = 0;
-        while (firstEvent.getDay() !== targetDay && safety < 8) {
-            firstEvent.setDate(firstEvent.getDate() + 1);
-            safety++;
-        }
-        
-        // Если первое событие уже прошло — ищем следующее
-        if (firstEvent <= now) {
-            const msPerTwoWeeks = 14 * 24 * 60 * 60 * 1000;
-            const periodsPassed = Math.floor((now - firstEvent) / msPerTwoWeeks);
-            let nextEvent = new Date(firstEvent);
-            nextEvent.setDate(nextEvent.getDate() + (periodsPassed + 1) * 14);
-            nextEvent.setHours(hours, minutes, 0, 0);
-            
-            // Страховка: если всё ещё в прошлом
-            if (nextEvent <= now) {
-                nextEvent.setDate(nextEvent.getDate() + 14);
-            }
-            
-            return nextEvent;
-        }
-        
-        return firstEvent;
-    } else {
-        // 📅 ЕЖЕНЕДЕЛЬНЫЕ ТАЙМЕРЫ
-        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        let daysUntil = targetDay - today.getDay();
-        
-        if (daysUntil < 0) daysUntil += 7;
-        
-        const nextDate = new Date(today);
-        nextDate.setDate(nextDate.getDate() + daysUntil);
-        nextDate.setHours(hours, minutes, 0, 0);
-        
-        if (nextDate <= now) {
-            nextDate.setDate(nextDate.getDate() + 7);
-        }
-        
-        return nextDate;
+    if (currentEventTimerStatusSignature_(now) !== eventTimerStatusSignature_) {
+        renderEventTimers();
+        return;
     }
+    container.querySelectorAll('[data-timer-target-ms]').forEach(element => {
+        element.textContent = getTimeUntil(Number(element.getAttribute('data-timer-target-ms')), now);
+    });
 }
-
-// ============================================================
-// 🎯 ОПРЕДЕЛЕНИЕ СТАТУСА ТАЙМЕРА (ИСПРАВЛЕНО)
-// ============================================================
-
-function getTimerStatus(timer, now) {
-    const nextEvent = calculateNextEvent(timer);
-    const eventDurationMs = (timerSettings.eventDurationMinutes || 120) * 60 * 1000;
-    
-    // 🟢 ПРОВЕРКА: ИДЁТ ЛИ СОБЫТИЕ СЕЙЧАС?
-    if (now >= nextEvent && now < new Date(nextEvent.getTime() + eventDurationMs)) {
-        return {
-            status: 'active',
-            nextEvent: nextEvent,
-            endsAt: new Date(nextEvent.getTime() + eventDurationMs)
-        };
-    }
-    
-    // 🔴 ПРОВЕРКА: БЫЛО ЛИ СОБЫТИЕ СЕГОДНЯ И УЖЕ ПРОШЛО?
-    const timeParts = timer.time.split(':');
-    const hours = Number(timeParts[0]);
-    const minutes = Number(timeParts[1]);
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const todayEvent = new Date(today);
-    todayEvent.setHours(hours, minutes, 0, 0);
-    const todayEventEnd = new Date(todayEvent.getTime() + eventDurationMs);
-    
-    if (todayEvent.getDay() === timer.dayOfWeek && 
-        now >= todayEventEnd && 
-        now < new Date(today.getTime() + 24 * 60 * 60 * 1000)) {
-        return {
-            status: 'passed',
-            nextEvent: nextEvent
-        };
-    }
-    
-    // 🔵 ИНАЧЕ: ОЖИДАНИЕ
-    return {
-        status: 'upcoming',
-        nextEvent: nextEvent
-    };
-}
-
-// ============================================================
-// 🎨 РЕНДЕРИНГ ТАЙМЕРОВ (С УЧЁТОМ НАСТРОЕК)
-// ============================================================
 
 function renderEventTimers() {
     const container = document.getElementById('eventTimersContainer');
-    if (!container || eventTimersData.length === 0) return;
-    
+    if (!container || !eventTimersData.length) return;
     const now = new Date();
-    let html = '';
-    
-    // Добавляем статус к каждому таймеру
-    const timersWithStatus = eventTimersData.map(function(t) {
-        const statusInfo = getTimerStatus(t, now);
-        return Object.assign({}, t, statusInfo);
-    });
-    
-    // Фильтрация прошедших (если отключено в настройках)
-    let filteredTimers = timersWithStatus;
-    if (!timerSettings.showPassedTimers) {
-        filteredTimers = timersWithStatus.filter(function(t) { return t.status !== 'passed'; });
-    }
-    
-    // Сортировка
+    eventTimerStatusSignature_ = currentEventTimerStatusSignature_(now);
+    const filteredTimers = eventTimersData.map(t => Object.assign({}, t, getTimerStatus(t, now)))
+        .filter(t => timerSettings.showPassedTimers || t.status !== 'passed');
     if (timerSettings.sortActiveFirst) {
-        filteredTimers.sort(function(a, b) {
-            const statusOrder = { active: 0, upcoming: 1, passed: 2 };
-            if (statusOrder[a.status] !== statusOrder[b.status]) {
-                return statusOrder[a.status] - statusOrder[b.status];
-            }
-            return a.nextEvent - b.nextEvent;
-        });
+        const rank = {active:0, upcoming:1, passed:2, invalid:3};
+        filteredTimers.sort((a,b) => rank[a.status] - rank[b.status] || (a.nextEvent || Infinity) - (b.nextEvent || Infinity));
     } else {
-        filteredTimers.sort(function(a, b) { return a.nextEvent - b.nextEvent; });
+        filteredTimers.sort((a,b) => (a.nextEvent || Infinity) - (b.nextEvent || Infinity));
     }
-    
-    for (let idx = 0; idx < filteredTimers.length; idx++) {
-        const timer = filteredTimers[idx];
-        const statusClass = 'status-' + timer.status;
-        const statusLabel = timer.status === 'active' ? '🟢 ИДЁТ' : (timer.status === 'passed' ? '🔴 ПРОШЛО' : '🔵 ОЖИДАНИЕ');
-        const statusBadgeClass = timer.status;
-        
-        const countdown = timer.status === 'active'
-            ? getTimeUntil(timer.endsAt, now)
-            : getTimeUntil(timer.nextEvent, now);
-        
-        const countdownLabel = timer.status === 'active' ? 'До окончания:' : 'До начала:';
-        
-        const nextDateStr = timer.nextEvent.toLocaleDateString('ru-RU', {
-            weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'
-        });
-        
-        html += '<div class="event-timer-card ' + statusClass + '">';
-        html += '<div class="event-timer-header">';
-        html += '<div class="event-timer-name">' + escapeHtml(timer.name) + '</div>';
-        html += '<div class="event-timer-status-badge ' + statusBadgeClass + '">' + statusLabel + '</div>';
-        html += '</div>';
-        
-        html += '<div class="event-timer-schedule">';
-        html += '<span class="schedule-icon">📅</span>';
-        html += '<span class="schedule-day">' + DAYS_OF_WEEK[timer.dayOfWeek] + '</span>';
-        html += '<span class="schedule-time">' + escapeHtml(timer.time) + '</span>';
-        if (timer.isBiweekly) {
-            html += '<span class="schedule-biweekly">2 нед.</span>';
-        }
-        html += '</div>';
-        
-        html += '<div class="event-timer-countdown">';
-        html += '<div class="countdown-label">' + countdownLabel + '</div>';
-        html += '<div class="countdown-value">' + countdown + '</div>';
-        html += '<div class="countdown-next">📆 ' + nextDateStr + '</div>';
-        html += '</div>';
-        
-        html += '<div class="event-timer-footer">';
-        html += '<span>🔁 ' + (timer.isBiweekly ? 'Каждые 2 недели' : 'Еженедельно') + '</span>';
-        html += '</div>';
-        
-        html += '</div>';
+    if (!filteredTimers.length) {
+        container.innerHTML = '<div class="empty-state" style="grid-column:1/-1">Нет предстоящих событий</div>';
+        return;
     }
-    
+    let html = '';
+    filteredTimers.forEach(timer => {
+        const status = timer.status;
+        const statusLabel = {active:'🟢 ИДЁТ',passed:'🔴 ПРОШЛО',upcoming:'🔵 ОЖИДАНИЕ',invalid:'⚠ ПРОВЕРЬТЕ'}[status];
+        const target = status === 'active' ? timer.endsAt : timer.nextEvent;
+        const targetMs = target instanceof Date && Number.isFinite(target.getTime()) ? target.getTime() : null;
+        const countdown = targetMs !== null ? getTimeUntil(targetMs, now) : '—';
+        const nextText = timer.nextEvent instanceof Date && Number.isFinite(timer.nextEvent.getTime())
+            ? timer.nextEvent.toLocaleString('ru-RU', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})
+            : 'Проверьте дату и время';
+        html += '<article class="event-timer-card status-' + status + '">';
+        html += '<div class="event-timer-header"><div class="event-timer-name">' + escapeHtml(timer.name || 'Без названия') + '</div>';
+        html += '<span class="event-timer-status-badge ' + status + '">' + statusLabel + '</span></div>';
+        html += '<div class="event-timer-schedule"><span class="schedule-day">' + (DAYS_OF_WEEK_SHORT[timer.dayOfWeek] || '—') + '</span>';
+        html += '<span class="schedule-time">⏰ ' + escapeHtml(normalizeEventTimerTime_(timer.time) || '—') + '</span>';
+        if (timer.isBiweekly) html += '<span class="schedule-biweekly">2 недели</span>';
+        html += '</div><div class="event-timer-countdown">';
+        html += '<div class="countdown-label">' + (status === 'active' ? 'До окончания' : 'До начала') + '</div>';
+        html += '<div class="countdown-value"' + (targetMs !== null ? ' data-timer-target-ms="' + targetMs + '"' : '') + '>' + countdown + '</div>';
+        html += '<div class="countdown-next">📅 ' + nextText + '</div></div>';
+        html += '<div class="event-timer-footer">' + (timer.isBiweekly ? '🔁 Каждые 2 недели' : '🔁 Еженедельно') + '</div>';
+        html += '</article>';
+    });
     container.innerHTML = html;
 }
 
-function getTimeUntil(targetDate, now) {
-    const diff = targetDate - now;
-    if (diff <= 0) return '00:00:00';
-    
-    const hours = Math.floor(diff / (1000 * 60 * 60));
-    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-    
-    if (hours >= 24) {
-        const days = Math.floor(hours / 24);
-        const remainHours = hours % 24;
-        return days + 'д ' + String(remainHours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
-    }
-    
-    return String(hours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+function getTimeUntil(targetDate, now = new Date()) {
+    const target = targetDate instanceof Date ? targetDate.getTime() : Number(targetDate);
+    const current = now instanceof Date ? now.getTime() : Number(now);
+    if (!Number.isFinite(target) || !Number.isFinite(current)) return '—';
+    const secondsLeft = Math.max(0, Math.ceil((target - current) / 1000));
+    const days = Math.floor(secondsLeft / 86400);
+    const hours = Math.floor((secondsLeft % 86400) / 3600);
+    const minutes = Math.floor((secondsLeft % 3600) / 60);
+    const seconds = secondsLeft % 60;
+    const time = String(hours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+    return days ? days + 'д ' + time : time;
 }
 
 // ============================================================
@@ -425,7 +389,7 @@ async function loadAdminTimers() {
         if (res.success && res.timers && res.timers.length > 0) {
             let html = '';
             for (let i = 0; i < res.timers.length; i++) {
-                const t = res.timers[i];
+                const t = normalizeEventTimer_(res.timers[i]);
                 const typeLabel = t.isBiweekly ? '🔁 Каждые 2 недели' : '📅 Еженедельно';
                 const statusBadge = t.active !== false
                     ? '<span style="color:var(--success);font-size:8px;">✅ Активен</span>'
@@ -435,8 +399,8 @@ async function loadAdminTimers() {
                 html += '<div style="flex:1;">';
                 html += '<div style="font-family:var(--font-display);font-size:12px;font-weight:700;color:var(--text-main);margin-bottom:3px;">⏰ ' + escapeHtml(t.name) + ' ' + statusBadge + '</div>';
                 html += '<div style="font-size:10px;color:var(--text-dim);">';
-                html += '🕐 ' + escapeHtml(t.time) + ' | ';
-                html += '📅 ' + DAYS_OF_WEEK[t.dayOfWeek] + ' | ';
+                html += '🕐 ' + escapeHtml(t.time || '—') + ' | ';
+                html += '📅 ' + (DAYS_OF_WEEK[t.dayOfWeek] || '—') + ' | ';
                 html += typeLabel;
                 if (t.isBiweekly && t.baseDate) {
                     html += ' | 📆 от ' + escapeHtml(t.baseDate);
@@ -445,7 +409,7 @@ async function loadAdminTimers() {
                 html += '<div style="font-size:9px;color:var(--text-dim);margin-top:2px;">👤 ' + escapeHtml(t.createdBy || '—') + ' | 📅 ' + escapeHtml(t.createdAt) + '</div>';
                 html += '</div>';
                 html += '<div style="display:flex;gap:4px;">';
-                html += '<button class="btn-edit" style="width:auto;margin-top:0;padding:3px 6px;" onclick="openEditTimerModal(\'' + escapeForOnclick(t.id) + '\',\'' + escapeForOnclick(t.name) + '\',\'' + escapeForOnclick(t.time) + '\',' + t.dayOfWeek + ',' + (t.isBiweekly ? 'true' : 'false') + ',\'' + escapeForOnclick(t.baseDate || '') + '\',' + (t.active !== false) + ')">✎</button>';
+                html += '<button class="btn-edit" style="width:auto;margin-top:0;padding:3px 6px;" onclick="openEditTimerModal(\'' + escapeForOnclick(t.id) + '\',\'' + escapeForOnclick(t.name) + '\',\'' + escapeForOnclick(t.time || '') + '\',' + t.dayOfWeek + ',' + (t.isBiweekly ? 'true' : 'false') + ',\'' + escapeForOnclick(t.baseDate || '') + '\',' + (t.active !== false) + ')">✎</button>';
                 html += '<button class="btn-remove" onclick="deleteEventTimer(\'' + escapeForOnclick(t.id) + '\')">🗑</button>';
                 html += '</div>';
                 html += '</div>';
