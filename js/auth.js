@@ -201,7 +201,8 @@ async function handleAuth(e, action) {
             }
         } catch (err) {
             if (!authAttemptCurrent_(attempt)) return;
-            if (msg) { msg.className = 'message error'; msg.innerText = 'Ошибка связи.'; }
+            console.error('[RF NEXT] Вход или регистрация: соединение с сервером недоступно', err);
+            if (msg) { msg.className = 'message error'; msg.innerText = 'Нет связи с сервером. Проверьте развертывание Google Apps Script: доступ «Все», выполнение от владельца и правильный адрес /exec. При ошибке CORS обратитесь к администратору сайта.'; }
         } finally {
             if (authAttemptCurrent_(attempt) || acceptedScope && clientScopeCurrent_(acceptedScope)) {
                 btn.disabled = false;

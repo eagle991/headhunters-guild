@@ -32,7 +32,7 @@
         <div class="public-hero-content">
             <div class="public-title">RF ONLINE NEXT</div>
             <div class="public-subtitle">Глобальный рейтинг пилотов</div>
-            <button class="login-link" onclick="showAuthScreen()">▶ Войти в систему</button>
+            <button class="login-link" onclick="document.querySelectorAll('.screen').forEach(function(screen){screen.classList.remove('active');});document.getElementById('authScreen').classList.add('active');">▶ Войти в систему</button>
         </div>
     </div>
     <div id="publicTopContainer" style="display:none;margin-bottom:14px;">
@@ -1240,31 +1240,31 @@
     <div id="viewPlayerModal" class="modal-overlay hidden" onclick="closeViewPlayerModal()"><div class="modal-content" style="max-width:700px;max-height:90vh;overflow-y:auto;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeViewPlayerModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:10px;font-size:14px;">👤 Кабинет: <span id="viewPlayerNick" style="color:var(--dkp);"></span></h3><div id="viewPlayerContent"></div></div></div>
 
 <!-- 📜 ПОДКЛЮЧЕНИЕ МОДУЛЕЙ -->
-<script src="js/config.js?v=18.0-test75"></script>
-<script src="js/api.js?v=18.0-test75"></script>
-<script src="js/utils.js?v=18.0-test75"></script>
-<script src="js/auth.js?v=18.0-test75"></script>
-<script src="js/tabs.js?v=18.0-test75"></script>
-<script src="js/player.js?v=18.0-test75"></script>
-<script src="js/skills.js?v=18.0-test75"></script>
-<script src="js/equipment.js?v=18.0-test75"></script>
-<script src="js/dkp.js?v=18.0-test75"></script>
-<script src="js/auction.js?v=18.0-test75"></script>
-<script src="js/queue.js?v=18.0-test75"></script>
-<script src="js/calendar.js?v=18.0-test75"></script>
-<script src="js/guild.js?v=18.0-test75"></script>
-<script src="js/guild-admin.js?v=18.0-test75"></script>
-<script src="js/materials.js?v=18.0-test75"></script>
-<script src="js/notifications.js?v=18.0-test75"></script>
-<script src="js/announcements.js?v=18.0-test75"></script>
-<script src="js/timers.js?v=18.0-test75"></script>
-<script src="js/ocr.js?v=18.0-test75"></script>
-<script src="js/admin.js?v=18.0-test75"></script>
-<script src="js/release-updater.js?v=18.0-test75"></script>
-<script src="js/analytics.js?v=18.0-test75"></script>
-<script src="js/info.js?v=18.0-test75"></script>
-<script src="js/mobile.js?v=18.0-test75"></script>
-<script src="js/app.js?v=18.0-test75"></script>
+<script src="js/config.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/api.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/utils.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/auth.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/tabs.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/player.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/skills.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/equipment.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/dkp.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/auction.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/queue.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/calendar.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/guild.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/guild-admin.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/materials.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/notifications.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/announcements.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/timers.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/ocr.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/admin.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/release-updater.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/analytics.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/info.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/mobile.js?v=18.0-test75-login-fix-v3"></script>
+<script src="js/app.js?v=18.0-test75-login-fix-v3"></script>
 
 </body>
 </html>

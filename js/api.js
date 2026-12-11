@@ -151,7 +151,7 @@ const coalescedCatalogActions = new Set(['getSkills','getSkillsWithRarity','getI
 let releaseProbe = null, releaseVerifiedUntil = 0;
 function rawApiRequest(payload, sessionToken) {
     const body = JSON.stringify(Object.assign({}, payload, {sessionToken,clientVersion:APP_VERSION}));
-    const send = () => fetch(SCRIPT_URL, {method:'POST',body,redirect:'follow'});
+    const send = () => fetch(SCRIPT_URL, {method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,redirect:'follow'});
     if (!coalescedCatalogActions.has(payload.action)) return send();
     let pending = pendingCatalogRequests.get(body);
     if (!pending) {
