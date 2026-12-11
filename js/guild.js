@@ -51,28 +51,17 @@ async function loadMyGuild() {
 }
 
 async function loadGuilds() {
-    const uiScope = beginClientTask_('guild.js:loadGuilds', {guild:true});
-    const uiCurrent = () => clientScopeCurrent_(uiScope);
-
-    const container = document.getElementById('guildsList');
-    if (!container) return;
-    container.innerHTML = '<div style="text-align:center;padding:16px;color:var(--accent);">Загрузка...</div>';
+    const uiScope=beginClientTask_('guild.js:loadGuilds', {guild:false});
+    const list=document.getElementById('guildsList');
+    if (!list)return;
+    list.textContent='Загрузка гильдий…';
     try {
-        const r = await apiRequest({ action: 'getGuilds' }, uiScope);
-        const res = await r.json();
-        if (!uiCurrent()) return;
-        if (res.success && res.guilds && res.guilds.length > 0) {
-            let html = '';
-            for (const guild of res.guilds) {
-                const isMyGuild = window._myGuild && window._myGuild.id === guild.id;
-                const iconHtml = guild.emblemData
-                    ? '<img src="' + safeImageAttribute(guild.emblemData) + '" class="guild-emblem" alt="' + escapeHtml(guild.name) + '">'
-                    : '<div class="guild-icon">' + escapeHtml(guild.icon) + '</div>';
-                html += '<div class="guild-card" style="' + (isMyGuild ? 'border-color:var(--success);' : '') + '"><div class="guild-header">' + iconHtml + '<div class="guild-info"><div class="guild-name">' + escapeHtml(guild.name) + ' ' + (isMyGuild ? '<span style="color:var(--success);font-size:9px;">← Ваша</span>' : '') + '</div><div class="guild-leader">👑 Лидер: ' + escapeHtml(guild.leader) + '</div></div><button class="submit-btn" style="width:auto;padding:5px 10px;" onclick="showGuildInfo(\'' + escapeForOnclick(guild.id) + '\')">👁 Подробнее</button></div><div style="font-size:10px;color:var(--text-dim);margin-bottom:8px;font-style:italic;">' + escapeHtml(guild.description || 'Нет описания') + '</div><div class="guild-stats"><div class="guild-stat"><div class="guild-stat-label">Участников</div><div class="guild-stat-value">' + guild.membersCount + '/50</div></div><div class="guild-stat"><div class="guild-stat-label">Казна</div><div class="guild-stat-value" style="color:var(--dkp);">' + (guild.dkp==null?'—':guild.dkp) + '</div></div><div class="guild-stat"><div class="guild-stat-label">Рейтинг</div><div class="guild-stat-value">' + guild.totalRating.toLocaleString('ru-RU') + '</div></div><div class="guild-stat"><div class="guild-stat-label">Создана</div><div class="guild-stat-value" style="font-size:9px;">' + guild.createdAt + '</div></div></div></div>';
-            }
-            container.innerHTML = html;
-        } else container.innerHTML = '<div class="empty-state">Нет гильдий. Создайте первую!</div>';
-    } catch (e) { if (!uiCurrent()) return; container.innerHTML = '<div class="empty-state">❌ Ошибка</div>'; }
+        const res=await(await apiRequest({action:'getGuilds'},uiScope)).json();
+        if(!clientScopeCurrent_(uiScope))return;
+        if(!res.success){list.textContent=res.message||'Не удалось загрузить гильдии';return;}
+        setGuildSearchCatalogV18_(res.guilds||[]);
+        if(currentRole!=='Гость' && currentUser)refreshGuildMyApplicationsV18_(true);
+    } catch (e) {if(clientScopeCurrent_(uiScope))list.textContent='Ошибка поиска гильдий: '+e.message;}
 }
 
 async function loadGuildsRating() {
@@ -208,7 +197,7 @@ async function showGuildInfo(guildId) {
         html += '</div>';
         html += '<div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap;">';
         if (!isMyGuild && !window._myGuild) {
-            html += '<button class="submit-btn" style="flex:1;" onclick="joinGuild(\'' + escapeForOnclick(guildId) + '\')">🚪 Вступить</button>';
+            html += '<button class="submit-btn" style="flex:1;" onclick="joinGuild(\'' + escapeForOnclick(guildId) + '\')">📨 Подать заявку</button>';
         } else if (isMyGuild) {
             if (myRole !== 'leader') html += '<button class="submit-btn" style="flex:1;background:var(--danger);border-color:var(--danger);" onclick="leaveGuild(\'' + escapeForOnclick(guildId) + '\')">🚪 Выйти</button>';
             html += '<button class="submit-btn" style="flex:1;" onclick="showDonateModal(\'' + escapeForOnclick(guildId) + '\')">💰 Пополнить казну</button>';
@@ -222,18 +211,9 @@ async function showGuildInfo(guildId) {
 
 function closeGuildInfoModal() { invalidateClientTask_('guild-info-modal'); document.getElementById('guildInfoModal').classList.add('hidden'); }
 
-async function joinGuild(guildId) {
-    const uiScope = captureClientScope_({guild:true});
-    const uiCurrent = () => clientScopeCurrent_(uiScope);
-
-    if (!confirm('Вступить в гильдию?')) return;
-    try {
-        const r = await apiRequest({ action: 'joinGuild', guildId: guildId, playerName: currentUser }, uiScope);
-        const res = await r.json();
-        if (!uiCurrent()) return;
-        if (res.success) { alert('✅ ' + res.message); closeGuildInfoModal(); loadMyGuild(); loadGuilds(); loadGuildsRating(); }
-        else alert('❌ ' + res.message);
-    } catch (e) { if (!uiCurrent()) return; alert('❌ Ошибка: ' + e.message); }
+function joinGuild(guildId) {
+    // Membership is now mediated by an application or accepted invitation.
+    openGuildApplicationModalV18_(guildId);
 }
 
 async function leaveGuild(guildId) {
@@ -460,32 +440,17 @@ function showInviteToGuildModal(guildId) {
     invalidateClientTask_('guild-invite-submit');
     document.getElementById('inviteGuildId').value = guildId;
     document.getElementById('invitePlayerName').value = '';
+    const search=document.getElementById('guildPlayerSearchInputV18');if(search)search.value='';
+    const result=document.getElementById('guildCandidateResultsV18');if(result)result.textContent='Введите минимум две буквы ника для поиска';
     const msg = document.getElementById('inviteToGuildMessage');
     if (msg) msg.style.display = 'none';
     document.getElementById('inviteToGuildModal').classList.remove('hidden');
     loadPlayersForInvite();
 }
 
-function closeInviteToGuildModal() { invalidateClientTask_('guild-invite-submit'); invalidateClientTask_('guild.js:loadPlayersForInvite'); document.getElementById('inviteToGuildModal').classList.add('hidden'); }
+function closeInviteToGuildModal() { invalidateClientTask_('guild-invite-submit'); invalidateClientTask_('guild-candidate-search-v18'); document.getElementById('inviteToGuildModal').classList.add('hidden'); }
 
-async function loadPlayersForInvite() {
-    const uiScope = beginClientTask_('guild.js:loadPlayersForInvite', {guild:true});
-    const modal = document.getElementById('inviteToGuildModal');
-    const guildId = document.getElementById('inviteGuildId').value;
-    const uiCurrent = () => clientScopeCurrent_(uiScope) && modal && !modal.classList.contains('hidden') && document.getElementById('inviteGuildId').value === guildId;
-
-    try {
-        const r = await apiRequest({ action: 'getAllPlayersForValidation' }, uiScope);
-        const res = await r.json();
-        if (!uiCurrent()) return;
-        const datalist = document.getElementById('guildInvitePlayersList');
-        if (res.success && datalist) {
-            let html = '';
-            for (const nick of res.nicks) if (nick !== currentUser) html += '<option value="' + escapeHtml(nick) + '">';
-            datalist.innerHTML = html;
-        }
-    } catch (e) { if (!uiCurrent()) return;}
-}
+// loadPlayersForInvite() is defined in guild-requests.js: safe server-side search.
 
 async function sendGuildInvitation() {
     const uiScope = beginClientTask_('guild-invite-submit', {guild:true});

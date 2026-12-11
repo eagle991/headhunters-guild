@@ -109,3 +109,48 @@ function rfNextReadHudDigitsV18(pixelData,key) {
     if(!ranked.length||ranked[0][1].count<2||ranked[1]&&ranked[1][1].count===ranked[0][1].count)return null;
     return ranked[0][0];
 }
+
+// v14: adaptive, confidence-scored OCR of HUD glyphs. Rather than trusting one
+// fixed brightness threshold, compare many independent binarisations. If they
+// disagree, return no value; never silently replace a player's verified stat.
+function rfNextReadHudDigitsScoredV19(pixelData, key) {
+    if (!pixelData || !pixelData.data) return null;
+    const validLength = key === 'level' ? [1, 3] : key === 'bm' ? [3, 8] : [2, 6];
+    const groups = new Map();
+    const limit = key === 'level' ? 200 : 100000000;
+    for (let threshold = 45; threshold <= 225; threshold += 10) {
+        const components = rfNextHudDigitComponentsV18(pixelData, threshold);
+        if (components.length < validLength[0] || components.length > validLength[1]) continue;
+        const guesses = components.map(rfNextHudClassifyGlyphV18);
+        if (guesses.some(guess => !guess)) continue;
+        const value = Number(guesses.map(guess => guess.digit).join(''));
+        if (!Number.isSafeInteger(value) || value <= 0 || value > limit) continue;
+        const error = guesses.reduce((total, guess) => total + guess.error, 0) / guesses.length;
+        if (error > 0.19) continue;
+        const entry = groups.get(value) || {value, votes:0, minError:1, errorSum:0, thresholds:[]};
+        entry.votes++;
+        entry.minError = Math.min(entry.minError, error);
+        entry.errorSum += error;
+        entry.thresholds.push(threshold);
+        groups.set(value, entry);
+    }
+    const sorted = Array.from(groups.values()).sort((a,b) =>
+        b.votes-a.votes || a.minError-b.minError || a.errorSum/a.votes-b.errorSum/b.votes);
+    if (!sorted.length) return null;
+    const best = sorted[0], second = sorted[1];
+    // Two neighbouring thresholds are not enough for a damaged/compressed glyph
+    // if the glyph classification itself is weak. Keep it for manual review.
+    if (best.votes < 2 || best.minError > 0.14) return null;
+    if (second && second.votes >= best.votes - 1 &&
+        second.minError <= best.minError + 0.055) return null;
+    return {
+        value:best.value,
+        votes:best.votes,
+        minError:best.minError,
+        meanError:best.errorSum/best.votes,
+        // Explicit quality gate, not a calibrated probability.
+        strong:best.votes >= 4 && best.minError < 0.115 ||
+            best.votes >= 2 && best.minError < 0.055,
+        alternatives:sorted.slice(1,3).map(item=>({value:item.value,votes:item.votes}))
+    };
+}

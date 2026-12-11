@@ -220,7 +220,7 @@ function switchGuildAdminTab(tab, event, options = {}) {
     else if (tab === 'events') loadGuildEvents();
     else if (tab === 'pending') loadGuildPendingDkp();
     else if (tab === 'settings') loadGuildAdminSettings();
-    else if (tab === 'invites') loadGuildPendingInvitations();
+    else if (tab === 'invites') {loadGuildPendingInvitations();if(typeof loadGuildPendingApplicationsV18_==='function')loadGuildPendingApplicationsV18_();}
 }
 
 // ============================================================

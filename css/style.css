@@ -1930,3 +1930,31 @@ html.rf-session-pending #publicScreen { visibility:hidden; }
 .character-slot-save-btn:disabled {opacity:.55;cursor:not-allowed;}
 .character-slot-save-btn:not(:disabled):hover {filter:brightness(1.13);}
 #characterScreenshotSaveInfo:not(:empty) {margin:8px 0;}
+
+/* OCR v14: confidence labels are informational; user controls final values. */
+.parsed-stat-item .ocr-quality {font-size:9px;font-weight:600;white-space:nowrap;display:inline-block;margin-left:4px;vertical-align:baseline;}
+.parsed-stat-item .ocr-verified {color:#20864d;}
+.parsed-stat-item .ocr-review {color:#a76a13;}
+@media (max-width:620px) {.parsed-stat-item .ocr-quality {display:block;margin-left:0;margin-top:3px;white-space:normal;}}
+
+/* TEST75 · Поиск гильдий, заявки игроков и приглашения лидера */
+.guild-search-toolbar-v18{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 14px}
+.guild-search-toolbar-v18 input{flex:1;min-width:205px;border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:var(--bg-soft);color:var(--text-main);font:inherit}
+.guild-search-toolbar-v18 span{font-size:11px;color:var(--text-dim)}
+.guild-discovery-card-v18{margin-bottom:10px;padding:12px}
+.guild-discovery-mine-v18{border-color:var(--success)!important}
+.guild-discovery-card-v18 .guild-header{align-items:center;margin-bottom:8px}
+.guild-discovery-card-v18 .guild-info{flex:1;min-width:0}
+.guild-discovery-desc-v18{font-size:11px;line-height:1.55;color:var(--text-dim);margin:8px 0;overflow-wrap:anywhere}
+.guild-discovery-stats-v18{font-size:10px;color:var(--text-main);margin:4px 0 9px}
+.guild-discovery-actions-v18{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.guild-discovery-actions-v18 button[disabled]{opacity:.56;cursor:not-allowed}
+.guild-application-row-v18{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:9px;padding:12px 9px;border-bottom:1px solid var(--border)}
+.guild-application-summary-v18{display:flex;flex:1;min-width:180px;flex-direction:column;gap:4px;font-size:12px}
+.guild-application-summary-v18 span{color:var(--text-dim);font-size:10px}
+.guild-application-summary-v18 small{color:var(--text-dim);white-space:pre-wrap;overflow-wrap:anywhere}
+.guild-application-hint-v18{font-size:11px;color:var(--text-dim);margin-bottom:10px}
+.guild-candidates-v18{display:flex;flex-direction:column;gap:4px;max-height:175px;overflow:auto;background:var(--bg-soft);border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:10px;font-size:11px}
+.guild-candidate-v18{background:transparent;color:var(--text-main);border:1px solid var(--border);border-radius:5px;text-align:left;padding:7px 10px;cursor:pointer}
+.guild-candidate-v18:hover,.guild-candidate-v18.selected{border-color:var(--accent);background:var(--accent-soft)}
+@media (max-width:600px){.guild-discovery-card-v18{padding:10px}.guild-discovery-actions-v18 button{flex:1;min-width:95px}.guild-application-row-v18{align-items:stretch}.guild-search-toolbar-v18 input{min-width:100%}}

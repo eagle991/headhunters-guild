@@ -42,6 +42,7 @@ function resetClientGuildState_() {
     }
 }
 function resetClientPrivateState_() {
+    if (typeof resetGuildDiscoveryV18_ === 'function') resetGuildDiscoveryV18_();
     if (typeof timerRemindersResetV18 === 'function') timerRemindersResetV18();
     window._myGuild = null; window._playerGuilds = {}; window._clientGuildStartupPending = false;
     resetClientGuildState_();

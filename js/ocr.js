@@ -121,6 +121,9 @@ const characterScreenshotRevisionV18 = {1:0,2:0};
 const characterScreenshotDirtyV18 = {1:false,2:false};
 const characterScreenshotPreparationV18 = {1:null,2:null};
 const characterParsedRenderedV18 = {};
+// OCR labels carry provenance: only the digital HUD ensemble is marked as
+// independently checked. Tesseract guesses are review-only until user edits.
+const characterParsedQualityV19 = {};
 const characterScreenshotUiOwnersV18 = {progress:new Map(),message:new Map()};
 let characterScreenshotUiOrderV18 = 0;
 function characterScreenshotUiKeyV18(channel) { return channel === 'progress' ? 'character-ocr-progress' : 'character-screenshot-message'; }
@@ -178,7 +181,7 @@ function applyRecognizedCharacterSlotV18(type) {
     // enriches the existing draft rather than replacing the previous one.
     for (const key of characterStatKeysV18(type)) {
         const field=document.getElementById(key), value=parsedCharacterStats[key];
-        if (field && !String(field.value||'').trim() && Number.isSafeInteger(value) && value>0) field.value=String(value);
+        if (field && characterParsedQualityV19[key]==='verified' && !String(field.value||'').trim() && Number.isSafeInteger(value) && value>0) field.value=String(value);
     }
 }
 async function saveSingleCharacterScreenshotV18(type) {
@@ -213,11 +216,12 @@ function captureCharacterParsedEditsV18() {
         const raw = String(input.value);
         if (raw === characterParsedRenderedV18[key]) continue;
         parsedCharacterStats[key] = raw;
+        characterParsedQualityV19[key] = 'manual';
         characterParsedRenderedV18[key] = raw;
         characterScreenshotDirtyV18[type] = true;
     }
 }
-function clearCharacterParsedV18(type){for(const key of characterStatKeysV18(type)){delete parsedCharacterStats[key];delete characterParsedRenderedV18[key];}lastRecognizedText[type]='';}
+function clearCharacterParsedV18(type){for(const key of characterStatKeysV18(type)){delete parsedCharacterStats[key];delete characterParsedRenderedV18[key];delete characterParsedQualityV19[key];}lastRecognizedText[type]='';}
 function resetCharacterScreenshotsV18(){
     invalidateClientTask_('loadCharacterScreenshots');
     for (const channel of ['progress','message']) {
@@ -253,7 +257,7 @@ async function loadCharacterScreenshots() {
                 }
                 updateCharacterScreenshotSaveButtonV18(type,'saved');
                 if (s.parsedData && Object.keys(s.parsedData).length > 0) {
-                    for (const key of characterStatKeysV18(type)) if(Number.isSafeInteger(s.parsedData[key])&&s.parsedData[key]>0) parsedCharacterStats[key] = s.parsedData[key];
+                    for (const key of characterStatKeysV18(type)) if(Number.isSafeInteger(s.parsedData[key])&&s.parsedData[key]>0) {parsedCharacterStats[key] = s.parsedData[key];characterParsedQualityV19[key]='saved';}
                 }
             }
             showParsedStats();
@@ -293,13 +297,18 @@ async function handleCharacterScreenshot(event, type) {
             if(!active())return;
             lastRecognizedText[type]=result.text||'';
             if (result.success && Object.keys(result.stats).length > 0) {
-                for (const key in result.stats) parsedCharacterStats[key] = result.stats[key];
+                for (const key in result.stats) {
+                    parsedCharacterStats[key] = result.stats[key];
+                    characterParsedQualityV19[key] = result.verified && result.verified[key] ? 'verified' : 'review';
+                }
                 showParsedStats();
                 applyRecognizedCharacterSlotV18(type);
                 const labels = { attack: 'Атака', defense: 'Защита', accuracy: 'Меткость', evasion: 'Уклонение', bm: 'БМ', level: 'Уровень' };
                 const recognized = [];
                 for (const key in result.stats) recognized.push((labels[key] || key) + ': ' + result.stats[key]);
-                updateCharacterScreenshotUiV18(messageOwner, {className:'message success',text:'✅ Распознано: ' + recognized.join(', ')});
+                const review=Object.keys(result.stats).filter(key=>characterParsedQualityV19[key]==='review');
+                const suffix=review.length ? ' ⚠️ Данные OCR без независимого подтверждения: проверьте поля и нажмите «Применить к форме».' : ' ✅ Значения проверены цифровым распознаванием.';
+                updateCharacterScreenshotUiV18(messageOwner, {className:review.length?'message':'message success',text:'Распознано: ' + recognized.join(', ') + suffix});
             } else {
                 updateCharacterScreenshotUiV18(messageOwner, {className:'message error',text:'❌ Не удалось распознать'});
             }
@@ -358,25 +367,52 @@ function rfNextCropReferenceCanvasV18(image,rect,layout,scale) {
     ctx.drawImage(image,rect[0]*sx,rect[1]*sy,(rect[2]-rect[0])*sx,(rect[3]-rect[1])*sy,0,0,canvas.width,canvas.height);
     return canvas;
 }
-async function rfNextRecognizeVisualHudV18(base64,type,active) {
-    if(typeof Image==='undefined'||typeof document==='undefined'||typeof rfNextReadHudDigitsV18!=='function')return {};
+// Read every stat twice if the image has been rescaled: first at the standard
+// HUD size, then at its original pixel density. Contradictions never auto-fill.
+async function rfNextRecognizeVisualHudDetailedV19(base64,type,active) {
+    if(typeof Image==='undefined'||typeof document==='undefined'||
+        typeof rfNextReadHudDigitsScoredV19!=='function')return {stats:{},verified:{},conflicts:[]};
     const image=await rfNextLoadImageV18(base64);
-    if(!active())return {};
+    if(!active())return {stats:{},verified:{},conflicts:[]};
     const layout=rfNextReferenceLayoutV18(image);
-    if(!layout||!layout.digital)return {};
-    const stats={};
-    for(const [key,rect] of Object.entries(layout.regions[type]||{})) {
-        if(!active())return {};
-        const canvas=rfNextCropReferenceCanvasV18(image,rect,layout,1);
-        if(!canvas)continue;
-        const data=canvas.getContext('2d',{willReadFrequently:true}).getImageData(0,0,canvas.width,canvas.height);
-        const value=rfNextReadHudDigitsV18(data,key);
-        if(value!==null)stats[key]=value;
+    if(!layout||!layout.digital)return {stats:{},verified:{},conflicts:[]};
+    const stats={},verified={},conflicts=[];
+    const sourceScale=image.width/layout.width;
+    for (const [key,rect] of Object.entries(layout.regions[type]||{})) {
+        if (!active()) return {stats:{},verified:{},conflicts:[]};
+        const samples=[];
+        for (const scale of Math.abs(sourceScale-1)<0.075?[1]:[1,sourceScale]) {
+            const canvas=rfNextCropReferenceCanvasV18(image,rect,layout,scale);
+            if(!canvas)continue;
+            const context=canvas.getContext('2d',{willReadFrequently:true});
+            if(!context)continue;
+            const sample=rfNextReadHudDigitsScoredV19(context.getImageData(0,0,canvas.width,canvas.height),key);
+            if(sample)samples.push(sample);
+        }
+        if(!samples.length)continue;
+        const distinct=new Set(samples.map(sample=>sample.value));
+        if(distinct.size>1){conflicts.push(key);continue;}
+        const best=samples.sort((a,b)=>b.votes-a.votes||a.minError-b.minError)[0];
+        // A single borderline reading cannot be promoted just because it is
+        // numerically plausible. Human confirmation is safer than bad DKP data.
+        // On downscaled captures, a solitary substring (e.g. "838" from
+        // "1836") may look convincing. Require cross-scale agreement, or a
+        // particularly strong full-length reading, before automatic filling.
+        const scaled=Math.abs(sourceScale-1)>=.075;
+        const fullLength=key==='level' || String(best.value).length>=(key==='bm'?5:4);
+        const reliable=samples.length>1 || !scaled && (best.strong || best.votes>=2&&best.minError<.11) ||
+            scaled && fullLength && best.votes>=6 && best.minError<.10;
+        if(reliable){stats[key]=best.value;verified[key]=true;}
     }
-    // Ignore partial accidental matches on a screenshot of the wrong screen.
-    if(Number(type)===1&&Object.keys(stats).length<3)return {};
-    if(Number(type)===2&&Object.keys(stats).length<2)return {};
-    return stats;
+    // A completely different screenshot may contain similar numbers in these
+    // locations. Require several matching fields before accepting the layout.
+    if(Number(type)===1&&Object.keys(stats).length<2 ||
+       Number(type)===2&&Object.keys(stats).length<2)
+        return {stats:{},verified:{},conflicts};
+    return {stats,verified,conflicts};
+}
+async function rfNextRecognizeVisualHudV18(base64,type,active) {
+    return (await rfNextRecognizeVisualHudDetailedV19(base64,type,active)).stats;
 }
 function rfNextCleanRegionNumberV18(text,key) {
     // Punctuation and '%' cannot become extra digits in an integer stat.
@@ -386,7 +422,7 @@ function rfNextCleanRegionNumberV18(text,key) {
     if(!Number.isSafeInteger(value)||value<1||value>(key==='level'?200:100000000))return null;
     return value;
 }
-async function rfNextRecognizeReferenceRegionsV18(worker,base64,type,active) {
+async function rfNextRecognizeReferenceRegionsV18(worker,base64,type,active,missingKeys) {
     if(typeof Image==='undefined'||typeof document==='undefined')return {};
     const image=await rfNextLoadImageV18(base64);
     if(!active())return null;
@@ -396,17 +432,26 @@ async function rfNextRecognizeReferenceRegionsV18(worker,base64,type,active) {
     try {
         for(const [key,rect] of Object.entries(regions)) {
             if(!active())return null;
+            if(missingKeys && !missingKeys.includes(key))continue;
             const canvas=rfNextCropReferenceCanvasV18(image,rect,layout,3);
             if(!canvas)continue;
-            const source=canvas.toDataURL('image/png'),candidates=[];
-            for(const psm of [7,6]) {
+            const source=canvas.toDataURL('image/png'),votes=new Map();
+            // Single-line mode drops the first two italic BM glyphs on RF NEXT.
+            // Sparse/word OCR recover them, so use a majority of segmentation
+            // modes instead of requiring a brittle [7,6] perfect agreement.
+            const modes=key==='bm'?[6,8,13]:key==='level'?[6,7,8]:[7,6,8];
+            for(const psm of modes) {
                 if(!active())return null;
-                if(typeof worker.setParameters==='function')await worker.setParameters({tessedit_pageseg_mode:psm,tessedit_char_whitelist:'0123456789'});
-                const recognition=await worker.recognize(source);
-                const value=rfNextCleanRegionNumberV18(recognition?.data?.text,key);
-                if(value!==null)candidates.push(value);
+                try {
+                    if(typeof worker.setParameters==='function')await worker.setParameters({tessedit_pageseg_mode:psm,tessedit_char_whitelist:'0123456789'});
+                    const recognition=await worker.recognize(source);
+                    const value=rfNextCleanRegionNumberV18(recognition?.data?.text,key);
+                    if(value!==null)votes.set(value,(votes.get(value)||0)+1);
+                }catch(error){console.warn('[RF OCR] Ошибка режима '+psm+' для '+key,error);}
             }
-            if(candidates.length===2&&candidates[0]===candidates[1])result[key]=candidates[0];
+            const ranked=Array.from(votes).sort((a,b)=>b[1]-a[1]);
+            if(ranked.length && ranked[0][1]>=2 && (!ranked[1]||ranked[1][1]<ranked[0][1]))
+                result[key]=ranked[0][0];
         }
         return result;
     } finally {
@@ -425,19 +470,23 @@ async function recognizeCharacterStats(base64, type, ownerActive) {
     const variants = characterOcrVariantPlanV18(base64);
     try {
         updateCharacterScreenshotUiV18(progressOwner,{text:'Распознавание цифровых полей...'});
-        let fastStats={};
-        try {fastStats=await rfNextRecognizeVisualHudV18(base64,type,active);}catch(error){console.warn('[RF OCR] Региональный разбор недоступен:',error.message);}
+        let fastStats={},fastVerified={},conflicts=[];
+        try {
+            const visual=await rfNextRecognizeVisualHudDetailedV19(base64,type,active);
+            fastStats=visual.stats;fastVerified=visual.verified;conflicts=visual.conflicts;
+        }catch(error){console.warn('[RF OCR] Региональный разбор недоступен:',error.message);}
         if(!active())return stale();
         const expected=characterStatKeysV18(type).length;
         if(Object.keys(fastStats).length===expected)
-            return {success:true,stats:fastStats,text:'',variant:'rf-next-digital-hud'};
+            return {success:true,stats:fastStats,verified:fastVerified,conflicts,text:'',variant:'rf-next-digital-hud-v14'};
         if(typeof Tesseract==='undefined')
-            return {success:Object.keys(fastStats).length>0,stats:fastStats,text:'',variant:'rf-next-digital-hud',message:'Модуль Tesseract не загружен'};
+            return {success:Object.keys(fastStats).length>0,stats:fastStats,verified:fastVerified,conflicts,text:'',variant:'rf-next-digital-hud-v14',message:'Модуль Tesseract не загружен'};
         updateCharacterScreenshotUiV18(progressOwner,{text:'Дополнительная проверка распознавания...'});
         const best = await runTesseractWorkerV18(async function(worker) {
-            const regional = (typeof Image === 'undefined' || String(base64).length < 1024) ? {} : await rfNextRecognizeReferenceRegionsV18(worker,base64,type,active);
+            const missing=characterStatKeysV18(type).filter(key=>fastStats[key]===undefined);
+            const regional = (typeof Image === 'undefined' || String(base64).length < 1024) ? {} : await rfNextRecognizeReferenceRegionsV18(worker,base64,type,active,missing);
             if (!active()) return null;
-            if (regional && Object.keys(regional).length === characterStatKeysV18(type).length) {
+            if (regional && Object.keys(regional).length === missing.length) {
                 return {text:'',variant:'rf-next-regions',score:9999,stats:regional};
             }
             let bestText = '', bestScore = -1, bestName = '';
@@ -471,7 +520,8 @@ async function recognizeCharacterStats(base64, type, ownerActive) {
         if(!active())return stale();
         updateCharacterScreenshotUiV18(progressOwner,{width:'95%',text:'Проверка распознанных значений...'});
         const stats = Object.assign({},best.stats||parseCharacterStatsV18(best.text,type),fastStats);
-        return { success: Object.keys(stats).length > 0, stats:stats, text:best.text, variant:Object.keys(fastStats).length?'rf-next-digital-hud + '+best.variant:best.variant };
+        return { success: Object.keys(stats).length > 0, stats, verified:fastVerified, conflicts,
+            text:best.text, variant:Object.keys(fastStats).length?'rf-next-digital-hud-v14 + '+best.variant:best.variant };
     } catch (e) {
         if(!active())return stale();
         return { success: false, message: e.message, stats: {}, text: '' };
@@ -644,7 +694,9 @@ function showParsedStats() {
         if (parsedCharacterStats[key]!==undefined || characterScreenshots[type]) {
             const raw=parsedCharacterStats[key]===undefined?'':String(parsedCharacterStats[key]);
             characterParsedRenderedV18[key]=raw;
-            html+='<div class="parsed-stat-item"><label>'+labels[key]+'</label><input type="number" id="parsed_'+key+'" value="'+escapeHtml(raw)+'" min="1" placeholder="Проверить вручную" oninput="captureCharacterParsedEditsV18()"></div>';
+            const quality=characterParsedQualityV19[key];
+            const note=quality==='verified'?'✓ Проверено':quality==='manual'?'✎ Исправлено':quality==='saved'?'💾 Сохранено':raw?'⚠️ Проверьте':'? Не распознано';
+            html+='<div class="parsed-stat-item"><label>'+labels[key]+' <small class="ocr-quality '+(quality==='verified'?'ocr-verified':'ocr-review')+'">'+note+'</small></label><input type="number" id="parsed_'+key+'" value="'+escapeHtml(raw)+'" min="1" placeholder="Проверить вручную" oninput="captureCharacterParsedEditsV18()"></div>';
         } else delete characterParsedRenderedV18[key];
     }
     grid.innerHTML = html;

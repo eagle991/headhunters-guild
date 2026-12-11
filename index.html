@@ -15,7 +15,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <title>RF Online Next</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=18.0-test75-recovery-v12">
+    <link rel="stylesheet" href="css/style.css?v=18.0-test75-guild-requests-v1">
     <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body data-theme="dark">
@@ -658,6 +658,7 @@
             <button class="submit-btn" style="flex:1;min-width:140px;" onclick="showCreateGuildModal()">➕ Создать гильдию</button>
             <button class="submit-btn" style="flex:1;min-width:140px;" onclick="loadGuilds()">🔄 Обновить</button>
             <button class="submit-btn" style="flex:1;min-width:140px;" onclick="showMyInvitationsModal()">📨 Мои приглашения</button>
+            <button class="submit-btn" style="flex:1;min-width:140px;" onclick="showGuildMyApplicationsV18_()">📋 Мои заявки</button>
         </div>
         <div class="panel" id="guildMaterialsPanel" style="margin-bottom:14px;">
           <div class="panel-title">📦 Гильдбанк материалов и крафт (TEST-72)</div>
@@ -689,7 +690,11 @@
             <div class="chart-title">🏆 Рейтинг гильдий</div>
             <div id="guildsRatingList"></div>
         </div>
-        <div class="panel-title" style="font-size:11px;">📋 Все гильдии</div>
+        <div class="panel-title" style="font-size:11px;">🔎 Найти гильдию</div>
+        <div class="guild-search-toolbar-v18">
+            <input id="guildSearchInput" type="search" maxlength="60" autocomplete="off" placeholder="Название гильдии, лидер или описание" oninput="renderGuildSearchCatalogV18_()">
+            <span id="guildSearchResultsV18" role="status">Поиск по списку гильдий</span>
+        </div>
         <div id="guildsList"></div>
     </div>
 
@@ -803,7 +808,10 @@
         <div id="guildAdminPendingContent" class="hidden"><div class="panel-title" style="font-size:11px;">📋 Заявки DKP</div><div id="guildAdminPendingList"></div></div>
         <div id="guildAdminSettingsContent" class="hidden"><div class="panel-title" style="font-size:11px;">⚙️ Настройки</div><div id="guildAdminSettingsPanel"></div></div>
         <div id="guildAdminInvitesContent" class="hidden">
-            <div class="panel-title" style="font-size:11px;">📨 Приглашения</div>
+            <div class="panel-title" style="font-size:11px;">📋 Заявки игроков на вступление</div>
+            <div class="guild-actions-bar"><button type="button" class="guild-action-btn-mini" onclick="loadGuildPendingApplicationsV18_()">🔄 Обновить заявки</button></div>
+            <div id="guildAdminApplicationsListV18" style="margin-bottom:16px;"></div>
+            <div class="panel-title" style="font-size:11px;">📨 Приглашения игрокам</div>
             <div class="guild-dkp-panel">
                 <div class="guild-actions-bar">
                     <button class="guild-action-btn-mini" onclick="showInviteToGuildModal(window._myGuild?window._myGuild.id:'')">📨 Пригласить</button>
@@ -1287,7 +1295,22 @@
 <div id="createGuildModal" class="modal-overlay hidden" onclick="closeCreateGuildModal()"><div class="modal-content" style="max-width:500px;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeCreateGuildModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">🏰 Создание гильдии</h3><div style="padding:8px;background:var(--success-soft);border:1px solid var(--success);border-radius:var(--radius-sm);margin-bottom:10px;font-size:10px;color:var(--success);">✅ Создание БЕСПЛАТНО</div><div class="form-group"><label>Название</label><input type="text" id="newGuildName" maxlength="30"></div><div class="form-group"><label>Описание</label><textarea id="newGuildDescription" maxlength="200"></textarea></div><div class="form-group"><label>🖼️ Эмблема (необязательно)</label><div class="emblem-upload-area" id="emblemUploadArea" onclick="document.getElementById('guildEmblemInput').click()"><div id="emblemPreviewContainer"><div style="font-size:32px;margin-bottom:4px;">🖼️</div><div style="color:var(--text-main);font-size:11px;font-weight:600;">Нажмите или перетащите</div><div class="emblem-hint">PNG, JPG • Макс. 500 КБ • 64×64 px</div></div><input type="file" id="guildEmblemInput" accept="image/*" style="display:none;" onchange="handleGuildEmblemSelect(event)"></div><input type="hidden" id="guildEmblemData"></div><div class="form-group"><label>Или выберите эмодзи:</label><select id="newGuildIcon"><option value="">— Без эмодзи —</option><option value="🏰">🏰 Замок</option><option value="⚔️">⚔️ Мечи</option><option value="🛡️">🛡️ Щит</option><option value="🐉">🐉 Дракон</option><option value="🦅">🦅 Орёл</option><option value="🐺">🐺 Волк</option><option value="🔥">🔥 Огонь</option><option value="❄️">❄️ Лёд</option><option value="⚡">⚡ Молния</option><option value="🌟">🌟 Звезда</option><option value="💀">💀 Череп</option><option value="👑">👑 Корона</option></select></div><button class="submit-btn" onclick="createGuild_v17_12()">🏰 Создать гильдию</button><div id="createGuildMessage" class="message"></div></div></div>
 <div id="guildInfoModal" class="modal-overlay hidden" onclick="closeGuildInfoModal()"><div class="modal-content" style="max-width:700px;max-height:90vh;overflow-y:auto;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeGuildInfoModal()">✕</button><div id="guildInfoContent"><div class="loading-overlay"><span class="loader"></span> Загрузка...</div></div></div></div>
 <div id="editGuildModal" class="modal-overlay hidden" onclick="closeEditGuildModal()"><div class="modal-content" style="max-width:500px;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeEditGuildModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">✏️ Редактирование</h3><input type="hidden" id="editGuildId"><div class="form-group"><label>Название</label><input type="text" id="editGuildName" maxlength="30"></div><div class="form-group"><label>Описание</label><textarea id="editGuildDescription" maxlength="200"></textarea></div><div class="form-group"><label>Иконка</label><select id="editGuildIcon"><option value="🏰">🏰 Замок</option><option value="⚔️">⚔️ Мечи</option><option value="🛡️">🛡️ Щит</option><option value="🐉">🐉 Дракон</option><option value="🦅">🦅 Орёл</option><option value="🐺">🐺 Волк</option><option value="🔥">🔥 Огонь</option><option value="❄️">❄️ Лёд</option><option value="⚡">⚡ Молния</option><option value="🌟">🌟 Звезда</option></select></div><button class="submit-btn" style="margin-top:12px;" onclick="saveGuildEdit()">💾 Сохранить</button><div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);"><button class="submit-btn" style="background:var(--gradient-danger);border-color:var(--danger);" onclick="deleteCurrentGuild()">🗃 Архивировать гильдию</button></div><div id="editGuildMessage" class="message"></div></div></div>
-<div id="inviteToGuildModal" class="modal-overlay hidden" onclick="closeInviteToGuildModal()"><div class="modal-content" style="max-width:500px;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeInviteToGuildModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">📨 Пригласить</h3><input type="hidden" id="inviteGuildId"><div class="form-group"><label>Ник игрока</label><input type="text" id="invitePlayerName" list="guildInvitePlayersList"><datalist id="guildInvitePlayersList"></datalist></div><button class="submit-btn" onclick="sendGuildInvitation()">📨 Отправить</button><div id="inviteToGuildMessage" class="message"></div></div></div>
+<div id="inviteToGuildModal" class="modal-overlay hidden" onclick="closeInviteToGuildModal()"><div class="modal-content" style="max-width:500px;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeInviteToGuildModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">📨 Пригласить</h3><input type="hidden" id="inviteGuildId"><div class="form-group"><label>🔎 Поиск игрока по нику</label><input type="search" id="guildPlayerSearchInputV18" maxlength="40" placeholder="Минимум 2 символа" autocomplete="off" oninput="scheduleGuildCandidateSearchV18_()"></div>
+<div id="guildCandidateResultsV18" class="guild-candidates-v18" role="status">Введите минимум две буквы ника</div>
+<div class="form-group"><label>Выбранный ник</label><input type="text" id="invitePlayerName" maxlength="256" autocomplete="off" placeholder="Ник из результатов поиска"></div>
+<button class="submit-btn" onclick="sendGuildInvitation()">📨 Отправить приглашение</button><div id="inviteToGuildMessage" class="message"></div></div></div>
+<!-- 🔎 Заявки на вступление (игрок → лидер) -->
+<div id="guildApplyModalV18" class="modal-overlay hidden" onclick="closeGuildApplicationModalV18_()"><div class="modal-content" style="max-width:510px;" onclick="event.stopPropagation()">
+<button class="modal-close" onclick="closeGuildApplicationModalV18_()">✕</button><h3>📨 Заявка в гильдию</h3>
+<p>Гильдия: <strong id="guildApplyNameV18"></strong></p><input type="hidden" id="guildApplyIdV18">
+<div class="form-group"><label for="guildApplyMessageV18">Сообщение лидеру (необязательно)</label><textarea id="guildApplyMessageV18" maxlength="220" rows="3" placeholder="Привет! Хочу вступить в вашу гильдию"></textarea></div>
+<div id="guildApplyStatusV18" role="status" class="guild-application-hint-v18"></div>
+<button type="button" class="submit-btn" id="guildApplySendV18" onclick="sendGuildApplicationV18_()">📨 Отправить заявку</button>
+</div></div>
+<div id="guildMyApplicationsModalV18" class="modal-overlay hidden" onclick="closeGuildMyApplicationsV18_()"><div class="modal-content" style="max-width:630px;max-height:86vh;overflow-y:auto;" onclick="event.stopPropagation()">
+<button class="modal-close" onclick="closeGuildMyApplicationsV18_()">✕</button><h3>📋 Мои заявки на вступление</h3>
+<div id="guildMyApplicationsListV18"></div>
+</div></div>
 <div id="myInvitationsModal" class="modal-overlay hidden" onclick="closeMyInvitationsModal()"><div class="modal-content" style="max-width:600px;max-height:90vh;overflow-y:auto;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeMyInvitationsModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">📨 Мои приглашения</h3><div id="myInvitationsList"></div></div></div>
 <div id="adjustGuildDkpModal" class="modal-overlay hidden" onclick="closeAdjustGuildDkpModal()"><div class="modal-content" style="max-width:500px;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeAdjustGuildDkpModal()">✕</button><h3 style="color:var(--accent);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">💰 Изменить DKP</h3><div class="form-group"><label>Игрок</label><select id="adjustGuildDkpPlayer"><option value="">— Выберите —</option></select></div><div class="form-group"><label>Сумма (+/-)</label><input type="number" id="adjustGuildDkpAmount"></div><div class="form-group"><label>Причина</label><input type="text" id="adjustGuildDkpReason"></div><button class="submit-btn" onclick="executeAdjustGuildDkp()">💾 Применить</button><div id="adjustGuildDkpMessage" class="message"></div></div></div>
 <div id="guildEventModal" class="modal-overlay hidden" onclick="closeGuildEventModal()"><div class="modal-content" style="max-width:500px;" onclick="event.stopPropagation()"><button class="modal-close" onclick="closeGuildEventModal()">✕</button><h3 style="color:var(--secondary);font-family:var(--font-display);margin-bottom:12px;font-size:14px;">🎯 Мероприятия гильдии</h3><div id="guildEventsList"></div><div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);"><div class="panel-title" style="font-size:11px;">➕ Создать</div><div class="form-group"><label>Название</label><input type="text" id="newGuildEventName"></div><div class="form-group"><label>DKP</label><input type="number" id="newGuildEventDkp" min="0"></div><div class="form-group"><label>Описание</label><textarea id="newGuildEventDescription"></textarea></div><button class="submit-btn" onclick="createGuildEvent()">🎯 Создать</button></div><div id="guildEventMessage" class="message"></div></div></div>
@@ -1432,8 +1455,8 @@
 <script src="js/config.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/api.js?v=18.0-test75-recovery-v12"></script>
 <script src="js/utils.js?v=18.0-test75-portrait-v9"></script>
-<script src="js/auth.js?v=18.0-test75-recovery-v12"></script>
-<script src="js/tabs.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/auth.js?v=18.0-test75-guild-requests-v1"></script>
+<script src="js/tabs.js?v=18.0-test75-guild-requests-v1"></script>
 <script src="js/player.js?v=18.0-test75-ocr-v13"></script>
 <script src="js/skills.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/equipment.js?v=18.0-test75-equipment-v10"></script>
@@ -1441,15 +1464,16 @@
 <script src="js/auction.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/queue.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/calendar.js?v=18.0-test75-portrait-v9"></script>
-<script src="js/guild.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/guild.js?v=18.0-test75-guild-requests-v1"></script>
+<script src="js/guild-requests.js?v=18.0-test75-guild-requests-v1"></script>
 <script src="js/guild-admin.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/materials.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/notifications.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/announcements.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/timers.js?v=18.0-test75-alerts-v11"></script>
 <script src="js/timer-reminders.js?v=18.0-test75-alerts-v11"></script>
-<script src="js/ocr-digits.js?v=18.0-test75-ocr-v13"></script>
-<script src="js/ocr.js?v=18.0-test75-ocr-v13"></script>
+<script src="js/ocr-digits.js?v=18.0-test75-ocr-v14"></script>
+<script src="js/ocr.js?v=18.0-test75-ocr-v14"></script>
 <script src="js/admin.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/release-updater.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/analytics.js?v=18.0-test75-portrait-v9"></script>
