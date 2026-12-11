@@ -470,6 +470,7 @@ function renderEventTimers() {
         const tooltip = escapeHtml((timer.name || 'Событие') + ' · ' + schedule + ' · ' + nextText);
         html += '<article class="event-timer-card status-' + status + '" title="' + tooltip + '">';
         html += '<span class="event-timer-icon" aria-hidden="true">' + eventTimerIconMarkup_(icon, timer.name) + '</span>';
+        if(typeof timerReminderEventButtonMarkupV18==='function')html+=timerReminderEventButtonMarkupV18(timer);
         html += '<span class="event-timer-content"><span class="event-timer-name">' + title + '</span>';
         html += '<span class="event-timer-meta">' + escapeHtml(schedule) + '</span></span>';
         html += '<span class="event-timer-countdown"><span class="countdown-value" aria-label="Обратный отсчёт"'

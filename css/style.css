@@ -1884,3 +1884,20 @@ html.rf-session-pending #publicScreen { visibility:hidden; }
     #eventTimersContainer .event-timer-card,
     #eventTimersContainer .event-timer-card::before { animation: none; transition: none; }
 }
+
+/* TEST75: per-timer opt-in buttons, overlayed so portrait tiles stay compact. */
+#eventTimersContainer .event-timer-alert-toggle {
+    position:absolute; top:6px; right:6px; z-index:2;
+    display:grid;place-items:center; width:27px;height:27px;
+    padding:0;border-radius:8px;cursor:pointer;
+    border:1px solid var(--border);background:var(--bg-panel);
+    font-size:15px;line-height:1;box-shadow:0 1px 5px rgba(0,0,0,.16);
+}
+#eventTimersContainer .event-timer-alert-toggle.is-enabled {
+    color:var(--success);border-color:var(--success);
+}
+#eventTimersContainer .event-timer-alert-toggle.is-disabled {color:var(--text-dim)}
+#eventTimersContainer .event-timer-alert-toggle:hover:not(:disabled),
+#eventTimersContainer .event-timer-alert-toggle:focus-visible {border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
+#eventTimersContainer .event-timer-alert-toggle:disabled {opacity:.55;cursor:not-allowed}
+@media (max-width:650px){#eventTimersContainer .event-timer-alert-toggle{width:24px;height:24px;top:5px;right:5px;font-size:13px}}

@@ -15,7 +15,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <title>RF Online Next</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=18.0-test75-equipment-v10">
+    <link rel="stylesheet" href="css/style.css?v=18.0-test75-alerts-v11">
     <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body data-theme="dark">
@@ -126,8 +126,9 @@
     
     <div id="eventTimersBlock" style="margin-bottom:10px;">
     <div class="timer-header-row"><div class="panel-title">⏰ Расписание мероприятий</div>
-      <button type="button" class="timer-reminder-toggle" id="timerReminderToggle" onclick="toggleTimerRemindersV18()" hidden>🔔 Уведомить за 5 минут</button>
-      <button type="button" class="timer-reminder-toggle" id="timerReminderDeviceBtn" onclick="enableTimerNotificationsOnThisDeviceV18()" hidden>📲 Разрешить на устройстве</button></div>
+      <button type="button" class="timer-reminder-toggle" id="timerReminderToggle" onclick="toggleTimerRemindersV18()" hidden>🔕 Все таймеры: выкл.</button>
+      <button type="button" class="timer-reminder-toggle" id="timerReminderDeviceBtn" onclick="enableTimerNotificationsOnThisDeviceV18()" hidden>📲 Разрешить на устройстве</button>
+      <button type="button" class="timer-reminder-toggle" id="timerReminderTestBtn" onclick="testTimerReminderNotificationV18()" hidden>🔔 Проверить</button></div>
     <div class="timer-reminder-info" id="timerReminderInfo" aria-live="polite" hidden></div>
     <div class="event-timers-container" id="eventTimersContainer">
         <div style="text-align:center;padding:20px;color:var(--text-dim);grid-column:1/-1;">
@@ -1352,8 +1353,8 @@
 <script src="js/materials.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/notifications.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/announcements.js?v=18.0-test75-portrait-v9"></script>
-<script src="js/timers.js?v=18.0-test75-portrait-v9"></script>
-<script src="js/timer-reminders.js?v=18.0-test75-portrait-v9"></script>
+<script src="js/timers.js?v=18.0-test75-alerts-v11"></script>
+<script src="js/timer-reminders.js?v=18.0-test75-alerts-v11"></script>
 <script src="js/ocr.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/admin.js?v=18.0-test75-portrait-v9"></script>
 <script src="js/release-updater.js?v=18.0-test75-portrait-v9"></script>

@@ -2,10 +2,11 @@
 // Local notifications work with the site open. Background push requires a
 // configured OneSignal application and a server time-driven trigger.
 let timerReminderTimeZoneV18 = 'Europe/Riga';
-let timerReminderStateV18 = {user:null, enabled:false, loaded:false, pushAvailable:false, appId:null, pushExternalId:null};
+let timerReminderStateV18 = {user:null, enabled:false, loaded:false, disabledTimerIds:new Set(), eventChoicesAvailable:false, pushAvailable:false, appId:null, pushExternalId:null};
 let timerReminderStatusPromiseV18 = null;
 let timerReminderPushSdkPromiseV18 = null;
 let timerReminderPushSdkV18 = null;
+const timerReminderPendingEventsV18 = new Set();
 const timerReminderFormattersV18 = new Map();
 function timerReminderSetTimezoneV18(zone) {
     try { new Intl.DateTimeFormat('ru-RU',{timeZone:zone}).format(new Date()); timerReminderTimeZoneV18 = zone; }
@@ -70,28 +71,86 @@ function calculateZonedEventTimerScheduleV18(timer, now, zone) {
 function timerReminderEligibleUserV18() {
     return typeof currentUser==='string' && currentUser.trim() && ['Игрок','Модератор','Админ'].includes(currentRole);
 }
+function timerReminderEventOffV18(timerId) {
+    return timerReminderStateV18.disabledTimerIds instanceof Set && timerReminderStateV18.disabledTimerIds.has(String(timerId));
+}
+function timerReminderEventButtonMarkupV18(timer) {
+    if(!timerReminderEligibleUserV18() || !timer || !timer.id) return '';
+    const timerId=String(timer.id),pending=timerReminderPendingEventsV18.has(timerId);
+    const accountReady=timerReminderStateV18.loaded && timerReminderStateV18.user===currentUser.toLowerCase();
+    const siteAllowed=!(typeof timerSettings!=='undefined' && timerSettings.enableNotifications===false);
+    const allowed=accountReady && timerReminderStateV18.enabled && timerReminderStateV18.eventChoicesAvailable && siteAllowed;
+    const on=allowed && !timerReminderEventOffV18(timerId);
+    const label=!accountReady?'Проверяем настройки уведомлений':!timerReminderStateV18.eventChoicesAvailable?'Обновите TimerReminders.gs и Router.gs на сервере':!siteAllowed?'Уведомления отключены администратором':
+        !timerReminderStateV18.enabled?'Сначала включите общие уведомления за 5 минут':
+        (on?'Выключить напоминание за 5 минут для «'+timer.name+'»':'Включить напоминание за 5 минут для «'+timer.name+'»');
+    const escape=typeof escapeHtml==='function' ? escapeHtml : value=>String(value).replace(/[&<>"']/g,'');
+    return '<button type="button" class="event-timer-alert-toggle'+(on?' is-enabled':' is-disabled')+'"'
+        +' data-timer-reminder-id="'+escape(timerId)+'"'
+        +' aria-label="'+escape(label)+'" title="'+escape(label)+'" aria-pressed="'+String(on)+'"'
+        +(!allowed||pending?' disabled':'')+'>'+(on?'🔔':'🔕')+'</button>';
+}
+async function toggleTimerReminderEventV18(timerId) {
+    if(!timerReminderEligibleUserV18() || !timerReminderStateV18.loaded || !timerReminderStateV18.enabled || !timerReminderStateV18.eventChoicesAvailable ||
+       timerReminderStateV18.user!==currentUser.toLowerCase() || timerReminderPendingEventsV18.has(timerId))return;
+    if(typeof timerSettings!=='undefined' && timerSettings.enableNotifications===false)return;
+    if(!Array.isArray(eventTimersData) || !eventTimersData.some(timer=>String(timer.id)===timerId))return;
+    const enabling=timerReminderEventOffV18(timerId);
+    const account=currentUser.toLowerCase(),scope=captureClientScope_();
+    timerReminderPendingEventsV18.add(timerId);
+    if(typeof renderEventTimers==='function')renderEventTimers();
+    try {
+        const response=await apiRequest({action:'setTimerReminderForEvent',timerId,enabled:enabling},scope);
+        const result=await response.json();
+        if(!clientScopeCurrent_(scope)||currentUser.toLowerCase()!==account)return;
+        if(result.success!==true || result.timerId!==timerId || result.enabled!==enabling)
+            throw new Error(result.message||'Не удалось сохранить выбор события');
+        if(enabling)timerReminderStateV18.disabledTimerIds.delete(timerId);
+        else timerReminderStateV18.disabledTimerIds.add(timerId);
+        timerReminderUpdateControlsV18((enabling?'🔔 Включено: ':'🔕 Выключено: ')+
+            String(eventTimersData.find(t=>String(t.id)===timerId)?.name||'таймер')+' (за 5 минут).');
+        if(enabling)checkTimerReminderCountdownV18();
+    } catch(error) {
+        if(clientScopeCurrent_(scope))timerReminderUpdateControlsV18('Не удалось сохранить настройку таймера: '+(error.message||'ошибка сети'));
+    } finally {
+        timerReminderPendingEventsV18.delete(timerId);
+        if(typeof renderEventTimers==='function' && timerReminderEligibleUserV18() && currentUser.toLowerCase()===account)renderEventTimers();
+    }
+}
+// Delegate clicks because timer cards are rebuilt when countdown states change.
+document.addEventListener('click',event=>{
+    const button=event.target && event.target.closest ? event.target.closest('button[data-timer-reminder-id]') : null;
+    if(!button || button.disabled)return;
+    event.preventDefault();
+    toggleTimerReminderEventV18(button.getAttribute('data-timer-reminder-id')).catch(console.warn);
+});
 function timerReminderUpdateControlsV18(message) {
     const button=document.getElementById('timerReminderToggle');
     const info=document.getElementById('timerReminderInfo');
     const deviceButton=document.getElementById('timerReminderDeviceBtn');
+    const testButton=document.getElementById('timerReminderTestBtn');
     if(!button||!info) return;
     const eligible=!!timerReminderEligibleUserV18();
     button.hidden=!eligible;
     if(deviceButton) deviceButton.hidden=!eligible||!timerReminderStateV18.enabled||!('Notification' in window)||Notification.permission==='granted';
+    if(testButton)testButton.hidden=!eligible||!timerReminderStateV18.enabled;
     if(!eligible) {info.hidden=true;return;}
     button.classList.toggle('is-active',timerReminderStateV18.enabled);
-    button.textContent=timerReminderStateV18.enabled?'🔔 За 5 мин: вкл.':'🔕 Включить за 5 мин';
+    button.textContent=timerReminderStateV18.enabled?'🔔 Все таймеры: вкл.':'🔕 Все таймеры: выкл.';
     button.title='Только зарегистрированные игроки. Можно отключить в любой момент.';
     if(typeof message==='string'&&message) {info.textContent=message;info.hidden=false;}
     else if(timerReminderStateV18.enabled) {
-        info.textContent=timerReminderStateV18.pushAvailable
+        info.textContent=!timerReminderStateV18.eventChoicesAvailable
+            ? 'Обновите TimerReminders.gs, Router.gs и Security.gs в Apps Script для включения уведомлений отдельных таймеров.'
+            : timerReminderStateV18.pushAvailable
             ? 'Включено. На этом устройстве подтвердите системные уведомления. Push при закрытом сайте требует фоновой задачи.'
             : 'Включено. Пока сайт открыт — системное уведомление при разрешении браузера; при закрытом нужен Web Push.';
         info.hidden=false;
     } else info.hidden=true;
 }
 function timerRemindersResetV18() {
-    timerReminderStateV18={user:null,enabled:false,loaded:false,pushAvailable:false,appId:null,pushExternalId:null};
+    timerReminderStateV18={user:null,enabled:false,loaded:false,disabledTimerIds:new Set(),eventChoicesAvailable:false,pushAvailable:false,appId:null,pushExternalId:null};
+    timerReminderPendingEventsV18.clear();
     timerReminderStatusPromiseV18=null;
     timerReminderUpdateControlsV18();
 }
@@ -107,9 +166,12 @@ async function loadTimerReminderStatusV18() {
             const status=await response.json();
             if(!clientScopeCurrent_(scope)||!timerReminderEligibleUserV18()||currentUser.toLowerCase()!==user)return;
             if(!status.success) throw new Error(status.message||'Сервер пока не поддерживает напоминания');
-            timerReminderStateV18={user,enabled:status.enabled===true,loaded:true,pushAvailable:status.pushAvailable===true,
-                appId:status.appId||null,pushExternalId:status.pushExternalId||null};
+            timerReminderStateV18={user,enabled:status.enabled===true,loaded:true,
+                disabledTimerIds:new Set(Array.isArray(status.disabledTimerIds)?status.disabledTimerIds.map(String):[]),
+                eventChoicesAvailable:status.supportsEventChoices===true,
+                pushAvailable:status.pushAvailable===true,appId:status.appId||null,pushExternalId:status.pushExternalId||null};
             timerReminderUpdateControlsV18();
+            if(typeof renderEventTimers==='function' && Array.isArray(eventTimersData) && eventTimersData.length)renderEventTimers();
             if(timerReminderStateV18.enabled&&timerReminderStateV18.pushAvailable) timerReminderConnectPushV18(false).catch(console.warn);
             checkTimerReminderCountdownV18();
         } catch(error) {
@@ -174,8 +236,10 @@ async function toggleTimerRemindersV18() {
         const result=await response.json();
         if(!clientScopeCurrent_(scope)||currentUser.toLowerCase()!==user)return;
         if(!result.success)throw new Error(result.message||'Не удалось сохранить настройку');
-        timerReminderStateV18={user,enabled:result.enabled===true,loaded:true,pushAvailable:result.pushAvailable===true,
-            appId:result.appId||null,pushExternalId:result.pushExternalId||null};
+        timerReminderStateV18={user,enabled:result.enabled===true,loaded:true,
+            disabledTimerIds:timerReminderStateV18.disabledTimerIds instanceof Set?timerReminderStateV18.disabledTimerIds:new Set(),
+            eventChoicesAvailable:result.supportsEventChoices===true,
+            pushAvailable:result.pushAvailable===true,appId:result.appId||null,pushExternalId:result.pushExternalId||null};
         const permission=await browserRequest;
         if(!enabling) {
             if(timerReminderPushSdkV18&&timerReminderPushSdkV18.User&&timerReminderPushSdkV18.User.PushSubscription)
@@ -191,7 +255,7 @@ async function toggleTimerRemindersV18() {
             checkTimerReminderCountdownV18();
         }
     } catch(error) {timerReminderUpdateControlsV18('Ошибка: '+(error.message||'не удалось включить уведомления'));}
-    finally {if(button)button.disabled=false;}
+    finally {if(button)button.disabled=false; if(typeof renderEventTimers==='function' && Array.isArray(eventTimersData) && eventTimersData.length)renderEventTimers();}
 }
 async function enableTimerNotificationsOnThisDeviceV18() {
     if(!timerReminderEligibleUserV18()||!timerReminderStateV18.enabled)return;
@@ -203,6 +267,20 @@ async function enableTimerNotificationsOnThisDeviceV18() {
         try {await timerReminderConnectPushV18(true);timerReminderUpdateControlsV18('Системные уведомления и Web Push подключены на этом устройстве.');}
         catch(error){timerReminderUpdateControlsV18('Системные уведомления разрешены, но Web Push не подключился. Проверьте OneSignal.');}
     } else timerReminderUpdateControlsV18('Уведомления на этом устройстве разрешены. При закрытом сайте понадобится Web Push.');
+}
+async function testTimerReminderNotificationV18() {
+    if(!timerReminderEligibleUserV18()||!timerReminderStateV18.enabled)return;
+    let permission='unsupported';
+    if('Notification' in window) {
+        permission=Notification.permission;
+        if(permission==='default') {
+            try {permission=await Notification.requestPermission();}catch(_){permission='denied';}
+        }
+    }
+    timerReminderShowLocalV18({id:'manual_test',name:'Тест уведомления'},Date.now()+300000);
+    timerReminderUpdateControlsV18(permission==='granted'
+        ? '🔔 Пробное уведомление отправлено на это устройство. Проверьте уведомления браузера.'
+        : 'Пробный сигнал показан внутри сайта. Для уведомлений на экране разрешите уведомления в браузере.');
 }
 function timerReminderShowLocalV18(timer, eventStartMs) {
     const title='⏰ '+timer.name+' — через 5 минут';
@@ -226,7 +304,7 @@ function checkTimerReminderCountdownV18() {
     if(!Array.isArray(eventTimersData))return;
     const now=new Date(),ms=now.getTime();
     for(const timer of eventTimersData) {
-        if(!timer||!timer.active)continue;
+        if(!timer||!timer.active||timerReminderEventOffV18(timer.id)||timerReminderPendingEventsV18.has(String(timer.id)))continue;
         const schedule=eventTimerSchedule_(timer,now);
         if(!schedule||!(schedule.nextEvent instanceof Date))continue;
         const start=schedule.nextEvent.getTime(),remaining=start-ms;
