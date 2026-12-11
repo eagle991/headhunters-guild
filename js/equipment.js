@@ -229,30 +229,38 @@ function renderMmorpgInventory() {
     const sel = playerItemSelections || {};
     if (sg) {
         let html = '';
+        const renderedIcons = [];
         for (let i = 0; i < equipmentSections.length; i++) {
             const sec = equipmentSections[i];
             const info = getSelectionInfo(sel, sec, true);
             const it = info ? allItems.find(function(x) { return x.id === info.id; }) : null;
             const enh = info ? info.enh : 0;
             const bc = it ? getIconBorderColor(it.color) : 'var(--border)';
+            const label = escapeHtml(sec);
+            const accessibleName = escapeHtml('Изменить экипировку: ' + sec + ' — ' + (it ? it.name : 'Пусто'));
+            const openAction = 'onclick="showEquipmentEditForm()" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();showEquipmentEditForm();}"';
             if (it) {
-                html += '<div class="equipment-slot equipped" style="border-color:' + bc + ';" onclick="showEquipmentEditForm()"><div class="slot-label">' + escapeHtml(sec) + '</div><div class="slot-icon" id="slotIcon_' + it.id + '" style="border-color:' + bc + ';"><span class="icon-placeholder" style="font-size:7px;">...</span></div><div class="slot-item-name">' + escapeHtml(it.name) + '</div><div class="slot-badges">';
+                // ID зависит и от номера слота: один предмет может встречаться в нескольких секциях.
+                const iconId = 'slotIcon_' + i + '_' + it.id;
+                renderedIcons.push({id:it.id, containerId:iconId, color:it.color});
+                html += '<div class="equipment-slot equipped" style="border-color:' + bc + ';" role="button" tabindex="0" title="' + accessibleName + '" aria-label="' + accessibleName + '" ' + openAction + '>';
+                html += '<div class="slot-label">' + label + '</div>';
+                html += '<div class="slot-icon" id="' + iconId + '" style="border-color:' + bc + ';"><span class="icon-placeholder" style="font-size:10px;">...</span></div>';
+                html += '<div class="slot-item-name">' + escapeHtml(it.name || 'Предмет') + '</div>';
+                html += '<div class="slot-badges">';
                 if (it.isPrime) html += '<span class="slot-badge" style="background:var(--warning-soft);color:var(--gold);border:1px solid var(--gold);">П</span>';
                 if (enh > 0) html += '<span class="slot-badge" style="background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent);">+' + enh + '</span>';
                 if (it.isBoss) html += '<span class="slot-badge" style="background:var(--danger-soft);color:var(--danger);border:1px solid var(--danger);">Б</span>';
                 if (it.tier) html += '<span class="slot-badge item-badge ' + getColorClass(it.color) + '">' + escapeHtml(it.tier) + '</span>';
                 html += '</div></div>';
             } else {
-                html += '<div class="equipment-slot empty" onclick="showEquipmentEditForm()"><div class="slot-label">' + escapeHtml(sec) + '</div><div class="slot-icon">—</div><div class="slot-item-name" style="color:var(--text-dim);">Пусто</div></div>';
+                html += '<div class="equipment-slot empty" role="button" tabindex="0" title="' + accessibleName + '" aria-label="' + accessibleName + '" ' + openAction + '>';
+                html += '<div class="slot-label">' + label + '</div><div class="slot-icon">＋</div><div class="slot-item-name">Пусто</div></div>';
             }
         }
         sg.innerHTML = html;
-        for (const sec in sel) {
-            const info = getSelectionInfo(sel, sec, false);
-            if (info) {
-                const it = allItems.find(function(x) { return x.id === info.id; });
-                if (it) loadAndDisplayIcon('item', info.id, 'slotIcon_' + info.id, it.color);
-            }
+        for (const iconInfo of renderedIcons) {
+            loadAndDisplayIcon('item', iconInfo.id, iconInfo.containerId, iconInfo.color);
         }
     }
 }
