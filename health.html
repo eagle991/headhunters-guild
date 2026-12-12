@@ -23,6 +23,7 @@
   <dt>Версия сайта</dt><dd id="frontVersion">—</dd>
   <dt>Код сборки сайта</dt><dd id="frontBuild">—</dd>
   <dt>Apps Script /exec</dt><dd id="endpoint">—</dd>
+  <dt>Способ проверки</dt><dd id="transport">—</dd>
   <dt>Версия сервера</dt><dd id="serverVersion">—</dd>
   <dt>Код сборки сервера</dt><dd id="serverBuild">—</dd>
 </dl>
@@ -31,30 +32,51 @@
 <a href="./">Вернуться на сайт</a>
 <p><small>Если номер одинаковый, но коды сборок различаются, нужно опубликовать оба компонента из одного архива. Пока это не сделано, финансовые операции должны оставаться заблокированными.</small></p>
 </main>
-<script src="js/config.js?v=18.0-test101&b=sync-ee61924cd4def922"></script>
+<script src="js/config.js?v=18.0-test101&b=sync-ce0ec4c20d45fa55"></script>
 <script>
 'use strict';
 const out=id=>document.getElementById(id);
 out('frontVersion').textContent=APP_VERSION;
 out('frontBuild').textContent=RELEASE_BUILD_ID;
 out('endpoint').textContent=SCRIPT_URL_BASE;
+async function requestServerRelease(){
+  // New backends answer a public read-only GET. Old backends may have POST only.
+  // A GET error is diagnostic, NEVER permission to bypass the build gate.
+  try {
+    const url=SCRIPT_URL_BASE+'?health=1&_t='+Date.now();
+    const get=await fetch(url,{method:'GET',cache:'no-store',redirect:'follow'});
+    if(get.ok){
+      const answer=await get.json();
+      if(answer&&answer.success===true&&typeof answer.version==='string')
+        return {answer,via:'GET /exec?health=1'};
+    }
+  }catch(_){ /* Try legacy POST version endpoint only. */ }
+  const post=await fetch(SCRIPT_URL_BASE+'?rf_health='+Date.now(),{
+    method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},cache:'no-store',redirect:'follow',
+    body:JSON.stringify({action:'getVersion',clientVersion:APP_VERSION,clientBuildId:RELEASE_BUILD_ID})
+  });
+  if(!post.ok)throw new Error('HTTP '+post.status+' при POST');
+  const answer=await post.json();
+  return {answer,via:'POST getVersion (совместимость со старым сервером)'};
+}
 async function probe(){
   out('status').className='warning';out('status').textContent='Проверяю ответ Apps Script…';
-  out('serverVersion').textContent='—';out('serverBuild').textContent='—';
+  out('serverVersion').textContent='—';out('serverBuild').textContent='—';out('transport').textContent='—';
   try{
-    const response=await fetch(SCRIPT_URL_BASE+'?rf_health='+Date.now(),{
-      method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},cache:'no-store',redirect:'follow',
-      body:JSON.stringify({action:'getVersion',clientVersion:APP_VERSION,clientBuildId:RELEASE_BUILD_ID})
-    });
-    if(!response.ok)throw new Error('HTTP '+response.status);
-    const result=await response.json();
-    if(!result || result.success!==true)throw new Error('Сервер не подтвердил версию');
+    const {answer:result,via}=await requestServerRelease();
+    out('transport').textContent=via;
+    if(!result || result.success!==true)throw new Error('Сервер не подтвердил версию: '+String(result&&result.code||'неизвестная ошибка'));
     out('serverVersion').textContent=String(result.version||'не указана');
-    out('serverBuild').textContent=String(result.buildId||'не указан');
+    out('serverBuild').textContent=String(result.buildId||'не предоставлен');
     const exact=result.version===APP_VERSION&&result.buildId===RELEASE_BUILD_ID;
     out('status').className=exact?'ok':'bad';
-    out('status').textContent=exact?'Совпадение подтверждено. Сайт и Apps Script сообщают одинаковую сборку.':
-      'Несовпадение. Не проводите финансовые операции до совместной установки фронтенда и сервера.';
+    if(exact){
+      out('status').textContent='Совпадение подтверждено. Сайт и Apps Script сообщают одинаковую сборку.';
+    }else if(result.version===APP_VERSION&&!result.buildId){
+      out('status').textContent='Сервер работает со старым кодом: он не сообщает buildId. В Apps Script нужно загрузить серверные файлы этой сборки и опубликовать НОВУЮ ВЕРСИЮ существующего развёртывания /exec. Номер версии сайта менять не требуется.';
+    }else{
+      out('status').textContent='Несовпадение сборки. Обновите действующий Apps Script, проверьте его ответ, затем обновите GitHub Pages из ТОГО ЖЕ полного архива. DKP и аукционы пока заблокированы.';
+    }
   }catch(error){
     out('status').className='bad';
     out('status').textContent='Не удалось подтвердить ответ сервера: '+String(error&&error.message||error);

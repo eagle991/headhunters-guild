@@ -208,11 +208,14 @@ function releaseTryRefreshCachedSiteV101_(serverVersion) {
 function releaseBuildMismatchV101_(serverBuild) {
     const received = typeof serverBuild === 'string' && /^[a-z0-9-]{8,64}$/.test(serverBuild)
         ? serverBuild : 'не предоставлен';
+    const missing = received === 'не предоставлен';
+    const detail = missing
+        ? 'Сервер сообщил номер версии, но НЕ передал код сборки. Вероятно, опубликован старый снимок Apps Script или сайт смотрит на другое развёртывание /exec. '
+        : 'Номера версий одинаковые, но исходники двух компонентов различаются. ';
     return {success:false,code:'CLIENT_BUILD_MISMATCH',clientVersion:APP_VERSION,
         clientBuildId:RELEASE_BUILD_ID,serverBuildId:received,
-        message:'Код сайта и сервера различается, даже если версия ' + APP_VERSION + ' одинакова. ' +
-            'Запись DKP и аукционов заблокирована. Администратору: установите оба компонента из ОДНОГО полного архива, ' +
-            'опубликуйте новое развёртывание Apps Script и обновите файлы GitHub Pages. ' +
+        message:detail + 'Запись DKP и аукционов заблокирована. ' +
+            'Обновите СУЩЕСТВУЮЩЕЕ развёртывание Apps Script новой версией из этого полного архива, затем опубликуйте файлы GitHub Pages из него же. ' +
             'Сборка сайта: ' + RELEASE_BUILD_ID + ', сборка сервера: ' + received + '.'};
 }
 function releaseTryRefreshCachedBuildV101_(serverBuild) {
