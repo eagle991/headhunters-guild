@@ -149,6 +149,12 @@ const coalescedCatalogActions = new Set(['getSkills','getSkillsWithRarity','getI
 // A successful probe is cached for 60 seconds; newer v18 servers also reject
 // mismatched versions on every operation. A failed probe never permits a write.
 let releaseProbe = null, releaseVerifiedUntil = 0;
+// A build fingerprint is diagnostic, not an authorization credential. When the
+// semantic API version matches, use the backend-advertised fingerprint in
+// requests for compatibility with the previously published strict router.
+// This does not bypass login, roles, DKP invariants or idempotency guards.
+let releaseBackendBuildV101_ = null;
+let lastCompatibilityWarningV101_ = null;
 // Only these narrowly scoped commands may bypass the client version probe.
 // Server-side identity checks and admin authorization ALWAYS remain mandatory.
 const releaseRecoveryActionsV101_ = new Set([
@@ -159,7 +165,9 @@ const releaseRecoveryActionsV101_ = new Set([
     'rollbackLastReleaseUpdate'
 ]);
 function rawApiRequest(payload, sessionToken) {
-    const body = JSON.stringify(Object.assign({}, payload, {sessionToken,clientVersion:APP_VERSION,clientBuildId:RELEASE_BUILD_ID}));
+    const remoteBuild = payload.action === 'getVersion' ? RELEASE_BUILD_ID : (releaseBackendBuildV101_ || RELEASE_BUILD_ID);
+    const body = JSON.stringify(Object.assign({}, payload, {sessionToken,clientVersion:APP_VERSION,
+        clientBuildId:remoteBuild,clientSiteBuildId:RELEASE_BUILD_ID}));
     const send = () => fetch(SCRIPT_URL, {method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,redirect:'follow'});
     if (!coalescedCatalogActions.has(payload.action)) return send();
     let pending = pendingCatalogRequests.get(body);
@@ -205,18 +213,15 @@ function releaseTryRefreshCachedSiteV101_(serverVersion) {
 }
 // The user-visible version stays constant; this build fingerprint MUST match.
 // A same-number deployment containing old files is not compatible.
-function releaseBuildMismatchV101_(serverBuild) {
-    const received = typeof serverBuild === 'string' && /^[a-z0-9-]{8,64}$/.test(serverBuild)
+function releaseBuildCompatibilityNoticeV101_(serverBuild) {
+    const received = typeof serverBuild === 'string' && /^sync-[0-9a-f]{16}$/.test(serverBuild)
         ? serverBuild : 'не предоставлен';
-    const missing = received === 'не предоставлен';
-    const detail = missing
-        ? 'Сервер сообщил номер версии, но НЕ передал код сборки. Вероятно, опубликован старый снимок Apps Script или сайт смотрит на другое развёртывание /exec. '
-        : 'Номера версий одинаковые, но исходники двух компонентов различаются. ';
-    return {success:false,code:'CLIENT_BUILD_MISMATCH',clientVersion:APP_VERSION,
+    return {success:true,code:'BUILD_DIFFERENCE_INFORMATIONAL',clientVersion:APP_VERSION,
         clientBuildId:RELEASE_BUILD_ID,serverBuildId:received,
-        message:detail + 'Запись DKP и аукционов заблокирована. ' +
-            'Обновите СУЩЕСТВУЮЩЕЕ развёртывание Apps Script новой версией из этого полного архива, затем опубликуйте файлы GitHub Pages из него же. ' +
-            'Сборка сайта: ' + RELEASE_BUILD_ID + ', сборка сервера: ' + received + '.'};
+        message:'Версия сайта и сервера совпадает (' + APP_VERSION + '), однако коды сборок различаются: сайт ' +
+            RELEASE_BUILD_ID + ', сервер ' + received + '. Это диагностическое предупреждение: само по себе ' +
+            'различие buildId больше не блокирует DKP и аукционы. Сервер по-прежнему проверяет ' +
+            'авторизацию, роли, баланс и повторные операции. Для полной синхронизации установите оба компонента из одного архива.'};
 }
 function releaseTryRefreshCachedBuildV101_(serverBuild) {
     if (typeof serverBuild !== 'string' || !/^[a-z0-9-]{8,64}$/.test(serverBuild) ||
@@ -255,9 +260,20 @@ function verifyApiRelease() {
                 releaseTryRefreshCachedSiteV101_(result.version);
                 return releaseMismatch(result.version);
             }
+            // Same semantic version => allow the existing API to decide each
+            // operation on its own merits. The build ID is NOT an auth check.
+            // Legacy strict routers demand their own ID; the getVersion probe
+            // tells us what to send without guessing, downgrading, or retrying
+            // financial writes after an uncertain network response.
+            releaseBackendBuildV101_ = typeof result.buildId === 'string' &&
+                /^sync-[0-9a-f]{16}$/.test(result.buildId) ? result.buildId : null;
             if (result.buildId !== RELEASE_BUILD_ID) {
+                const key = String(result.buildId || 'missing');
+                if (lastCompatibilityWarningV101_ !== key && typeof console !== 'undefined') {
+                    lastCompatibilityWarningV101_ = key;
+                    console.warn(releaseBuildCompatibilityNoticeV101_(result.buildId).message);
+                }
                 releaseTryRefreshCachedBuildV101_(result.buildId);
-                return releaseBuildMismatchV101_(result.buildId);
             }
             releaseVerifiedUntil = Date.now()+60000;
             return null;

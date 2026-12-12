@@ -542,7 +542,7 @@ async function checkForUpdates() {
         if (res.success && res.version) {
             if (res.version === APP_VERSION && res.buildId !== RELEASE_BUILD_ID) {
                 if (lastKnownVersion !== 'build:' + String(res.buildId))
-                    console.warn(releaseBuildMismatchV101_(res.buildId).message);
+                    console.warn(releaseBuildCompatibilityNoticeV101_(res.buildId).message);
                 lastKnownVersion = 'build:' + String(res.buildId);
                 releaseTryRefreshCachedBuildV101_(res.buildId);
                 return;

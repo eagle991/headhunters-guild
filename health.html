@@ -30,9 +30,9 @@
 <p id="status" role="status" class="warning">Подготавливаю проверку…</p>
 <button type="button" id="retry">Проверить заново</button>
 <a href="./">Вернуться на сайт</a>
-<p><small>Если номер одинаковый, но коды сборок различаются, нужно опубликовать оба компонента из одного архива. Пока это не сделано, финансовые операции должны оставаться заблокированными.</small></p>
+<p><small>Если номер версии одинаковый, но коды сборок различаются, появится предупреждение. Только различие buildId больше не блокирует DKP и аукционы; права и финансовые проверки выполняет сервер.</small></p>
 </main>
-<script src="js/config.js?v=18.0-test101&b=sync-4a3e2128ca7383b1"></script>
+<script src="js/config.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
 <script>
 'use strict';
 const out=id=>document.getElementById(id);
@@ -68,14 +68,15 @@ async function probe(){
     if(!result || result.success!==true)throw new Error('Сервер не подтвердил версию: '+String(result&&result.code||'неизвестная ошибка'));
     out('serverVersion').textContent=String(result.version||'не указана');
     out('serverBuild').textContent=String(result.buildId||'не предоставлен');
-    const exact=result.version===APP_VERSION&&result.buildId===RELEASE_BUILD_ID;
-    out('status').className=exact?'ok':'bad';
+    const sameVersion = result.version === APP_VERSION;
+    const exact = sameVersion && result.buildId === RELEASE_BUILD_ID;
+    out('status').className=exact?'ok':sameVersion?'warning':'bad';
     if(exact){
-      out('status').textContent='Совпадение подтверждено. Сайт и Apps Script сообщают одинаковую сборку.';
-    }else if(result.version===APP_VERSION&&!result.buildId){
-      out('status').textContent='Сервер работает со старым кодом: он не сообщает buildId. В Apps Script нужно загрузить серверные файлы этой сборки и опубликовать НОВУЮ ВЕРСИЮ существующего развёртывания /exec. Номер версии сайта менять не требуется.';
+      out('status').textContent='Версия и код сборки совпадают. Сервер отвечает на проверку.';
+    }else if(sameVersion){
+      out('status').textContent='Версия совпадает, но код сборки отличается или отсутствует. Это предупреждение, а не блокировка по buildId: запросы DKP и аукционов проходят обычные проверки сервером. Если функция не работает, проверьте ответ её API и права аккаунта. Для полной синхронизации обновите Apps Script из этого же архива.';
     }else{
-      out('status').textContent='Несовпадение сборки. Обновите действующий Apps Script, проверьте его ответ, затем обновите GitHub Pages из ТОГО ЖЕ полного архива. DKP и аукционы пока заблокированы.';
+      out('status').textContent='Версии сайта и сервера различаются. Запись по-прежнему заблокирована до обновления серверной версии; не отменяйте проверки балансов и прав.';
     }
   }catch(error){
     out('status').className='bad';

@@ -1,6 +1,6 @@
 // App-shell caching only. Never intercept or cache API, authorization, DKP or auction responses.
 // Network-first prevents an old cached frontend replacing a newly published release.
-const CACHE_NAME = 'rf-online-next-shell-test101-sync-4a3e2128ca7383b1';
+const CACHE_NAME = 'rf-online-next-shell-test101-sync-3d92ddcc536aa380';
 const SHELL = ['./', './index.html', './css/style.css', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './js/mobile.js'];
 self.addEventListener('install', event => {
     event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)));
