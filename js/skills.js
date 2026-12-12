@@ -38,7 +38,7 @@ async function loadPlayerSkills(savedDraft) {
         if (res.success) {
             myPlayerSkills = res.data;
             if (res.data.status === 'approved') {
-                if (ss) ss.innerHTML = '<span class="status-badge status-approved">Подтверждено</span>';
+                if (ss) ss.innerHTML = '<span class="status-badge status-approved">Подтверждено</span>'+ (res.data.pendingChanges?' <span class="status-badge status-pending">Новые изменения на проверке</span>':'');
                 if (f) f.classList.add('hidden');
                 if (am) am.classList.remove('hidden');
                 if (res.data.skills && res.data.skills.length > 0) {

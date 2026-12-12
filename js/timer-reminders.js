@@ -1,11 +1,48 @@
-// RF ONLINE NEXT — five-minute alerts for authenticated players (TEST75-v8).
+// RF ONLINE NEXT — five-minute alerts for authenticated players (TEST75-v12).
 // Local notifications work with the site open. Background push requires a
 // configured OneSignal application and a server time-driven trigger.
 let timerReminderTimeZoneV18 = 'Europe/Riga';
-let timerReminderStateV18 = {user:null, enabled:false, loaded:false, disabledTimerIds:new Set(), eventChoicesAvailable:false, pushAvailable:false, appId:null, pushExternalId:null};
+let timerReminderStateV18 = {user:null, enabled:false, loaded:false, disabledTimerIds:new Set(), eventChoicesAvailable:false, pushAvailable:false, appId:null, pushExternalId:null, localOnly:false};
 let timerReminderStatusPromiseV18 = null;
 let timerReminderPushSdkPromiseV18 = null;
 let timerReminderPushSdkV18 = null;
+// A temporary backend mismatch must not disable alerts in the open browser.
+// Local preferences never authorize any server action, nor imply remote push.
+const timerReminderLocalPrefixV18_ = 'rf_timer_alerts_local_v2:';
+function timerReminderLocalKeyV18_(user) { return timerReminderLocalPrefixV18_ + String(user || '').trim().toLowerCase(); }
+function timerReminderReadLocalV18_(user) {
+    try {
+        const raw=localStorage.getItem(timerReminderLocalKeyV18_(user));
+        if(!raw) return null;
+        const entry=JSON.parse(raw);
+        if(!entry || typeof entry.enabled !== 'boolean' || !Array.isArray(entry.disabledTimerIds))return null;
+        return {enabled:entry.enabled,disabledTimerIds:new Set(entry.disabledTimerIds.filter(id=>typeof id==='string' && id.length<=160))};
+    } catch (error) { console.warn('[RF NEXT] local timer setting read failed',error);return null; }
+}
+function timerReminderSaveLocalV18_() {
+    try {
+        localStorage.setItem(timerReminderLocalKeyV18_(timerReminderStateV18.user),JSON.stringify({
+            enabled:timerReminderStateV18.enabled,disabledTimerIds:Array.from(timerReminderStateV18.disabledTimerIds||[])
+        }));
+        return true;
+    } catch (error) {console.warn('[RF NEXT] local timer setting save failed',error);return false;}
+}
+function timerReminderUseLocalV18_(user,initial) {
+    timerReminderStateV18={user,enabled:initial.enabled===true,loaded:true,
+        disabledTimerIds:new Set(initial.disabledTimerIds||[]),eventChoicesAvailable:true,
+        pushAvailable:false,appId:null,pushExternalId:null,localOnly:true};
+}
+function timerReminderDeviceOnlyNoteV18_() {
+    if(!timerReminderStateV18.enabled)return '\u26a0\ufe0f \u0412\u044b\u043a\u043b\u044e\u0447\u0435\u043d\u043e \u0442\u043e\u043b\u044c\u043a\u043e \u043d\u0430 \u044d\u0442\u043e\u043c \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0435. \u041f\u043e\u043a\u0430 \u043d\u0435\u0442 \u0441\u0438\u043d\u0445\u0440\u043e\u043d\u0438\u0437\u0430\u0446\u0438\u0438, \u043d\u0430 \u0434\u0440\u0443\u0433\u0438\u0435 \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0430 \u043f\u0443\u0448-\u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f \u043c\u043e\u0433\u0443\u0442 \u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0430\u0442\u044c \u043f\u0440\u0438\u0445\u043e\u0434\u0438\u0442\u044c.';
+    return '\u26a0\ufe0f \u0422\u043e\u043b\u044c\u043a\u043e \u043d\u0430 \u044d\u0442\u043e\u043c \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0435 \u043f\u0440\u0438 \u043e\u0442\u043a\u0440\u044b\u0442\u043e\u043c \u0441\u0430\u0439\u0442\u0435. \u0414\u043b\u044f \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u0439 \u043d\u0430 \u0437\u0430\u043a\u0440\u044b\u0442\u044b\u0439 \u0442\u0435\u043b\u0435\u0444\u043e\u043d \u043d\u0443\u0436\u043d\u0430 \u0441\u0438\u043d\u0445\u0440\u043e\u043d\u0438\u0437\u0430\u0446\u0438\u044f \u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u043e\u043c \u0438 Web Push.';
+}
+function timerReminderPermissionRequestV18_() {
+    if(!('Notification' in window))return Promise.resolve('unsupported');
+    if(Notification.permission!=='default')return Promise.resolve(Notification.permission);
+    // Older Safari can return a string or throw synchronously.
+    try {return Promise.resolve(Notification.requestPermission()).catch(()=> 'denied');}
+    catch (_) {return Promise.resolve('denied');}
+}
 const timerReminderPendingEventsV18 = new Set();
 const timerReminderFormattersV18 = new Map();
 function timerReminderSetTimezoneV18(zone) {
@@ -95,23 +132,31 @@ async function toggleTimerReminderEventV18(timerId) {
        timerReminderStateV18.user!==currentUser.toLowerCase() || timerReminderPendingEventsV18.has(timerId))return;
     if(typeof timerSettings!=='undefined' && timerSettings.enableNotifications===false)return;
     if(!Array.isArray(eventTimersData) || !eventTimersData.some(timer=>String(timer.id)===timerId))return;
-    const enabling=timerReminderEventOffV18(timerId);
-    const account=currentUser.toLowerCase(),scope=captureClientScope_();
+    const enabling=timerReminderEventOffV18(timerId),account=currentUser.toLowerCase(),scope=captureClientScope_();
     timerReminderPendingEventsV18.add(timerId);
     if(typeof renderEventTimers==='function')renderEventTimers();
     try {
-        const response=await apiRequest({action:'setTimerReminderForEvent',timerId,enabled:enabling},scope);
-        const result=await response.json();
-        if(!clientScopeCurrent_(scope)||currentUser.toLowerCase()!==account)return;
-        if(result.success!==true || result.timerId!==timerId || result.enabled!==enabling)
-            throw new Error(result.message||'Не удалось сохранить выбор события');
+        if(!timerReminderStateV18.localOnly) {
+            try {
+                const response=await apiRequest({action:'setTimerReminderForEvent',timerId,enabled:enabling},scope);
+                const result=await response.json();
+                if(!clientScopeCurrent_(scope)||currentUser.toLowerCase()!==account)return;
+                if(result.success!==true || result.timerId!==timerId || result.enabled!==enabling)
+                    throw new Error(result.message||'Server did not save timer preference');
+            } catch(error) {
+                if(!clientScopeCurrent_(scope)||currentUser.toLowerCase()!==account)return;
+                console.warn('[RF NEXT] Per-event setting saved on device only',error);
+                timerReminderStateV18.localOnly=true;
+                timerReminderStateV18.eventChoicesAvailable=true;
+                timerReminderStateV18.pushAvailable=false;
+            }
+        }
         if(enabling)timerReminderStateV18.disabledTimerIds.delete(timerId);
         else timerReminderStateV18.disabledTimerIds.add(timerId);
-        timerReminderUpdateControlsV18((enabling?'🔔 Включено: ':'🔕 Выключено: ')+
-            String(eventTimersData.find(t=>String(t.id)===timerId)?.name||'таймер')+' (за 5 минут).');
+        const saved=timerReminderStateV18.localOnly ? timerReminderSaveLocalV18_() : true;
+        timerReminderUpdateControlsV18((enabling?'\uD83D\uDD14 ':'\uD83D\uDD15 ')+(saved?'':'\u26a0\ufe0f ')+
+            (timerReminderStateV18.localOnly?timerReminderDeviceOnlyNoteV18_():'\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430 \u0442\u0430\u0439\u043c\u0435\u0440\u0430 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0430.'));
         if(enabling)checkTimerReminderCountdownV18();
-    } catch(error) {
-        if(clientScopeCurrent_(scope))timerReminderUpdateControlsV18('Не удалось сохранить настройку таймера: '+(error.message||'ошибка сети'));
     } finally {
         timerReminderPendingEventsV18.delete(timerId);
         if(typeof renderEventTimers==='function' && timerReminderEligibleUserV18() && currentUser.toLowerCase()===account)renderEventTimers();
@@ -129,16 +174,21 @@ function timerReminderUpdateControlsV18(message) {
     const info=document.getElementById('timerReminderInfo');
     const deviceButton=document.getElementById('timerReminderDeviceBtn');
     const testButton=document.getElementById('timerReminderTestBtn');
+    const syncButton=document.getElementById('timerReminderSyncBtn');
     if(!button||!info) return;
     const eligible=!!timerReminderEligibleUserV18();
     button.hidden=!eligible;
     if(deviceButton) deviceButton.hidden=!eligible||!timerReminderStateV18.enabled||!('Notification' in window)||Notification.permission==='granted';
     if(testButton)testButton.hidden=!eligible||!timerReminderStateV18.enabled;
+    if(syncButton)syncButton.hidden=!eligible||!timerReminderStateV18.localOnly;
     if(!eligible) {info.hidden=true;return;}
     button.classList.toggle('is-active',timerReminderStateV18.enabled);
+    button.classList.toggle('is-local',!!timerReminderStateV18.localOnly);
     button.textContent=timerReminderStateV18.enabled?'🔔 Все таймеры: вкл.':'🔕 Все таймеры: выкл.';
+    if(timerReminderStateV18.localOnly)button.textContent+=' (\u043d\u0430 \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0435)';
     button.title='Только зарегистрированные игроки. Можно отключить в любой момент.';
-    if(typeof message==='string'&&message) {info.textContent=message;info.hidden=false;}
+    if(typeof message==='string'&&message) {info.textContent=message+(timerReminderStateV18.localOnly&&!message.includes('Web Push')?' '+timerReminderDeviceOnlyNoteV18_():'');info.hidden=false;}
+    else if(timerReminderStateV18.localOnly) {info.textContent=timerReminderDeviceOnlyNoteV18_();info.hidden=false;}
     else if(timerReminderStateV18.enabled) {
         info.textContent=!timerReminderStateV18.eventChoicesAvailable
             ? 'Обновите TimerReminders.gs, Router.gs и Security.gs в Apps Script для включения уведомлений отдельных таймеров.'
@@ -149,7 +199,7 @@ function timerReminderUpdateControlsV18(message) {
     } else info.hidden=true;
 }
 function timerRemindersResetV18() {
-    timerReminderStateV18={user:null,enabled:false,loaded:false,disabledTimerIds:new Set(),eventChoicesAvailable:false,pushAvailable:false,appId:null,pushExternalId:null};
+    timerReminderStateV18={user:null,enabled:false,loaded:false,disabledTimerIds:new Set(),eventChoicesAvailable:false,pushAvailable:false,appId:null,pushExternalId:null,localOnly:false};
     timerReminderPendingEventsV18.clear();
     timerReminderStatusPromiseV18=null;
     timerReminderUpdateControlsV18();
@@ -158,26 +208,48 @@ async function loadTimerReminderStatusV18() {
     if(!timerReminderEligibleUserV18()) {timerRemindersResetV18();return;}
     const user=currentUser.toLowerCase();
     if(timerReminderStateV18.loaded&&timerReminderStateV18.user===user) {timerReminderUpdateControlsV18();return;}
-    if(timerReminderStatusPromiseV18) return timerReminderStatusPromiseV18;
-    const scope=captureClientScope_();
+    if(timerReminderStatusPromiseV18)return timerReminderStatusPromiseV18;
+    const scope=captureClientScope_(),local=timerReminderReadLocalV18_(user);
     const task=(async()=>{
         try {
             const response=await apiRequest({action:'getTimerRemindersStatus'},scope);
             const status=await response.json();
             if(!clientScopeCurrent_(scope)||!timerReminderEligibleUserV18()||currentUser.toLowerCase()!==user)return;
-            if(!status.success) throw new Error(status.message||'Сервер пока не поддерживает напоминания');
-            timerReminderStateV18={user,enabled:status.enabled===true,loaded:true,
-                disabledTimerIds:new Set(Array.isArray(status.disabledTimerIds)?status.disabledTimerIds.map(String):[]),
-                eventChoicesAvailable:status.supportsEventChoices===true,
-                pushAvailable:status.pushAvailable===true,appId:status.appId||null,pushExternalId:status.pushExternalId||null};
-            timerReminderUpdateControlsV18();
-            if(typeof renderEventTimers==='function' && Array.isArray(eventTimersData) && eventTimersData.length)renderEventTimers();
-            if(timerReminderStateV18.enabled&&timerReminderStateV18.pushAvailable) timerReminderConnectPushV18(false).catch(console.warn);
+            if(!status.success)throw new Error(status.message||'Backend lacks timer reminders');
+            if(local) {
+                // Never overwrite an explicit local choice without a user-requested sync.
+                timerReminderUseLocalV18_(user,local);
+                timerReminderUpdateControlsV18(timerReminderDeviceOnlyNoteV18_());
+            } else {
+                timerReminderStateV18={user,enabled:status.enabled===true,loaded:true,
+                    disabledTimerIds:new Set(Array.isArray(status.disabledTimerIds)?status.disabledTimerIds.map(String):[]),
+                    eventChoicesAvailable:status.supportsEventChoices===true,
+                    pushAvailable:status.pushAvailable===true,appId:status.appId||null,pushExternalId:status.pushExternalId||null,localOnly:false};
+                timerReminderUpdateControlsV18();
+                if(timerReminderStateV18.enabled&&timerReminderStateV18.pushAvailable) timerReminderConnectPushV18(false).catch(console.warn);
+            }
+            // Old releases may accept the global switch but lack event-specific toggles.
+            // Keep each timer configurable on this device without implying Web Push works.
+            if(!timerReminderStateV18.localOnly && !timerReminderStateV18.eventChoicesAvailable) {
+                timerReminderUseLocalV18_(user,{enabled:timerReminderStateV18.enabled,
+                    disabledTimerIds:timerReminderStateV18.disabledTimerIds});
+                timerReminderSaveLocalV18_();
+                timerReminderUpdateControlsV18(timerReminderDeviceOnlyNoteV18_());
+            }
+            if(typeof renderEventTimers==='function'&&Array.isArray(eventTimersData)&&eventTimersData.length)renderEventTimers();
             checkTimerReminderCountdownV18();
         } catch(error) {
-            if(!clientScopeCurrent_(scope))return;
-            timerReminderUpdateControlsV18('Уведомления пока недоступны на сервере. Обновите TimerReminders.gs и Router.gs в Apps Script.');
-            console.warn('[RF NEXT] Timer reminders:',error);
+            if(!clientScopeCurrent_(scope)||currentUser.toLowerCase()!==user)return;
+            if(local) {
+                timerReminderUseLocalV18_(user,local);
+                timerReminderUpdateControlsV18(timerReminderDeviceOnlyNoteV18_());
+                if(typeof renderEventTimers==='function'&&Array.isArray(eventTimersData)&&eventTimersData.length)renderEventTimers();
+                checkTimerReminderCountdownV18();
+            } else {
+                timerReminderUseLocalV18_(user,{enabled:false,disabledTimerIds:new Set()});
+                timerReminderUpdateControlsV18('\u0421\u0435\u0440\u0432\u0435\u0440 \u043d\u0435 \u043f\u0440\u0438\u043d\u0438\u043c\u0430\u0435\u0442 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438. \u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u043a\u043d\u043e\u043f\u043a\u0443, \u0447\u0442\u043e\u0431\u044b \u0432\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u0438\u0445 \u043d\u0430 \u044d\u0442\u043e\u043c \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0435.');
+            }
+            console.warn('[RF NEXT] Timer reminder backend unavailable:',error);
         }
     })();
     timerReminderStatusPromiseV18=task;
@@ -226,36 +298,99 @@ async function toggleTimerRemindersV18() {
     const button=document.getElementById('timerReminderToggle');
     if(button&&button.disabled)return;
     const enabling=!timerReminderStateV18.enabled;
-    // Browser permission is requested in the direct click gesture, never on page load.
-    const browserRequest=enabling&&'Notification' in window&&Notification.permission==='default'
-        ? Notification.requestPermission().catch(()=> 'denied') : Promise.resolve('Notification' in window?Notification.permission:'unsupported');
+    // Request immediately during the click gesture; permission refusal must not
+    // prevent in-page opt-in or make the button permanently stuck.
+    const browserRequest=enabling?timerReminderPermissionRequestV18_():Promise.resolve('not_needed');
     if(button)button.disabled=true;
     const user=currentUser.toLowerCase(),scope=captureClientScope_();
     try {
-        const response=await apiRequest({action:'setTimerRemindersEnabled',enabled:enabling},scope);
-        const result=await response.json();
+        if(!timerReminderStateV18.localOnly) {
+            try {
+                const response=await apiRequest({action:'setTimerRemindersEnabled',enabled:enabling},scope);
+                const result=await response.json();
+                if(!clientScopeCurrent_(scope)||currentUser.toLowerCase()!==user)return;
+                if(result.success!==true || result.enabled!==enabling)throw new Error(result.message||'Backend did not save timer settings');
+                timerReminderStateV18={user,enabled:enabling,loaded:true,
+                    disabledTimerIds:timerReminderStateV18.disabledTimerIds instanceof Set?timerReminderStateV18.disabledTimerIds:new Set(),
+                    eventChoicesAvailable:result.supportsEventChoices===true,pushAvailable:result.pushAvailable===true,
+                    appId:result.appId||null,pushExternalId:result.pushExternalId||null,localOnly:false};
+                // Global preference saved, but this backend cannot store choices per event.
+                // Give the user a working local switch immediately instead of locking every tile.
+                if(!timerReminderStateV18.eventChoicesAvailable) {
+                    timerReminderUseLocalV18_(user,{enabled:enabling,
+                        disabledTimerIds:timerReminderStateV18.disabledTimerIds});
+                    timerReminderSaveLocalV18_();
+                }
+            } catch(error) {
+                if(!clientScopeCurrent_(scope)||currentUser.toLowerCase()!==user)return;
+                console.warn('[RF NEXT] Timer preferences: falling back to this device',error);
+                timerReminderStateV18.localOnly=true;
+                timerReminderStateV18.eventChoicesAvailable=true;
+                timerReminderStateV18.pushAvailable=false;
+            }
+        }
         if(!clientScopeCurrent_(scope)||currentUser.toLowerCase()!==user)return;
-        if(!result.success)throw new Error(result.message||'Не удалось сохранить настройку');
-        timerReminderStateV18={user,enabled:result.enabled===true,loaded:true,
-            disabledTimerIds:timerReminderStateV18.disabledTimerIds instanceof Set?timerReminderStateV18.disabledTimerIds:new Set(),
-            eventChoicesAvailable:result.supportsEventChoices===true,
-            pushAvailable:result.pushAvailable===true,appId:result.appId||null,pushExternalId:result.pushExternalId||null};
+        timerReminderStateV18.enabled=enabling;
+        timerReminderStateV18.loaded=true;
+        timerReminderStateV18.user=user;
+        const locallySaved=timerReminderStateV18.localOnly?timerReminderSaveLocalV18_():true;
         const permission=await browserRequest;
+        if(!clientScopeCurrent_(scope)||currentUser.toLowerCase()!==user)return;
         if(!enabling) {
             if(timerReminderPushSdkV18&&timerReminderPushSdkV18.User&&timerReminderPushSdkV18.User.PushSubscription)
                 timerReminderPushSdkV18.User.PushSubscription.optOut().catch(console.warn);
-            timerReminderUpdateControlsV18('Напоминания отключены для этого аккаунта.');
+            timerReminderUpdateControlsV18(timerReminderStateV18.localOnly?timerReminderDeviceOnlyNoteV18_():
+                '\u0412\u0441\u0435 \u043d\u0430\u043f\u043e\u043c\u0438\u043d\u0430\u043d\u0438\u044f \u043e\u0442\u043a\u043b\u044e\u0447\u0435\u043d\u044b \u0434\u043b\u044f \u044d\u0442\u043e\u0433\u043e \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u0430.');
         } else {
-            let notice=permission==='granted'?'Уведомления включены.':'Внутри сайта включено. Для системного уведомления разрешите уведомления в браузере.';
-            if(timerReminderStateV18.pushAvailable) {
-                try {await timerReminderConnectPushV18(true);notice+=' Подписка Web Push подключена.';}
-                catch(error){console.warn(error);notice+=' Push пока не подключился: проверьте настройки OneSignal.';}
+            if(timerReminderStateV18.localOnly) {
+                timerReminderUpdateControlsV18((locallySaved?'':'\u26a0\ufe0f \u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435. ')+timerReminderDeviceOnlyNoteV18_());
+            } else {
+                let notice=permission==='granted'?'\u0423\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f \u0432\u043a\u043b\u044e\u0447\u0435\u043d\u044b.':'\u0412\u043a\u043b\u044e\u0447\u0435\u043d\u043e. \u0414\u043b\u044f \u0441\u0438\u0441\u0442\u0435\u043c\u043d\u044b\u0445 \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u0439 \u043d\u0443\u0436\u043d\u043e \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u0435 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0430.';
+                if(timerReminderStateV18.pushAvailable) {
+                    try {await timerReminderConnectPushV18(true);notice+=' Push connected.';}
+                    catch(error){console.warn(error);notice+=' Web Push not connected; check OneSignal.';}
+                }
+                timerReminderUpdateControlsV18(notice);
             }
-            timerReminderUpdateControlsV18(notice);
             checkTimerReminderCountdownV18();
         }
-    } catch(error) {timerReminderUpdateControlsV18('Ошибка: '+(error.message||'не удалось включить уведомления'));}
-    finally {if(button)button.disabled=false; if(typeof renderEventTimers==='function' && Array.isArray(eventTimersData) && eventTimersData.length)renderEventTimers();}
+    } finally {
+        if(button)button.disabled=false;
+        if(typeof renderEventTimers==='function'&&Array.isArray(eventTimersData)&&eventTimersData.length)renderEventTimers();
+    }
+}
+async function syncTimerReminderSettingsV18() {
+    if(!timerReminderEligibleUserV18()||!timerReminderStateV18.localOnly)return;
+    const button=document.getElementById('timerReminderSyncBtn');
+    if(button&&button.disabled)return;
+    if(button)button.disabled=true;
+    const user=currentUser.toLowerCase(),scope=captureClientScope_();
+    try {
+        const saved=await (await apiRequest({action:'setTimerRemindersEnabled',enabled:timerReminderStateV18.enabled},scope)).json();
+        if(!clientScopeCurrent_(scope)||currentUser.toLowerCase()!==user)return;
+        if(saved.success!==true||saved.enabled!==timerReminderStateV18.enabled)throw new Error(saved.message||'Unable to sync global switch');
+        const status=await (await apiRequest({action:'getTimerRemindersStatus'},scope)).json();
+        if(status.success!==true||status.supportsEventChoices!==true)throw new Error(status.message||'Per-event preferences are not supported by this server');
+        const remoteDisabled=new Set(Array.isArray(status.disabledTimerIds)?status.disabledTimerIds.map(String):[]);
+        const desiredDisabled=timerReminderStateV18.disabledTimerIds;
+        const ids=new Set(Array.isArray(eventTimersData)?eventTimersData.map(t=>String(t.id)):[]);
+        for(const timerId of ids) {
+            if(remoteDisabled.has(timerId)===desiredDisabled.has(timerId))continue;
+            const result=await (await apiRequest({action:'setTimerReminderForEvent',timerId,enabled:!desiredDisabled.has(timerId)},scope)).json();
+            if(!clientScopeCurrent_(scope)||currentUser.toLowerCase()!==user)return;
+            if(result.success!==true)throw new Error(result.message||'Unable to sync event preference');
+        }
+        try {localStorage.removeItem(timerReminderLocalKeyV18_(user));}catch(error){console.warn(error);}
+        timerReminderStateV18.localOnly=false;
+        timerReminderStateV18.pushAvailable=saved.pushAvailable===true;
+        timerReminderStateV18.appId=saved.appId||null;
+        timerReminderStateV18.pushExternalId=saved.pushExternalId||null;
+        timerReminderStateV18.eventChoicesAvailable=true;
+        timerReminderUpdateControlsV18('\u2705 \u0421\u0438\u043d\u0445\u0440\u043e\u043d\u0438\u0437\u0430\u0446\u0438\u044f \u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u043e\u043c \u0443\u0441\u043f\u0435\u0448\u043d\u0430.');
+        if(timerReminderStateV18.enabled&&timerReminderStateV18.pushAvailable)timerReminderConnectPushV18(false).catch(console.warn);
+    } catch(error) {
+        if(clientScopeCurrent_(scope))timerReminderUpdateControlsV18('\u041e\u0448\u0438\u0431\u043a\u0430 \u0441\u0438\u043d\u0445\u0440\u043e\u043d\u0438\u0437\u0430\u0446\u0438\u0438: '+(error.message||error)+'. '+timerReminderDeviceOnlyNoteV18_());
+    } finally {if(button)button.disabled=false;}
 }
 async function enableTimerNotificationsOnThisDeviceV18() {
     if(!timerReminderEligibleUserV18()||!timerReminderStateV18.enabled)return;

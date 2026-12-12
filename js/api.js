@@ -162,7 +162,7 @@ function rawApiRequest(payload, sessionToken) {
 }
 function releaseMismatch(serverVersion) {
     const backend = typeof serverVersion === 'string' && serverVersion ? serverVersion : 'неизвестна';
-    return {success:false,code:'CLIENT_VERSION_MISMATCH',message:'Версии сайта и сервера различаются: сайт ' + APP_VERSION + ', сервер ' + backend + '. Опубликуйте оба компонента из архива TEST75 и обновите развертывание Apps Script.'};
+    return {success:false,code:'CLIENT_VERSION_MISMATCH',message:'Версии сайта и сервера различаются: сайт ' + APP_VERSION + ', сервер ' + backend + '. Опубликуйте оба компонента из одной сборки TEST96 и обновите развертывание Apps Script.'};
 }
 function snapshotApiPayload_(payload) {
     // Transport accepts JSON data. Detach nested form objects before a release

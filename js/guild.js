@@ -30,6 +30,7 @@ async function loadMyGuild() {
                 if (headerName) headerName.innerText = res.guildName;
             }
             
+            const memberTools=document.getElementById('guild84MemberTools');if(memberTools)memberTools.style.display='block';
             const quickActions = document.getElementById('guildQuickActions');
             if (quickActions) quickActions.style.display = (res.role === 'leader' || res.role === 'officer') ? 'block' : 'none';
             
@@ -37,6 +38,7 @@ async function loadMyGuild() {
             if (tabGuildAdmin) tabGuildAdmin.classList.toggle('hidden', !(res.role === 'leader' || res.role === 'officer'));
         } else {
             window._myGuild = null;
+            const memberTools=document.getElementById('guild84MemberTools');if(memberTools)memberTools.style.display='none';
             block.innerHTML = '<div style="padding:10px;background:var(--bg-soft);border:1px dashed var(--border);border-radius:var(--radius-sm);text-align:center;"><div style="font-size:11px;color:var(--text-dim);margin-bottom:6px;">Вы не состоите в гильдии</div><button class="submit-btn" style="max-width:200px;margin:0 auto;" onclick="showCreateGuildModal()">🏰 Создать гильдию (бесплатно)</button></div>';
             const headerIndicator = document.getElementById('headerGuildIndicator');
             if (headerIndicator) headerIndicator.classList.add('hidden');

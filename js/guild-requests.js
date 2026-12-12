@@ -162,6 +162,9 @@ async function loadGuildPendingApplicationsV18_(){
 // Server-side search deliberately returns only nicknames of eligible candidates.
 function scheduleGuildCandidateSearchV18_(){
     if(guildCandidateSearchTimerV18_)clearTimeout(guildCandidateSearchTimerV18_);
+    invalidateClientTask_('guild-candidate-search-v18');
+    const selected=document.getElementById('invitePlayerName');if(selected)selected.value='';
+    const results=document.getElementById('guildCandidateResultsV18');if(results)results.textContent='Поиск…';
     guildCandidateSearchTimerV18_=setTimeout(()=>loadPlayersForInvite(),280);
 }
 async function loadPlayersForInvite(){
@@ -169,7 +172,9 @@ async function loadPlayersForInvite(){
     const guildId=document.getElementById('inviteGuildId')?.value;
     const query=(document.getElementById('guildPlayerSearchInputV18')?.value||'').trim();
     if(!list||!modal||modal.classList.contains('hidden'))return;
-    if(query.length<2){list.textContent='Введите минимум две буквы ника для поиска';return;}
+    if(!guildId){list.textContent='Не выбрана гильдия';return;}
+    invalidateClientTask_('guild-candidate-search-v18');
+    if(query.length<2){list.textContent='Введите минимум два символа ника для поиска';return;}
     const scope=beginClientTask_('guild-candidate-search-v18',{guild:true});
     list.textContent='Поиск игроков…';
     try{

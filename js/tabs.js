@@ -11,7 +11,7 @@ function resetClientNavigationState_() {
     switchDkpTab('my', null, options);
     switchAuctionTab('guild', null, options);
     switchQueueTab('list', null, options);
-    switchAdminTab('players', null, options);
+    switchAdminTab('settings', null, options);
     switchGuildAdminTab('members', null, options);
     const submit = document.getElementById('tabDkpSubmit');
     if (submit) submit.classList.remove('hidden');
@@ -174,7 +174,7 @@ function switchQueueTab(t, e, options = {}) {
 }
 
 function switchAdminTab(t, e, options = {}) {
-    if(['dkpPending','dkpAdjust'].includes(t)){t='players';e={target:document.getElementById('tabAdminPlayers')};}
+    if(['players','skillsPending','equipmentPending','dkpPending','dkpAdjust'].includes(t)){t='settings';e={target:document.getElementById('tabAdminSettings')};}
     document.querySelectorAll('#adminContent > .tabs .tab-btn').forEach(function(b) { b.classList.remove('active'); });
     const button = document.getElementById('tabAdmin' + t.charAt(0).toUpperCase() + t.slice(1));
     if (button) button.classList.add('active');
@@ -207,7 +207,7 @@ function switchAdminTab(t, e, options = {}) {
 }
 
 function switchGuildAdminTab(tab, event, options = {}) {
-    const tabs = ['members', 'dkp', 'events', 'pending', 'settings', 'invites'];
+    const tabs = ['members', 'dkp', 'events', 'pending', 'settings', 'gear', 'freshness', 'review', 'invites', 'planner'];
     for (const t of tabs) {
         const btn = document.getElementById('tabGuildAdmin' + t.charAt(0).toUpperCase() + t.slice(1));
         const content = document.getElementById('guildAdmin' + t.charAt(0).toUpperCase() + t.slice(1) + 'Content');
@@ -220,6 +220,10 @@ function switchGuildAdminTab(tab, event, options = {}) {
     else if (tab === 'events') loadGuildEvents();
     else if (tab === 'pending') loadGuildPendingDkp();
     else if (tab === 'settings') loadGuildAdminSettings();
+    else if (tab === 'gear') loadGuildGearAuditV18();
+    else if (tab === 'freshness') loadGuildProfileFreshnessV18();
+    else if (tab === 'review') loadGuildProfileReviewV18();
+    else if (tab === 'planner') {guild84Load('raids');}
     else if (tab === 'invites') {loadGuildPendingInvitations();if(typeof loadGuildPendingApplicationsV18_==='function')loadGuildPendingApplicationsV18_();}
 }
 

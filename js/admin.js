@@ -689,14 +689,42 @@ async function deleteSiteBackground() {
 // 📝 ЛОГ ДЕЙСТВИЙ
 // ============================================================
 
-async function loadActionLog() {
+let actionLogShowHistory89 = false;
+let actionLogNextOffset89 = 0;
+let adminAuditOffset89 = 0;
+function toggleActionLogHistory89(){
+    actionLogShowHistory89 = !actionLogShowHistory89;
+    const btn=document.getElementById('actionLogHistoryToggle89');
+    if(btn)btn.textContent=actionLogShowHistory89?'📄 Только новые':'📚 Вся история';
+    loadActionLog();
+}
+async function loadAdminAudit89(offset=0){
+    const scope=beginClientTask_('admin:loadAdminAudit89',{});
+    try{
+        const r=await apiRequest({action:'getAdminAudit89',offset,limit:40},scope),res=await r.json();
+        if(!clientScopeCurrent_(scope))return;
+        const target=document.getElementById('adminAuditList89');
+        if(!target)return;
+        if(!res.success){target.textContent=res.message||'Ошибка загрузки журнала';return;}
+        const rows=Array.isArray(res.entries)?res.entries:[];
+        target.innerHTML=rows.length?rows.map(v=>'<div class="log-item"><span class="log-date">'+escapeHtml(v.at||'')+'</span><div><b>'+escapeHtml(v.action||'')+'</b> — '+escapeHtml(v.actor||'')+' ('+escapeHtml(v.outcome||'')+')</div><div class="log-details">'+escapeHtml(v.target||'')+'</div></div>').join(''):'<div class="empty-state">Записей пока нет</div>';
+        adminAuditOffset89=Number.isSafeInteger(res.nextOffset)?res.nextOffset:0;
+        const more=document.getElementById('adminAuditMore89');if(more)more.disabled=!adminAuditOffset89;
+    }catch(e){if(!clientScopeCurrent_(scope))return;const el=document.getElementById('adminAuditList89');if(el)el.textContent='Ошибка загрузки: '+e.message;}
+}
+
+async function loadActionLog(offset=0) {
     const scope = beginClientTask_('admin:loadActionLog',{});
     try {
-        const r = await apiRequest({ action: 'getActionLog', limit: 200 }, scope);
+        const r = await apiRequest({ action: 'getActionLog', limit: 200, offset, includeHistory: actionLogShowHistory89 }, scope);
         const res = await r.json();
         if (!clientScopeCurrent_(scope)) return;
         const l = document.getElementById('actionLogList');
         if (!l) return;
+        const older=document.getElementById('actionLogOlder89');
+        if(!res.success){l.textContent=res.message||'Ошибка загрузки';if(older)older.disabled=true;return;}
+        actionLogNextOffset89=Number.isSafeInteger(res.nextOffset)?res.nextOffset:0;
+        if(older)older.disabled=!actionLogNextOffset89;
         if (res.success && res.logs && res.logs.length > 0) {
             let html = '';
             for (let i = 0; i < res.logs.length; i++) {
@@ -712,7 +740,7 @@ async function loadActionLog() {
 
 async function clearActionLog() {
     const scope = captureClientScope_({});
-    if (!confirm('Очистить все логи?')) return;
+    if (!confirm('Скрыть старые записи из текущего просмотра? Все записи останутся в истории.')) return;
     try {
         const r = await apiRequest({ action: 'clearActionLog' }, scope);
         const res = await r.json();

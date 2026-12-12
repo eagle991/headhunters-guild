@@ -535,24 +535,41 @@ async function loadGuildDkpHistory(options = {}) {
 
 function showGuildSubmitDkpModal() {
     if (!window._myGuild) return;
-    switchDkpMode('global');switchDkpTab('submit',null);
-    loadEventsForSelect();
+    const modal=document.getElementById('guildSubmitDkpModal');
+    if(!modal)return;
+    modal.classList.remove('hidden');
+    guild86DkpRequestId_=crypto.randomUUID();
+    loadGuildEventsForSubmit();
 }
 
 function closeGuildSubmitDkpModal() { resetLegacyGuildDkpDraft_(); document.getElementById('guildSubmitDkpModal').classList.add('hidden'); }
+
+let guild86DkpRequestId_=null;
+async function guild86LoadRaidOptions_(){
+    const scope=beginClientTask_('guild86:raid-select',{guild:true}),sel=document.getElementById('guild86DkpRaidSelect');
+    if(!sel||!scope.guildId)return;
+    sel.replaceChildren(new Option('Без привязки к рейду',''));
+    try{const response=await apiRequest({action:'guildDevelopmentRead84',kind:'raids',guildId:scope.guildId},scope);
+        const body=await response.json();if(!clientScopeCurrent_(scope)||!body.success)return;
+        for(const row of body.rows||[])sel.add(new Option(String(row[2])+' — '+String(row[3]),String(row[0])));
+    }catch(e){}
+}
+
 
 let legacyGuildDraftRevision_ = 0, legacyGuildDraftScope_ = null;
 function resetLegacyGuildDkpDraft_() {
     legacyGuildDraftRevision_++; legacyGuildDraftScope_ = null;
     invalidateClientTask_('legacy-guild-ocr');
-    guildUploadedScreenshots = []; guildRecognizedNicks = [];
+    guild86DkpRequestId_=null;guildUploadedScreenshots = []; guildRecognizedNicks = [];
     for (const id of ['guildScreenshotsPreview','guildRecognizedNicksList']) {
         const element = document.getElementById(id); if (element) element.textContent = '';
     }
 }
 
 async function loadGuildEventsForSubmit() {
-    const uiScope = beginClientTask_('dkp.js:loadGuildEventsForSubmit', {guild:true});
+    if(!guild86DkpRequestId_)guild86DkpRequestId_=crypto.randomUUID();
+  guild86LoadRaidOptions_();
+  const uiScope = beginClientTask_('dkp.js:loadGuildEventsForSubmit', {guild:true});
     const uiCurrent = () => clientScopeCurrent_(uiScope);
     try {
         const r = await apiRequest({ action: 'getGuildEvents', guildId: window._myGuild.id }, uiScope);
@@ -722,7 +739,8 @@ async function submitGuildDkpSubmission() {
     if (guildRecognizedNicks.length === 0) { if (msg) { msg.className = 'message error'; msg.innerText = 'Добавьте участника'; msg.style.display = 'block'; } return; }
     const sids = guildUploadedScreenshots.filter(s => s.status === 'done' && s.screenshotId).map(s => s.screenshotId);
     try {
-        const r = await apiRequest({ action: 'submitGuildDKP', guildId: window._myGuild.id, submitter: currentUser, eventId: eid, eventName: en, eventDkp: Number(ed), screenshotIds: sids, recognizedNicks: guildRecognizedNicks }, uiScope);
+        const r = await apiRequest({ action: 'submitGuildDKP', guildId: window._myGuild.id, submitter: currentUser, eventId: eid, eventName: en, eventDkp: Number(ed), screenshotIds: sids, recognizedNicks: guildRecognizedNicks,
+          requestId:guild86DkpRequestId_||(guild86DkpRequestId_=crypto.randomUUID()),raidId:document.getElementById('guild86DkpRaidSelect')?.value||'' }, uiScope);
         const res = await r.json();
         if (!uiCurrent()) return;
         if (msg) {

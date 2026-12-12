@@ -30,7 +30,7 @@ async function loadGuildAdmin(tab = 'members') {
     document.getElementById('guildAdminName').innerText = guild.name;
     document.getElementById('guildAdminRole').innerText = guild.role === 'leader' ? '👑 Лидер' : '⭐ Офицер';
     document.getElementById('guildAdminMembersCount').innerText = '—';
-    if (!['members','dkp','events','pending','settings','invites'].includes(tab)) tab = 'members';
+    if (!['members','dkp','events','pending','settings','gear','invites','freshness','review','planner'].includes(tab)) tab = 'members';
     switchGuildAdminTab(tab, null);
     try {
         const r = await apiRequest({ action: 'getGuildInfo', guildId: guild.id }, uiScope);
@@ -342,4 +342,148 @@ async function loadGuildPenaltyAdminV18(offset=0,filter=''){
         if(offset>0)panel.append(guildAdminBtnV18('Предыдущая страница',()=>loadGuildPenaltyAdminV18(Math.max(0,offset-50),filter), uiScope));
         line(`Страница ${offset/50+1}`);if(r.hasMore)panel.append(guildAdminBtnV18('Следующая страница',()=>loadGuildPenaltyAdminV18(offset+50,filter), uiScope));
     }catch (e) { if (!uiCurrent() || isClientScopeError_(e)) return;panel.textContent=e.message;}
+}
+
+// TEST81 — a read-only equipment audit for guild leaders and officers.
+let guildGearAuditCacheV18 = null;
+async function loadGuildGearAuditV18() {
+    const guild = window._myGuild;
+    const output = document.getElementById('guildGearAuditList');
+    if (!guild || !output) return;
+    const tier = Number(document.getElementById('guildGearTierThreshold').value);
+    output.innerHTML = '<div class="empty-state">Загрузка экипировки...</div>';
+    guildGearAuditCacheV18 = null;
+    const scope = beginClientTask_('guildGearAuditV18',{guild:true});
+    try {
+        const response = await apiRequest({action:'getGuildEquipmentAudit',guildId:guild.id,maxTier:tier},scope);
+        const result = await response.json();
+        if (!clientScopeCurrent_(scope)) return;
+        if (!result.success) throw new Error(result.message || 'Ошибка получения отчёта');
+        guildGearAuditCacheV18 = result;
+        const sections = [...new Set(result.players.flatMap(p=>p.items.map(i=>i.section)))].sort((a,b)=>a.localeCompare(b,'ru'));
+        const select = document.getElementById('guildGearSectionFilter');
+        const oldSections = JSON.parse(select.dataset.sections||'[]');
+        const previous = select.value===''?'':oldSections[Number(select.value)];
+        select.innerHTML = '<option value="">Все разделы</option>' + sections.map((v,i)=>'<option value="'+i+'">'+escapeHtml(v)+'</option>').join('');
+        select.dataset.sections = JSON.stringify(sections);
+        const idx = sections.indexOf(previous);
+        // Preserve the filter using its section name, not a forged HTML attribute.
+        select.value = idx>=0?String(idx):'';
+        renderGuildGearAuditV18();
+    } catch (e) {
+        if (!clientScopeCurrent_(scope)) return;
+        output.innerHTML = '<div class="empty-state">Ошибка: '+escapeHtml(e.message||String(e))+'</div>';
+    }
+}
+function renderGuildGearAuditV18() {
+    const r = guildGearAuditCacheV18;
+    if (!r) return;
+    const list = document.getElementById('guildGearAuditList');
+    const select = document.getElementById('guildGearSectionFilter');
+    const sections = JSON.parse(select.dataset.sections||'[]');
+    const section = select.value===''?'':sections[Number(select.value)];
+    const showIssues = document.getElementById('guildGearShowIssues').checked;
+    const filtered = r.players.map(p=>({...p,items:p.items.filter(i=>!section||i.section===section)}));
+    const low = filtered.filter(p=>p.items.length);
+    const issues = filtered.filter(p=>p.status!=='approved'||p.issues.length);
+    document.getElementById('guildGearAuditSummary').textContent = 'Проверено игроков: '+r.scanned+' · Ниже Т'+r.threshold+': '+low.length+' · Предметов: '+low.reduce((n,p)=>n+p.items.length,0)+' · Требуют проверки: '+issues.length;
+    let html = low.map(p=>'<div class="guild-dkp-panel" style="margin:8px 0;padding:10px;"><b>'+escapeHtml(p.nickname)+'</b><div style="font-size:11px;">'+p.items.map(i=>'<div style="padding:3px 0;">'+escapeHtml(i.section)+': <b>'+escapeHtml(i.name)+'</b> — Т'+i.tier+(i.color?' · '+escapeHtml(i.color):'')+' · +'+(Number.isFinite(i.enhancement)?i.enhancement:0)+'</div>').join('')+'</div></div>').join('');
+    if (!low.length) html='<div class="empty-state">Подтверждённых предметов ниже выбранного ТИРа не найдено.</div>';
+    if (showIssues && issues.length) {
+        html += '<div class="panel-title" style="margin:14px 0 6px;">⚠️ Данные требуют проверки</div>';
+        html += issues.map(p=>'<div style="padding:6px;border-bottom:1px solid var(--border);">'+escapeHtml(p.nickname)+' — '+escapeHtml(({missing:'Нет записи экипировки',pending:'Ожидает подтверждения',invalid:'Повреждённые данные',ambiguous:'Несколько записей'}[p.status]||p.status))+(p.issues.length?' · некорректных слотов: '+p.issues.map(i=>escapeHtml(i.section)).join(', '):'')+'</div>').join('');
+    }
+    list.innerHTML=html;
+}
+
+// TEST82: read-only audit of profile data freshness for guild leadership.
+let guildProfileFreshnessCacheV18 = null;
+async function loadGuildProfileFreshnessV18() {
+    const guild=window._myGuild, output=document.getElementById('guildFreshnessList');
+    if(!guild||!output)return;
+    guildProfileFreshnessCacheV18=null;
+    output.textContent='Загрузка данных игроков...';
+    const scope=beginClientTask_('guildProfileFreshnessV18',{guild:true});
+    try {
+        const response=await apiRequest({action:'getGuildProfileFreshness',guildId:guild.id},scope);
+        const result=await response.json();
+        if(!clientScopeCurrent_(scope))return;
+        if(!result.success)throw new Error(result.message||'Ошибка отчёта');
+        guildProfileFreshnessCacheV18=result;
+        renderGuildProfileFreshnessV18();
+    }catch(e){if(clientScopeCurrent_(scope))output.textContent='Ошибка: '+String(e.message||e);}
+}
+function renderGuildProfileFreshnessV18(){
+    const r=guildProfileFreshnessCacheV18;
+    if(!r)return;
+    const threshold=Number(document.getElementById('guildFreshnessDays').value)||0;
+    const unknown=document.getElementById('guildFreshnessUnknown').checked;
+    const shown=r.players.filter(p=>p.daysSince===null?unknown:threshold===0||p.daysSince>threshold);
+    document.getElementById('guildFreshnessSummary').textContent='Всего участников: '+r.scanned+' · Показано: '+shown.length+' · Без даты: '+r.unknown;
+    const list=document.getElementById('guildFreshnessList');
+    list.replaceChildren();
+    if(!shown.length){list.textContent='Игроков, подходящих под фильтр, не найдено.';return;}
+    const labels={characteristics:'Характеристики',equipment:'Экипировка',skills:'Навыки'};
+    const dt=t=>{if(t===null||t===undefined)return 'Нет данных';const d=new Date(t);return Number.isFinite(d.getTime())?d.toLocaleString('ru-RU'):'Нет данных';};
+    for(const p of shown){
+        const block=document.createElement('div');block.className='guild-dkp-panel';block.style.margin='8px 0';block.style.padding='10px';
+        const head=document.createElement('div');const strong=document.createElement('strong');strong.textContent=p.nickname;head.append(strong);
+        const summary=document.createElement('span');summary.textContent=' · '+(p.daysSince===null?'Никогда / дата неизвестна':p.daysSince+' дн. назад')+' · '+dt(p.lastUpdate);head.append(summary);block.append(head);
+        for(const [key,label] of Object.entries(labels)){
+            const section=p.sections[key]||{};
+            const line=document.createElement('div');line.style.fontSize='12px';line.style.marginTop='4px';
+            const state=({pending:'ожидает подтверждения',approved:'подтверждено',rejected:'отклонено',missing:'нет записи'})[section.status]||'статус неизвестен';
+            line.textContent=label+': '+dt(section.time)+' ('+state+')'+(section.legacyDate?' · дата старой записи, может быть временем подтверждения':'');
+            block.append(line);
+        }
+        list.append(block);
+    }
+}
+
+// TEST83 — guild-scoped changes review. Server validates every decision.
+async function loadGuildProfileReviewV18(){
+  const guild=window._myGuild,container=document.getElementById('guildProfileReviewListV18');
+  if(!guild||!container)return;
+  const scope=beginClientTask_('guildProfileReviewV18',{guild:true});
+  container.textContent='Загрузка заявок...';
+  try{
+    const response=await apiRequest({action:'getGuildPendingProfiles',guildId:guild.id},scope);
+    const result=await response.json();
+    if(!clientScopeCurrent_(scope))return;
+    if(!result.success)throw new Error(result.message||'Ошибка загрузки');
+    container.replaceChildren();
+    const labels={player:'Характеристики',equipment:'Экипировка',skills:'Навыки'};
+    let count=0;
+    for(const [kind,label] of Object.entries(labels)){
+      const heading=document.createElement('h4');heading.textContent=label;container.append(heading);
+      for(const player of result.queues[kind]||[]){
+        count++;
+        const block=document.createElement('div');block.className='guild-dkp-panel';block.style.margin='8px 0';block.style.padding='10px';
+        const name=document.createElement('strong');name.textContent=player.nickname;block.append(name);
+        const details=document.createElement('div');details.style.fontSize='12px';details.style.margin='6px 0';
+        if(kind==='player')details.textContent='БМ: '+player.bm+' · Уровень: '+player.level+' · Профессия: '+(player.profession||'—');
+        else if(kind==='equipment')details.textContent='Выбор экипировки: '+JSON.stringify(player.selections||{});
+        else details.textContent='Навыки: '+(Array.isArray(player.skills)?player.skills.join(', '):'—');
+        block.append(details);
+        for(const [decision,text] of [['approve','✅ Подтвердить'],['reject','✕ Отклонить']]){
+          const button=document.createElement('button');button.type='button';button.className='guild-action-btn-mini';button.textContent=text;
+          button.onclick=()=>decideGuildProfileV18(kind,player.nickname,decision);
+          block.append(button);
+        }
+        container.append(block);
+      }
+    }
+    if(!count)container.textContent='Ожидающих изменений участников гильдии нет.';
+  }catch(e){if(clientScopeCurrent_(scope))container.textContent='Ошибка: '+String(e.message||e);}
+}
+async function decideGuildProfileV18(kind,nickname,decision){
+  const guild=window._myGuild;if(!guild)return;
+  if(!confirm((decision==='approve'?'Подтвердить':'Отклонить')+' изменения игрока '+nickname+'?'))return;
+  const scope=captureClientScope_({guild:true});
+  try{
+    const response=await apiRequest({action:'decideGuildProfile',guildId:guild.id,kind,nickname,decision},scope);
+    const result=await response.json();if(!clientScopeCurrent_(scope))return;
+    if(!result.success)throw new Error(result.message||'Действие отклонено');
+    loadGuildProfileReviewV18();
+  }catch(e){if(clientScopeCurrent_(scope))alert('Ошибка: '+String(e.message||e));}
 }

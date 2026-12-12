@@ -1958,3 +1958,6 @@ html.rf-session-pending #publicScreen { visibility:hidden; }
 .guild-candidate-v18{background:transparent;color:var(--text-main);border:1px solid var(--border);border-radius:5px;text-align:left;padding:7px 10px;cursor:pointer}
 .guild-candidate-v18:hover,.guild-candidate-v18.selected{border-color:var(--accent);background:var(--accent-soft)}
 @media (max-width:600px){.guild-discovery-card-v18{padding:10px}.guild-discovery-actions-v18 button{flex:1;min-width:95px}.guild-application-row-v18{align-items:stretch}.guild-search-toolbar-v18 input{min-width:100%}}
+
+/* Timer alert fallback is scoped to the current signed-in browser */
+.timer-reminder-toggle.is-local {border-style:dashed;border-color:var(--warning);}

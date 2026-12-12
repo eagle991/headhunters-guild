@@ -41,7 +41,7 @@ async function loadPlayerItems(savedDraft) {
                 else playerItemSelections[sec] = { id: Number(v), enh: 0 };
             }
             if (res.data.status === 'approved') {
-                if (ss) ss.innerHTML = '<span class="status-badge status-approved">Подтверждено</span>';
+                if (ss) ss.innerHTML = '<span class="status-badge status-approved">Подтверждено</span>'+ (res.data.pendingChanges?' <span class="status-badge status-pending">Новые изменения на проверке</span>':'');
                 if (f) f.classList.add('hidden');
                 if (am) am.classList.remove('hidden');
                 if (es) es.classList.add('hidden');
@@ -577,4 +577,11 @@ async function deleteEquipmentSection(name) {
         if (res.success) { alert('✅ ' + res.message); loadEquipmentSectionsDynamic(); loadAuctionSectionsDynamic(); }
         else alert('❌ ' + res.message);
     } catch (e) { if (!clientScopeCurrent_(task) || isClientScopeError_(e)) return; alert('❌ Ошибка: ' + e.message); }
+}
+
+// TEST86: allow revising an approved set without replacing it until guild approval.
+function showEquipmentEditForm86(){
+    const form=document.getElementById('equipmentForm'),approved=document.getElementById('equipmentApprovedMessage');
+    if(form)form.classList.remove('hidden');
+    if(approved)approved.classList.add('hidden');
 }
