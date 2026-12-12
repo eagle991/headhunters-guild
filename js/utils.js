@@ -541,7 +541,10 @@ async function checkForUpdates() {
         if (!clientScopeCurrent_(scope)) return;
         if (res.success && res.version) {
             if (res.version !== APP_VERSION) {
-                if (lastKnownVersion !== res.version && confirm('Версия сервера отличается от версии сайта. Обновить страницу?')) forceReload();
+                // A reload cannot update an old Apps Script deployment. Avoid a
+                // reload loop; the normal API gate displays the exact mismatch.
+                if (lastKnownVersion !== res.version && typeof console !== 'undefined')
+                    console.warn(releaseMismatch(res.version).message);
                 lastKnownVersion = res.version;
                 return;
             }

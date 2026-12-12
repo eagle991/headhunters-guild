@@ -161,8 +161,15 @@ function rawApiRequest(payload, sessionToken) {
     return pending.then(response => response.clone());
 }
 function releaseMismatch(serverVersion) {
-    const backend = typeof serverVersion === 'string' && serverVersion ? serverVersion : 'неизвестна';
-    return {success:false,code:'CLIENT_VERSION_MISMATCH',message:'Версии сайта и сервера различаются: сайт ' + APP_VERSION + ', сервер ' + backend + '. Опубликуйте оба компонента из одной сборки TEST96 и обновите развертывание Apps Script.'};
+    const backend = typeof serverVersion === 'string' && /^18\.0-(?:test[0-9]+|final)$/.test(serverVersion)
+        ? serverVersion : 'неизвестна';
+    // Derive the release label from the running frontend, never a hard-coded old test.
+    const release = /^18\.0-test[0-9]+$/.test(APP_VERSION)
+        ? APP_VERSION.replace('18.0-', '').toUpperCase() : APP_VERSION;
+    return {success:false,code:'CLIENT_VERSION_MISMATCH',clientVersion:APP_VERSION,serverVersion:backend,
+        message:'Версии сайта и сервера различаются: сайт ' + APP_VERSION + ', сервер ' + backend +
+            '. Установите frontend и backend из одной сборки ' + release +
+            '. В Apps Script: Развернуть → Управление развертываниями → Изменить → Новая версия → Развернуть. Проверьте адрес /exec в js/config.js.'};
 }
 function snapshotApiPayload_(payload) {
     // Transport accepts JSON data. Detach nested form objects before a release
@@ -170,14 +177,16 @@ function snapshotApiPayload_(payload) {
     return JSON.parse(JSON.stringify(payload));
 }
 function verifyApiRelease() {
-    if (typeof SCRIPT_URL_BASE === 'string' && SCRIPT_URL_BASE === 'REPLACE_WITH_TEST_APPS_SCRIPT_URL') return Promise.resolve({success:false,code:'BACKEND_NOT_CONFIGURED',message:'Сервер TEST 59 ещё не подключён. Используется только предпросмотр интерфейса.'});
+    if (typeof SCRIPT_URL_BASE === 'string' && SCRIPT_URL_BASE === 'REPLACE_WITH_TEST_APPS_SCRIPT_URL') return Promise.resolve({success:false,code:'BACKEND_NOT_CONFIGURED',message:'Адрес Apps Script не задан. Укажите актуальный /exec в js/config.js и опубликуйте сервер из этой же сборки.'});
     if (Date.now() < releaseVerifiedUntil) return Promise.resolve(null);
     if (!releaseProbe) {
         releaseProbe = (async () => {
             const response = guardClientResponse_(await rawApiRequest({action:'getVersion'},null), null, 'getVersion');
             const result = await response.json();
             if (result.success === false && ['MIGRATION_MAINTENANCE','DATABASE_NOT_CONFIGURED','SERVER_BUSY','RUNTIME_NOT_READY'].includes(result.code)) return result;
-            if (result.success !== true || result.version !== APP_VERSION) return releaseMismatch(result.version);
+            if (result.success !== true) return {success:false,code:'SERVER_VERSION_UNAVAILABLE',
+                message:'Сервер не подтвердил версию. Проверьте опубликованное развертывание Apps Script и доступ к /exec. Запись заблокирована.'};
+            if (result.version !== APP_VERSION) return releaseMismatch(result.version);
             releaseVerifiedUntil = Date.now()+60000;
             return null;
         })().finally(() => { releaseProbe = null; });
@@ -187,7 +196,7 @@ function verifyApiRelease() {
 async function apiRequest(payload, operationScope) {
     payload = snapshotApiPayload_(payload);
     if (payload.action === 'getVersion') {
-        if (typeof SCRIPT_URL_BASE === 'string' && SCRIPT_URL_BASE === 'REPLACE_WITH_TEST_APPS_SCRIPT_URL') return new Response(JSON.stringify({success:false,code:'BACKEND_NOT_CONFIGURED',message:'Сервер TEST 59 ещё не подключён.'}),{headers:{'Content-Type':'application/json'}});
+        if (typeof SCRIPT_URL_BASE === 'string' && SCRIPT_URL_BASE === 'REPLACE_WITH_TEST_APPS_SCRIPT_URL') return new Response(JSON.stringify({success:false,code:'BACKEND_NOT_CONFIGURED',message:'Адрес Apps Script не задан. Укажите актуальный /exec в js/config.js.'}),{headers:{'Content-Type':'application/json'}});
         return guardClientResponse_(await rawApiRequest(payload,null), null, payload.action);
     }
     if (payload.action === 'logoutSession') {
