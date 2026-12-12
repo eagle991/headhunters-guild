@@ -9,13 +9,13 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="RF NEXT">
-    <link rel="manifest" href="manifest.webmanifest?v=18.0-test101&b=sync-3d92ddcc536aa380">
+    <link rel="manifest" href="manifest.webmanifest?v=18.0-test101&b=sync-550be028c4d622fd">
     <link rel="icon" type="image/png" href="icons/icon-192.png">
     <link rel="apple-touch-icon" href="icons/icon-180.png">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <title>RF Online Next</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=18.0-test101&b=sync-3d92ddcc536aa380">
+    <link rel="stylesheet" href="css/style.css?v=18.0-test101&b=sync-550be028c4d622fd">
     <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body data-theme="dark">
@@ -41,7 +41,7 @@
             <div class="top-tabs-header">
                 <button class="top-tab-btn active" onclick="switchTopTab('bm','publicTopList',this)">🏆 По БМ</button>
                 <button class="top-tab-btn" onclick="switchTopTab('level','publicTopList',this)">⭐ По Уровню</button>
-                <button class="top-tab-btn" onclick="switchTopTab('dkp','publicTopList',this)">💰 По DKP</button>
+                <button class="top-tab-btn hidden" onclick="switchTopTab('dkp','publicTopList',this)">🏰 DKP гильдии</button>
                 <button class="top-tab-btn" onclick="switchTopTab('absentees','publicTopList',this)">⚠️ Неактивные</button>
                 <button class="top-tab-btn" onclick="switchTopTab('equipTop','publicTopList',this)">🏅 Экипировка</button>
                 <button class="top-tab-btn" onclick="switchTopTab('guilds','publicTopList',this)">🏰 Гильдии</button>
@@ -90,7 +90,7 @@
             <div class="form-group"><label>Код доступа</label><input type="password" id="regPass" required placeholder="Придумайте пароль..."></div>
             <div class="form-group"><label>Ключ (Админ/Мод)</label><input type="password" id="regKey" placeholder="Пусто = Игрок"></div>
             <button type="submit" class="submit-btn" id="regBtn">Зарегистрироваться</button>
-            <div class="recovery-hint">После регистрации настройте восстановление в «Кабинет → Защита аккаунта».</div>
+            <div class="recovery-hint">После регистрации настройте восстановление в «Мой персонаж → Защита аккаунта».</div>
         </form>
         <form id="guestForm" class="hidden" onsubmit="handleAuth(event,'guest')">
             <div style="background:var(--warning-soft);border:1px solid var(--warning);border-radius:var(--radius-sm);padding:8px;margin-bottom:10px;font-size:10px;color:var(--warning);">👁 <b>Гостевой режим</b> — только просмотр.</div>
@@ -167,6 +167,65 @@
         </div>
     </div>
     
+    <div id="guestBanner" class="guest-banner hidden">
+        <div style="flex:1;">👁 <b>Вы в гостевом режиме</b>. <a href="#" onclick="showUpgradeToPlayerModal();return false;" style="color:var(--accent);font-weight:700;">Стать игроком →</a></div>
+    </div>
+    
+    <!-- Основная навигация: данные гильдий никогда не попадают в общие разделы. -->
+    <nav class="tabs rf-primary-nav" id="mainTabs" aria-label="Разделы сайта">
+        <button class="tab-btn active" data-tab="home" onclick="switchMainTab('home',event)">🏠 Главная</button>
+        <button class="tab-btn" data-tab="guilds" onclick="switchMainTab('guilds',event)">🏰 Моя гильдия</button>
+        <button class="tab-btn" data-tab="cabinet" onclick="switchMainTab('cabinet',event)">👤 Мой персонаж</button>
+        <button class="tab-btn" data-tab="players" onclick="switchMainTab('players',event)">🏆 Рейтинги</button>
+        <button class="tab-btn" data-tab="community" onclick="switchMainTab('community',event)">👥 Сообщество</button>
+        <button class="tab-btn hidden" data-tab="management" id="tabManagementV101" onclick="switchMainTab('management',event)">⚙ Управление</button>
+        <button class="tab-btn" data-tab="info" onclick="switchMainTab('info',event)">ℹ️ О сайте</button>
+        <!-- Стабильные технические маршруты; внутреннее меню гильдии использует их напрямую. -->
+        <button class="tab-btn rf-legacy-nav" data-tab="dkp" onclick="switchMainTab('dkp',event)">DKP гильдии</button>
+        <button class="tab-btn rf-legacy-nav" data-tab="auction" onclick="switchMainTab('auction',event)">Аукционы гильдии</button>
+        <button class="tab-btn rf-legacy-nav" data-tab="queue" onclick="switchMainTab('queue',event)">Очередь гильдии</button>
+        <button class="tab-btn rf-legacy-nav" data-tab="calendar" onclick="switchMainTab('calendar',event)">Рейды гильдии</button>
+        <button class="tab-btn rf-legacy-nav" data-tab="analytics" onclick="switchMainTab('analytics',event)">Статистика</button>
+        <button class="tab-btn hidden rf-legacy-nav" data-tab="guildAdmin" id="tabGuildAdmin" onclick="switchMainTab('guildAdmin',event)">Управление гильдией</button>
+        <button class="tab-btn hidden rf-legacy-nav" data-tab="admin" id="tabAdmin" onclick="switchMainTab('admin',event)">Управление сайтом</button>
+    </nav>
+    <nav id="guildContextNavV101" class="rf-context-nav hidden" aria-label="Разделы моей гильдии">
+        <button type="button" data-guild-section="guilds" onclick="navigateGuildSectionV101_('guilds')">🏰 Обзор</button>
+        <button type="button" data-guild-section="dkp" onclick="navigateGuildSectionV101_('dkp')">💰 DKP</button>
+        <button type="button" data-guild-section="auction" onclick="navigateGuildSectionV101_('auction')">🔨 Аукционы</button>
+        <button type="button" data-guild-section="queue" onclick="navigateGuildSectionV101_('queue')">📦 Очередь</button>
+        <button type="button" data-guild-section="calendar" onclick="navigateGuildSectionV101_('calendar')">📅 Рейды</button>
+        <button type="button" data-guild-section="materials" onclick="navigateGuildSectionV101_('materials')">⚒ Склад и крафт</button>
+        <button type="button" data-guild-section="stats" onclick="navigateGuildSectionV101_('stats')">📊 Статистика</button>
+        <button type="button" data-guild-section="members" onclick="navigateGuildSectionV101_('members')">👥 Состав</button>
+    </nav>
+    <div id="navBreadcrumbV101" class="rf-nav-breadcrumb" role="status" aria-live="polite">Главная</div>
+
+    <!-- 📱 МОБИЛЬНАЯ НАВИГАЦИЯ. На ПК сохраняется полное верхнее меню. -->
+    <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Основные разделы">
+        <button type="button" class="mobile-nav-item active" data-main-tab="home" onclick="RFMobile.openTab('home')" aria-current="page"><span aria-hidden="true">⌂</span><small>Главная</small></button>
+        <button type="button" class="mobile-nav-item" data-main-tab="guilds" onclick="RFMobile.openTab('guilds')"><span aria-hidden="true">♜</span><small>Гильдия</small></button>
+        <button type="button" class="mobile-nav-item" data-main-tab="dkp" onclick="RFMobile.openTab('dkp')"><span aria-hidden="true">◈</span><small>DKP</small></button>
+        <button type="button" class="mobile-nav-item" data-main-tab="auction" onclick="RFMobile.openTab('auction')"><span aria-hidden="true">⚒</span><small>Аукцион</small></button>
+        <button type="button" class="mobile-nav-item" id="mobileNavMore" onclick="RFMobile.toggleMore()" aria-expanded="false" aria-controls="mobileMoreMenu"><span aria-hidden="true">☰</span><small>Ещё</small></button>
+    </nav>
+    <div id="mobileMoreMenu" class="mobile-more-menu" hidden>
+        <div class="mobile-more-header"><strong>Все разделы</strong><button type="button" onclick="RFMobile.closeMore()" aria-label="Закрыть меню">✕</button></div>
+        <div class="mobile-more-grid">
+            <button type="button" data-main-tab="cabinet" onclick="RFMobile.openTab('cabinet')">👤 Мой персонаж</button>
+            <button type="button" data-main-tab="queue" onclick="RFMobile.openTab('queue')">📦 Очередь лута</button>
+            <button type="button" data-main-tab="calendar" onclick="RFMobile.openTab('calendar')">📅 Рейды гильдии</button>
+            <button type="button" data-main-tab="players" onclick="RFMobile.openTab('players')">🏆 Рейтинги</button>
+            <button type="button" data-main-tab="community" onclick="RFMobile.openTab('community')">👥 Сообщество</button>
+            <button type="button" data-main-tab="info" onclick="RFMobile.openTab('info')">ℹ️ Информация</button>
+            <button type="button" data-main-tab="management" onclick="RFMobile.openTab('management')">⚙ Управление</button>
+            <button type="button" data-main-tab="admin" onclick="RFMobile.openTab('admin')">⚙️ Админка сайта</button>
+        </div>
+    </div>
+
+    <!-- 🏠 ГЛАВНАЯ -->
+    <div id="homeContent" class="panel">
+        <div id="announcementsBlock" style="display:none;margin-bottom:12px;"></div>
     <div id="eventTimersBlock" style="margin-bottom:10px;">
     <div class="timer-header-row"><div class="panel-title">⏰ Расписание мероприятий</div>
       <button type="button" class="timer-reminder-toggle" id="timerReminderToggle" onclick="toggleTimerRemindersV18()" hidden>🔕 Все таймеры: выкл.</button>
@@ -181,55 +240,12 @@
     </div>
 </div>
     
-    <div id="guestBanner" class="guest-banner hidden">
-        <div style="flex:1;">👁 <b>Вы в гостевом режиме</b>. <a href="#" onclick="showUpgradeToPlayerModal();return false;" style="color:var(--accent);font-weight:700;">Стать игроком →</a></div>
-    </div>
-    
-    <div class="tabs" id="mainTabs">
-        <button class="tab-btn active" data-tab="home" onclick="switchMainTab('home',event)">🏠 Главная</button>
-        <button class="tab-btn" data-tab="cabinet" onclick="switchMainTab('cabinet',event)">👤 Кабинет</button>
-        <button class="tab-btn" data-tab="dkp" onclick="switchMainTab('dkp',event)">💰 DKP</button>
-        <button class="tab-btn" data-tab="auction" onclick="switchMainTab('auction',event)">🔨 Аукцион</button>
-        <button class="tab-btn" data-tab="queue" onclick="switchMainTab('queue',event)">📦 Очередь</button>
-        <button class="tab-btn" data-tab="calendar" onclick="switchMainTab('calendar',event)">📅 Календарь</button>
-        <button class="tab-btn" data-tab="players" onclick="switchMainTab('players',event)">👥 Игроки</button>
-        <button class="tab-btn" data-tab="guilds" onclick="switchMainTab('guilds',event)">🏰 Гильдии</button>
-        <button class="tab-btn" data-tab="analytics" onclick="switchMainTab('analytics',event)">📊 Аналитика</button>
-        <button class="tab-btn" data-tab="info" onclick="switchMainTab('info',event)">ℹ️ ИНФО</button>
-        <button class="tab-btn hidden" data-tab="guildAdmin" id="tabGuildAdmin" onclick="switchMainTab('guildAdmin',event)">🏰 Админка гильдии</button>
-        <button class="tab-btn hidden" data-tab="admin" id="tabAdmin" onclick="switchMainTab('admin',event)">⚙ Админ</button>
-    </div>
 
-    <!-- 📱 МОБИЛЬНАЯ НАВИГАЦИЯ. На ПК сохраняется полное верхнее меню. -->
-    <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Основные разделы">
-        <button type="button" class="mobile-nav-item active" data-main-tab="home" onclick="RFMobile.openTab('home')" aria-current="page"><span aria-hidden="true">⌂</span><small>Главная</small></button>
-        <button type="button" class="mobile-nav-item" data-main-tab="guilds" onclick="RFMobile.openTab('guilds')"><span aria-hidden="true">♜</span><small>Гильдия</small></button>
-        <button type="button" class="mobile-nav-item" data-main-tab="dkp" onclick="RFMobile.openTab('dkp')"><span aria-hidden="true">◈</span><small>DKP</small></button>
-        <button type="button" class="mobile-nav-item" data-main-tab="auction" onclick="RFMobile.openTab('auction')"><span aria-hidden="true">⚒</span><small>Аукцион</small></button>
-        <button type="button" class="mobile-nav-item" id="mobileNavMore" onclick="RFMobile.toggleMore()" aria-expanded="false" aria-controls="mobileMoreMenu"><span aria-hidden="true">☰</span><small>Ещё</small></button>
-    </nav>
-    <div id="mobileMoreMenu" class="mobile-more-menu" hidden>
-        <div class="mobile-more-header"><strong>Все разделы</strong><button type="button" onclick="RFMobile.closeMore()" aria-label="Закрыть меню">✕</button></div>
-        <div class="mobile-more-grid">
-            <button type="button" data-main-tab="cabinet" onclick="RFMobile.openTab('cabinet')">👤 Кабинет</button>
-            <button type="button" data-main-tab="queue" onclick="RFMobile.openTab('queue')">📦 Очередь лута</button>
-            <button type="button" data-main-tab="calendar" onclick="RFMobile.openTab('calendar')">📅 Мероприятия</button>
-            <button type="button" data-main-tab="players" onclick="RFMobile.openTab('players')">👥 Игроки</button>
-            <button type="button" data-main-tab="analytics" onclick="RFMobile.openTab('analytics')">📊 Аналитика</button>
-            <button type="button" data-main-tab="info" onclick="RFMobile.openTab('info')">ℹ️ Информация</button>
-            <button type="button" data-main-tab="guildAdmin" onclick="RFMobile.openTab('guildAdmin')">🏰 Админка гильдии</button>
-            <button type="button" data-main-tab="admin" onclick="RFMobile.openTab('admin')">⚙️ Админка сайта</button>
-        </div>
-    </div>
-
-    <!-- 🏠 ГЛАВНАЯ -->
-    <div id="homeContent" class="panel">
-        <div id="announcementsBlock" style="display:none;margin-bottom:12px;"></div>
         <div class="top-tabs-container" style="margin-bottom:14px;">
             <div class="top-tabs-header">
                 <button class="top-tab-btn active" onclick="switchTopTab('bm','mainTopList',this)">🏆 По БМ</button>
                 <button class="top-tab-btn" onclick="switchTopTab('level','mainTopList',this)">⭐ По Уровню</button>
-                <button class="top-tab-btn" onclick="switchTopTab('dkp','mainTopList',this)">💰 По DKP</button>
+                <button class="top-tab-btn" onclick="switchTopTab('dkp','mainTopList',this)">🏰 DKP моей гильдии</button>
                 <button class="top-tab-btn" onclick="switchTopTab('absentees','mainTopList',this)">⚠️ Неактивные</button>
                 <button class="top-tab-btn" onclick="switchTopTab('equipTop','mainTopList',this)">🏅 Экипировка</button>
                 <button class="top-tab-btn" onclick="switchTopTab('guilds','mainTopList',this)">🏰 Гильдии</button>
@@ -327,7 +343,7 @@
         <div class="cabinet-section" id="levelSection"><div class="panel-title">📊 Уровень и опыт</div><div id="levelDisplay"></div></div>
         <div class="cabinet-section" id="dailyBonusSection"><div class="panel-title">🎁 Ежедневный бонус</div><div id="dailyBonusDisplay"></div></div>
         <div class="cabinet-section" id="achievementsSection"><div class="panel-title">🏆 Достижения <span id="achievementsCounter" style="font-size:10px;color:var(--text-dim);"></span></div><div id="achievementsList"></div></div>
-        <div class="cabinet-section" id="personalStatsSection"><div class="panel-title">📈 Моя статистика</div><div id="personalStatsDisplay"></div></div>
+        <div class="cabinet-section" id="personalStatsSection"><div class="panel-title">📈 Моя статистика</div><div id="personalStatsDisplay"></div><div id="cabinetAnalyticsMountV101"></div></div>
         <div class="cabinet-section">
             <div class="panel-title">📧 Моя почта</div>
             <div class="form-group"><label>Email</label><input type="email" id="userEmail" placeholder="example@mail.com"></div>
@@ -339,14 +355,7 @@
             <p class="recovery-hint">Подтвердите почту и сохраните секретную фразу заранее, чтобы восстановить пароль без администратора.</p>
             <button type="button" class="btn-edit" id="recoverySettingsOpen">🔑 Настроить восстановление пароля</button>
         </div>
-        <div class="cabinet-section" id="friendsSection">
-            <div class="panel-title">👥 Друзья <span id="friendsCounter" style="font-size:10px;color:var(--text-dim);"></span></div>
-            <div style="display:flex;gap:4px;margin-bottom:8px;">
-                <input type="text" id="addFriendInput" placeholder="Ник друга..." style="flex:1;">
-                <button class="submit-btn" style="width:auto;padding:6px 12px;" onclick="addFriend()">➕</button>
-            </div>
-            <div id="friendsList"></div>
-        </div>
+
         <div class="cabinet-section" id="cosmeticsSection"><div class="panel-title">🛍️ Магазин косметики</div><div id="cosmeticsShopList"></div><div id="cosmeticsMessage" class="message"></div></div>
         <div class="cabinet-section" id="twinksSection"><div class="panel-title">🔗 Твинки</div><div id="twinksInfo"></div></div>
         <div class="cabinet-section">
@@ -373,19 +382,19 @@
     </div>
 
     <!-- 💰 DKP -->
-    <div id="dkpContent" class="panel hidden">
+    <div id="dkpContent" class="panel hidden"><div class="info-hint" id="scopeGuildDkp">🏰 DKP только вашей гильдии</div>
         <div class="dkp-mode-tabs">
-            <button class="dkp-mode-tab active" id="dkpModeGlobal" onclick="switchDkpMode('global')">💼 Мои DKP и рейды</button>
-            <button class="dkp-mode-tab guild-mode" id="dkpModeGuild" onclick="switchDkpMode('guild')">🏰 Гильдейские DKP</button>
+            <button class="dkp-mode-tab active" id="dkpModeGlobal" onclick="switchDkpMode('global')">💼 Мои DKP в гильдии</button>
+            <button class="dkp-mode-tab guild-mode" id="dkpModeGuild" onclick="switchDkpMode('guild')">🏰 Состав и DKP гильдии</button>
         </div>
         <div id="dkpGlobalContent">
             <div class="tabs">
                 <button class="tab-btn active" id="tabDkpMy" onclick="switchDkpTab('my',event)">💼 Мои DKP</button>
-                <button class="tab-btn" id="tabDkpSubmit" onclick="switchDkpTab('submit',event)">📸 Скриншоты</button>
+                <button class="tab-btn hidden" id="tabDkpSubmit" onclick="switchDkpTab('submit',event)">📸 Старые заявки (отключены)</button>
                 <button class="tab-btn" id="tabDkpRating" onclick="switchDkpTab('rating',event)">🏆 Рейтинг</button>
             </div>
             <div id="dkpMyContent">
-                <div class="panel-title">💼 Мои DKP</div>
+                <div class="panel-title">💼 Мои DKP в гильдии</div>
                 <div style="text-align:center;padding:12px;background:var(--bg-soft);border-radius:var(--radius-sm);margin-bottom:10px;border:1px solid var(--border);">
                     <div style="font-size:9px;color:var(--text-dim);text-transform:uppercase;margin-bottom:3px;font-weight:700;font-family:var(--font-display);">Баланс</div>
                     <div id="myDkpBalance" style="font-size:28px;font-family:var(--font-display);color:var(--dkp);font-weight:700;">0</div>
@@ -457,7 +466,7 @@
     </div>
 
     <!-- 🔨 АУКЦИОН -->
-    <div id="auctionContent" class="panel hidden">
+    <div id="auctionContent" class="panel hidden"><div class="info-hint" id="scopeGuildAuction">🏰 Аукционы только вашей гильдии</div>
         <div class="tabs">
             <button class="tab-btn active" id="tabAuctionGuild" onclick="switchAuctionTab('guild',event)">🏰 Торги гильдии (v18)</button>
             <button style="display:none" class="tab-btn" id="tabAuctionActive" onclick="switchAuctionTab('active',event)">🔨 Активные</button>
@@ -573,7 +582,7 @@
     </div>
 
     <!-- 📦 ОЧЕРЕДЬ -->
-    <div id="queueContent" class="panel hidden">
+    <div id="queueContent" class="panel hidden"><div class="info-hint" id="scopeGuildQueue">🏰 Очередь только вашей гильдии</div>
         <div class="tabs">
             <button class="tab-btn active" id="tabQueueList" onclick="switchQueueTab('list',event)">📋 Очередь</button>
             <button class="tab-btn hidden" id="tabQueueAdd" onclick="switchQueueTab('add',event)">➕ Добавить</button>
@@ -607,7 +616,7 @@
             <div id="queueAddMessage" class="message"></div>
         </div>
         <div id="queueMyLootContent" class="hidden">
-            <div class="panel-title">🎁 Мой общий лут</div>
+            <div class="panel-title">🎁 Мой лут в гильдии</div>
             <div id="myUnifiedLootStats" style="margin-bottom:10px;"></div>
             <div class="panel-title" style="font-size:11px;">📜 Полная история</div>
             <div id="myUnifiedLootHistory"></div>
@@ -616,7 +625,19 @@
 
     <!-- 📅 КАЛЕНДАРЬ -->
     <div id="calendarContent" class="panel hidden">
-        <div class="panel-title">📅 Календарь посещений</div>
+        <div class="panel-title">📅 Рейды и посещаемость моей гильдии</div>
+        <div id="guild84MemberTools" style="display:none;margin-bottom:12px;" class="guild-dkp-panel">
+          <div class="panel-title" style="font-size:11px;">📅 Мои рейды и заявки</div>
+          <div class="guild-actions-bar" style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="guild-action-btn-mini" onclick="guild84MemberLoad('raids')">Рейды / запись</button>
+            <button type="button" class="guild-action-btn-mini" onclick="guild84MemberLoad('absences')">Мои отсутствия</button>
+            <button type="button" class="guild-action-btn-mini" onclick="guild84MemberLoad('wishes')">Мои желаемые предметы</button>
+            <button type="button" class="guild-action-btn-mini" onclick="guild84Create('absences',true)">➕ Сообщить об отсутствии</button>
+            <button type="button" class="guild-action-btn-mini" onclick="guild84Create('wishes',true)">➕ Пожелать предмет</button>
+          </div>
+          <div id="guild84MemberResult" aria-live="polite"></div>
+        </div>
+
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:flex-end;">
             <div class="form-group" style="flex:1;min-width:100px;margin-bottom:0;"><label>С даты</label><input type="date" id="calendarStartDate"></div>
             <div class="form-group" style="flex:1;min-width:100px;margin-bottom:0;"><label>По дату</label><input type="date" id="calendarEndDate"></div>
@@ -630,6 +651,15 @@
 
     <!-- 👥 ИГРОКИ -->
     <div id="playersContent" class="panel hidden">
+        <div class="panel-title">🏆 Рейтинги</div>
+        <div class="rf-context-nav" role="group" aria-label="Виды рейтинга">
+            <button type="button" id="rankingPlayersBtnV101" class="active" onclick="showRankingV101_('players')">👥 Игроки</button>
+            <button type="button" id="rankingGuildsBtnV101" onclick="showRankingV101_('guilds')">🏰 Гильдии</button>
+        </div>
+        <div id="guildRankingsPanelV101" class="hidden">        <div class="chart-container" style="margin-bottom:12px;">
+            <div class="chart-title">🏆 Рейтинг гильдий</div>
+            <div id="guildsRatingList"></div>
+        </div></div>
         <div id="playersList"><div class="panel-title">🏅 Рейтинг игроков</div><div id="rankingList" class="ranking-list"></div></div>
         <div id="compareView" class="hidden">
             <button class="btn-back" onclick="backToRanking()">← Назад</button>
@@ -641,25 +671,52 @@
         </div>
     </div>
 
-    <!-- 🏰 ГИЛЬДИИ -->
+    <!-- 👥 СОOБЩЕСТВО: поиск гильдий и друзей, отдельно от приватной экономики -->
+    <section id="communityContent" class="panel hidden" aria-label="Сообщество">
+        <div class="panel-title">👥 Сообщество</div>
+        <p class="info-hint">Здесь можно искать гильдии, отправлять заявки, принимать приглашения и общаться с друзьями.</p>
+        <div class="panel-title">🏰 Поиск и вступление в гильдию</div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+            <button class="submit-btn" style="flex:1;min-width:140px;" onclick="showCreateGuildModal()">➕ Создать гильдию</button>
+            <button class="submit-btn" style="flex:1;min-width:140px;" onclick="loadGuilds()">🔄 Обновить</button>
+            <button class="submit-btn" style="flex:1;min-width:140px;" onclick="showMyInvitationsModal()">📨 Мои приглашения</button>
+            <button class="submit-btn" style="flex:1;min-width:140px;" onclick="showGuildMyApplicationsV18_()">📋 Мои заявки</button>
+        </div>
+        <div class="panel-title" style="font-size:11px;">🔎 Найти гильдию</div>
+        <div class="guild-search-toolbar-v18">
+            <input id="guildSearchInput" type="search" maxlength="60" autocomplete="off" placeholder="Название гильдии, лидер или описание" oninput="renderGuildSearchCatalogV18_()">
+            <span id="guildSearchResultsV18" role="status">Поиск по списку гильдий</span>
+        </div>
+        <div id="guildsList"></div>
+        <div class="cabinet-section" id="friendsSection">
+            <div class="panel-title">👥 Друзья <span id="friendsCounter" style="font-size:10px;color:var(--text-dim);"></span></div>
+            <div style="display:flex;gap:4px;margin-bottom:8px;">
+                <input type="text" id="addFriendInput" placeholder="Ник друга..." style="flex:1;">
+                <button class="submit-btn" style="width:auto;padding:6px 12px;" onclick="addFriend()">➕</button>
+            </div>
+            <div id="friendsList"></div>
+        </div>
+    </section>
+
+    <!-- ⚙️ УПРАВЛЕНИЕ: видимость и серверные права определяются отдельно. -->
+    <section id="managementContent" class="panel hidden" aria-label="Управление">
+        <div class="panel-title">⚙ Управление</div>
+        <div class="rf-nav-card-grid">
+            <button type="button" id="manageGuildEntryV101" class="rf-nav-card hidden" onclick="switchMainTab('guildAdmin',event)"><strong>🏰 Управление своей гильдией</strong><small>Состав, заявки, DKP, рейды, проверка, аудит и настройки только своей гильдии</small></button>
+            <button type="button" id="manageSiteEntryV101" class="rf-nav-card hidden" onclick="switchMainTab('admin',event)"><strong>🛡 Управление сайтом</strong><small>Глобальная экономика, пользователи, каталоги, объявления и система — только главный администратор</small></button>
+        </div>
+    </section>
+
+    <!-- 🏰 МОЯ ГИЛЬДИЯ -->
     <div id="guildsContent" class="panel hidden">
-        <div class="panel-title">🏰 Гильдии</div>
+        <div class="panel-title">🏰 Моя гильдия</div>
+        <div class="info-hint">DKP, аукционы, очередь и склад доступны только в пределах вашей гильдии.</div>
         <div id="inactiveGuildsPanel" style="display:none;"></div>
         <div id="myGuildBlock" style="margin-bottom:12px;"></div>
-        <div id="guild84MemberTools" style="display:none;margin-bottom:12px;" class="guild-dkp-panel">
-          <div class="panel-title" style="font-size:11px;">📅 Мои рейды и заявки</div>
-          <div class="guild-actions-bar" style="display:flex;flex-wrap:wrap;gap:8px;">
-            <button type="button" class="guild-action-btn-mini" onclick="guild84MemberLoad('raids')">Рейды / запись</button>
-            <button type="button" class="guild-action-btn-mini" onclick="guild84MemberLoad('absences')">Мои отсутствия</button>
-            <button type="button" class="guild-action-btn-mini" onclick="guild84MemberLoad('wishes')">Мои желаемые предметы</button>
-            <button type="button" class="guild-action-btn-mini" onclick="guild84Create('absences',true)">➕ Сообщить об отсутствии</button>
-            <button type="button" class="guild-action-btn-mini" onclick="guild84Create('wishes',true)">➕ Пожелать предмет</button>
-          </div>
-          <div id="guild84MemberResult" aria-live="polite"></div>
-        </div>
+        <div id="guildStatsMountV101" class="hidden"></div>
         <div id="guildQuickActions" style="display:none;margin-bottom:12px;">
             <div class="guild-dkp-panel">
-                <div class="panel-title" style="font-size:11px;">⚡ Быстрые действия лидера</div>
+                <div class="panel-title" style="font-size:11px;">⚡ Быстрые действия управления</div>
                 <div class="guild-actions-bar">
                     <button class="guild-action-btn-mini" onclick="showGuildDkpHistoryModal()">💰 DKP</button>
                     <button class="guild-action-btn-mini" onclick="openGuildAdminTabV18('events')">🎯 Мероприятия</button>
@@ -670,13 +727,8 @@
                 </div>
             </div>
         </div>
-        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-            <button class="submit-btn" style="flex:1;min-width:140px;" onclick="showCreateGuildModal()">➕ Создать гильдию</button>
-            <button class="submit-btn" style="flex:1;min-width:140px;" onclick="loadGuilds()">🔄 Обновить</button>
-            <button class="submit-btn" style="flex:1;min-width:140px;" onclick="showMyInvitationsModal()">📨 Мои приглашения</button>
-            <button class="submit-btn" style="flex:1;min-width:140px;" onclick="showGuildMyApplicationsV18_()">📋 Мои заявки</button>
-        </div>
-        <div class="panel" id="guildMaterialsPanel" style="margin-bottom:14px;">
+
+        <div class="panel hidden" id="guildMaterialsPanel" style="margin-bottom:14px;">
           <div class="panel-title">📦 Гильдбанк материалов и крафт (TEST-72)</div>
           <div style="font-size:11px;color:var(--text-dim);margin-bottom:10px;">Операции учитываются после подтверждения офицером. Сайт не переносит предметы внутри игры.</div>
           <button type="button" class="submit-btn" onclick="loadGuildMaterialsV18()">🔄 Обновить материалы</button>
@@ -702,16 +754,8 @@
             <button type="button" class="submit-btn" onclick="createGuildRecipeV18()">⚒️ Добавить рецепт</button>
           </div>
         </div>
-        <div class="chart-container" style="margin-bottom:12px;">
-            <div class="chart-title">🏆 Рейтинг гильдий</div>
-            <div id="guildsRatingList"></div>
-        </div>
-        <div class="panel-title" style="font-size:11px;">🔎 Найти гильдию</div>
-        <div class="guild-search-toolbar-v18">
-            <input id="guildSearchInput" type="search" maxlength="60" autocomplete="off" placeholder="Название гильдии, лидер или описание" oninput="renderGuildSearchCatalogV18_()">
-            <span id="guildSearchResultsV18" role="status">Поиск по списку гильдий</span>
-        </div>
-        <div id="guildsList"></div>
+
+
     </div>
 
     <!-- 📊 АНАЛИТИКА -->
@@ -792,7 +836,15 @@
                 </div>
             </div>
         </div>
-        <div class="tabs" style="margin-top:12px;">
+        <nav id="guildAdminGroupNavV101" class="rf-group-nav" aria-label="Задачи управления гильдией">
+            <button type="button" data-guild-admin-group="members" onclick="switchGuildAdminGroupV101_('members')">👥 Состав и приглашения</button>
+            <button type="button" data-guild-admin-group="dkp" onclick="switchGuildAdminGroupV101_('dkp')">💰 DKP и лут</button>
+            <button type="button" data-guild-admin-group="raids" onclick="switchGuildAdminGroupV101_('raids')">📅 Рейды</button>
+            <button type="button" data-guild-admin-group="profiles" onclick="switchGuildAdminGroupV101_('profiles')">🛡 Персонажи</button>
+            <button type="button" data-guild-admin-group="audit" onclick="switchGuildAdminGroupV101_('audit')">🧾 Аудит</button>
+            <button type="button" data-guild-admin-group="settings" onclick="switchGuildAdminGroupV101_('settings')">⚙ Настройки</button>
+        </nav>
+        <div class="tabs rf-subtabs" style="margin-top:12px;">
             <button class="tab-btn active" id="tabGuildAdminMembers" onclick="switchGuildAdminTab('members',event)">👥 Участники</button>
             <button class="tab-btn" id="tabGuildAdminDkp" onclick="switchGuildAdminTab('dkp',event)">💰 DKP</button>
             <button class="tab-btn" id="tabGuildAdminEvents" onclick="switchGuildAdminTab('events',event)">🎯 Мероприятия</button>
@@ -801,7 +853,9 @@
             <button class="tab-btn" id="tabGuildAdminGear" onclick="switchGuildAdminTab('gear',event)">🛡 ТИР экипировки</button>
             <button class="tab-btn" id="tabGuildAdminReview" onclick="switchGuildAdminTab('review',event)">✅ Изменения игроков</button>
             <button class="tab-btn" id="tabGuildAdminFreshness" onclick="switchGuildAdminTab('freshness',event)">📅 Обновления игроков</button>
+            <button class="tab-btn" id="tabGuildAdminHistory" onclick="switchGuildAdminTab('history',event)">📜 История и напоминания</button>
             <button class="tab-btn" id="tabGuildAdminPlanner" onclick="switchGuildAdminTab('planner',event)">📋 Планирование</button>
+            <button class="tab-btn" id="tabGuildAdminAudit" onclick="switchGuildAdminTab('audit',event)">🧾 Аудит и резервные копии</button>
             <button class="tab-btn" id="tabGuildAdminInvites" onclick="switchGuildAdminTab('invites',event)">📨 Приглашения</button>
         </div>
         <div id="guildAdminMembersContent"><div class="panel-title" style="font-size:11px;">👥 Участники</div><div id="guildAdminMembersList"></div></div>
@@ -864,19 +918,35 @@
             <div id="guildFreshnessList"></div>
         </div>
         <div id="guildAdminPlannerContent" class="hidden">
-          <div class="panel-title">Планирование гильдии</div>
-          <div class="info-hint">Рейды, заявки на отсутствие, желаемые предметы и журнал. Все данные ограничены вашей гильдией.</div>
-          <div class="guild-actions-bar" style="display:flex;flex-wrap:wrap;gap:8px;">
+          <div class="panel-title">📅 Планирование, записи и посещаемость</div>
+          <div class="info-hint">Рейды и заявки ограничены участниками вашей гильдии.</div>
+          <div class="guild-actions-bar rf-action-grid">
             <button class="guild-action-btn-mini" onclick="guild84Load('raids')">Рейды</button>
             <button class="guild-action-btn-mini" onclick="guild84Load('signups')">Записи на рейды</button>
             <button class="guild-action-btn-mini" onclick="guild84Load('absences')">Отсутствия</button>
             <button class="guild-action-btn-mini" onclick="guild84Load('wishes')">Список желаний</button>
-            <button class="guild-action-btn-mini" onclick="guild84Load('reminders')">Обновления профилей</button>
-            <button class="guild-action-btn-mini" onclick="guild84Load('weak_gear')">Слабая экипировка</button>
             <button class="guild-action-btn-mini" onclick="guild84Load('attendance')">Посещаемость DKP</button>
             <button class="guild-action-btn-mini" onclick="guild84Load('raid_attendance')">Фактическая посещаемость рейдов</button>
-            <button class="guild-action-btn-mini" onclick="guild86ShowPlayerHistory()">История персонажа</button>
             <button class="guild-action-btn-mini" onclick="guild84Load('raid_dkp')">Рейды ↔ DKP</button>
+          </div>
+          <div class="guild-actions-bar rf-action-grid">
+            <button class="guild-action-btn-mini" onclick="guild84Create('raids')">➕ Новый рейд</button>
+            <button class="guild-action-btn-mini" onclick="guild84Create('absences')">➕ Заявка на отсутствие</button>
+            <button class="guild-action-btn-mini" onclick="guild84Create('wishes')">➕ Желаемый предмет</button>
+          </div>
+        </div>
+        <div id="guildAdminHistoryContent" class="hidden">
+          <div class="panel-title">📜 История, актуальность профилей и экипировки</div>
+          <div class="guild-actions-bar rf-action-grid">
+            <button class="guild-action-btn-mini" onclick="guild84Load('reminders')">Обновления профилей</button>
+            <button class="guild-action-btn-mini" onclick="guild84Load('weak_gear')">Слабая экипировка</button>
+            <button class="guild-action-btn-mini" onclick="guild86ShowPlayerHistory()">История персонажа</button>
+          </div>
+        </div>
+        <div id="guildAdminAuditContent" class="hidden">
+          <div class="panel-title">🧾 Аудит DKP и аукционов</div>
+          <div class="info-hint">Сверка финансовой истории, журнал, безопасные снимки и экспорт только своей гильдии. Исправления выполнять лишь после проверки.</div>
+          <div class="guild-actions-bar rf-action-grid">
             <button class="guild-action-btn-mini" onclick="guild84Load('audit')">Журнал действий</button>
             <button class="guild-action-btn-mini" onclick="guild87ShowManualCorrections()">↩ Исправить ручные DKP</button>
             <button class="guild-action-btn-mini" onclick="guild90FinancialAuditPage(0)">🔍 Проверить DKP и аукционы</button>
@@ -886,17 +956,15 @@
             <button class="guild-action-btn-mini" onclick="guild95ShowReservePreflight()">🛡️ Проверить резерв DKP</button>
             <button class="guild-action-btn-mini" onclick="guild84Load('snapshots')">Снимки данных</button>
           </div>
-          <div class="guild-actions-bar" style="display:flex;flex-wrap:wrap;gap:8px;">
-            <button class="guild-action-btn-mini" onclick="guild84Create('raids')">➕ Новый рейд</button>
-            <button class="guild-action-btn-mini" onclick="guild84Create('absences')">➕ Заявка на отсутствие</button>
-            <button class="guild-action-btn-mini" onclick="guild84Create('wishes')">➕ Желаемый предмет</button>
-            <button class="guild-action-btn-mini" onclick="guild84Snapshot()">📦 Создать снимок</button><button class="guild-action-btn-mini" onclick="guild86DownloadBackup()">⬇️ Выгрузить данные гильдии (JSON)</button>
+          <div class="guild-actions-bar rf-action-grid">
+            <button class="guild-action-btn-mini" onclick="guild84Snapshot()">📦 Создать снимок</button>
+            <button class="guild-action-btn-mini" onclick="guild86DownloadBackup()">⬇️ Выгрузить данные гильдии (JSON)</button>
           </div>
-          <div id="guild84Result" aria-live="polite"></div>
         </div>
+        <div id="guild84Result" class="hidden" aria-live="polite"></div>
         <div id="guildAdminInvitesContent" class="hidden">
             <div class="panel-title" style="font-size:11px;">📋 Заявки игроков на вступление</div>
-            <div class="guild-application-hint-v18">Игроки отправляют заявки через «Гильдии → Найти гильдию». Здесь лидер или офицер с разрешением «Приглашения» принимает либо отклоняет их.</div>
+            <div class="guild-application-hint-v18">Игроки отправляют заявки через «Сообщество → Поиск гильдий». Здесь лидер или офицер с разрешением «Приглашения» принимает либо отклоняет их.</div>
             <div class="guild-actions-bar"><button type="button" class="guild-action-btn-mini" onclick="loadGuildPendingApplicationsV18_()">🔄 Обновить заявки</button></div>
             <div id="guildAdminApplicationsListV18" style="margin-bottom:16px;"></div>
             <div class="panel-title" style="font-size:11px;">📨 Приглашения игрокам</div>
@@ -911,9 +979,17 @@
         </div>
     </div>
 
-    <!-- ⚙ АДМИНКА -->
+    <!-- ⚙ АДМИНКА САЙТА -->
     <div id="adminContent" class="panel hidden">
-        <div class="tabs">
+        <nav id="adminGroupNavV101" class="rf-group-nav" aria-label="Разделы управления сайтом">
+            <button type="button" data-site-admin-group="accounts" onclick="switchSiteAdminGroupV101_('accounts')">👥 Пользователи</button>
+            <button type="button" data-site-admin-group="catalogs" onclick="switchSiteAdminGroupV101_('catalogs')">🗂 Каталоги</button>
+            <button type="button" data-site-admin-group="content" onclick="switchSiteAdminGroupV101_('content')">📢 Контент и события</button>
+            <button type="button" data-site-admin-group="audit" onclick="switchSiteAdminGroupV101_('audit')">📝 Аудит</button>
+            <button type="button" data-site-admin-group="system" onclick="switchSiteAdminGroupV101_('system')">⚙ Система</button>
+            <button type="button" data-site-admin-group="economy" onclick="switchSiteAdminGroupV101_('economy')">💰 Общая экономика</button>
+        </nav>
+        <div class="tabs rf-subtabs">
             <button style="display:none" class="tab-btn" id="tabAdminDkpPending" onclick="switchAdminTab('dkpPending',event)">💰 Заявки</button>
             <button class="tab-btn" id="tabAdminEvents" onclick="switchAdminTab('events',event)">🎯 Мероприятия</button>
             <button style="display:none" class="tab-btn" id="tabAdminDkpAdjust" onclick="switchAdminTab('dkpAdjust',event)">💵 Ручное</button>
@@ -928,7 +1004,17 @@
             <button class="tab-btn" id="tabAdminMissing" onclick="switchAdminTab('missing',event)">📋 Пробелы</button>
             <button class="tab-btn" id="tabAdminExport" onclick="switchAdminTab('export',event)">📤 Экспорт</button>
             <button class="tab-btn" id="tabAdminTwinks" onclick="switchAdminTab('twinks',event)">🔗 Твинки</button>
+            <button class="tab-btn hidden" id="tabAdminEconomy" onclick="switchAdminTab('economy',event)">💰 Общая экономика</button>
             <button class="tab-btn hidden" id="tabAdminUpdates" onclick="switchAdminTab('updates',event)">⬆ Обновления</button>
+        </div>
+        <div id="adminEconomyContent" class="hidden">
+            <div class="panel-title">💰 Общие DKP, аукционы и очередь — только администратор сайта</div>
+            <div class="info-hint">Старые общие таблицы отображаются отдельно от гильдейских и только для просмотра. Для корректировок используйте проверенные инструменты и резервную копию.</div>
+            <button type="button" class="submit-btn" style="width:auto;margin:8px 0" onclick="loadSiteGlobalEconomyV101()">↻ Обновить обзор</button>
+            <div id="siteGlobalEconomyStatus" role="status"></div>
+            <div class="guild-dkp-panel"><div class="panel-title">💰 Общие DKP</div><div id="siteGlobalEconomyDKP"></div></div>
+            <div class="guild-dkp-panel"><div class="panel-title">🔨 Общие аукционы</div><div id="siteGlobalEconomyAuctions"></div></div>
+            <div class="guild-dkp-panel"><div class="panel-title">📦 Общая очередь</div><div id="siteGlobalEconomyQueue"></div></div>
         </div>
         <div id="adminPlayersContent"><div class="info-hint">Подтверждения характеристик, экипировки и навыков перенесены в «Админка гильдии → Изменения игроков». Главный администратор управляет сайтом, а не утверждает заявки чужих гильдий.</div></div>
         <div id="adminSkillsPendingContent" class="hidden"><div id="pendingSkillsList"></div></div>
@@ -1546,38 +1632,40 @@
 </div>
 
 <!-- 📜 ПОДКЛЮЧЕНИЕ МОДУЛЕЙ -->
-<script src="js/config.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/api.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/utils.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/auth.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/tabs.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/player.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/skills.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/equipment.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/dkp.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/auction.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/auction-review97.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/auction-evidence98.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/queue.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/calendar.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/guild.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/guild-requests.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/guild-admin.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/guild-development.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/materials.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/notifications.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/announcements.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/timers.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/timer-reminders.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/ocr-digits.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/ocr.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/admin.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/release-updater.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/analytics.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/info.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/mobile.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/password-recovery.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
-<script src="js/app.js?v=18.0-test101&b=sync-3d92ddcc536aa380"></script>
+<script src="js/config.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/api.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/utils.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/auth.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/tabs.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/player.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/skills.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/equipment.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/dkp.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/auction.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/auction-review97.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/auction-evidence98.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/queue.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/calendar.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/guild.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/guild-requests.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/guild-admin.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/guild-development.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/materials.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/notifications.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/announcements.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/timers.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/timer-reminders.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/ocr-digits.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/ocr.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/admin.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/site-economy.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/release-updater.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/analytics.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/info.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/navigation-layout.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/mobile.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/password-recovery.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/app.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
 
 </body>
 </html>

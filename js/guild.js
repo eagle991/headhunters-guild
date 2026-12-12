@@ -47,6 +47,7 @@ async function loadMyGuild() {
             const tabGuildAdmin = document.getElementById('tabGuildAdmin');
             if (tabGuildAdmin) tabGuildAdmin.classList.add('hidden');
         }
+        if (typeof refreshNavigationAccessV101_ === 'function') refreshNavigationAccessV101_();
         const nextGuild = JSON.stringify(window._myGuild ? [window._myGuild.id,window._myGuild.role] : null);
         if (previousGuild !== nextGuild && typeof refreshClientGuildViews_ === 'function') refreshClientGuildViews_();
     } catch (e) { if (!uiCurrent()) return; console.error('loadMyGuild error:', e); block.innerHTML = '<div class="empty-state">Ошибка загрузки</div>'; }

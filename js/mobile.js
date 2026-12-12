@@ -12,7 +12,10 @@ const RFMobile = (() => {
         });
         document.querySelectorAll('#mobileMoreMenu [data-main-tab]').forEach(button => {
             const source = document.querySelector('#mainTabs .tab-btn[data-tab="' + button.dataset.mainTab + '"]');
-            button.hidden = !!(source && source.classList.contains('hidden'));
+            button.hidden = !!(source && source.classList.contains('hidden')) ||
+                (button.dataset.mainTab === 'admin' && currentRole !== 'Админ') ||
+                (button.dataset.mainTab === 'management' && !(currentRole === 'Админ' ||
+                    (window._myGuild && ['leader','officer'].includes(window._myGuild.role))));
             button.classList.toggle('active', button.dataset.mainTab === tab);
         });
         const more = get('mobileNavMore');

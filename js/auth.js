@@ -240,7 +240,7 @@ function showMainScreen() {
     }
     
     const tabAdmin = document.getElementById('tabAdmin');
-    if (tabAdmin) tabAdmin.classList.toggle('hidden', !(currentRole === 'Админ' || currentRole === 'Модератор'));
+    if (tabAdmin) tabAdmin.classList.toggle('hidden', currentRole !== 'Админ');
     const tabAdminUsers = document.getElementById('tabAdminUsers');
     if (tabAdminUsers) tabAdminUsers.classList.toggle('hidden', currentRole !== 'Админ');
     

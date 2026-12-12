@@ -30,7 +30,7 @@ async function loadGuildAdmin(tab = 'members') {
     document.getElementById('guildAdminName').innerText = guild.name;
     document.getElementById('guildAdminRole').innerText = guild.role === 'leader' ? '👑 Лидер' : '⭐ Офицер';
     document.getElementById('guildAdminMembersCount').innerText = '—';
-    if (!['members','dkp','events','pending','settings','gear','invites','freshness','review','planner'].includes(tab)) tab = 'members';
+    if (!['members','dkp','events','pending','settings','gear','invites','freshness','review','planner','audit','history'].includes(tab)) tab = 'members';
     switchGuildAdminTab(tab, null);
     try {
         const r = await apiRequest({ action: 'getGuildInfo', guildId: guild.id }, uiScope);

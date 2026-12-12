@@ -14,7 +14,7 @@ function resetClientNavigationState_() {
     switchAdminTab('settings', null, options);
     switchGuildAdminTab('members', null, options);
     const submit = document.getElementById('tabDkpSubmit');
-    if (submit) submit.classList.remove('hidden');
+    if (submit) submit.classList.add('hidden'); // guild requests use the guild screenshot flow
     const add = document.getElementById('tabQueueAdd');
     if (add) add.classList.add('hidden');
     const players = document.getElementById('playersList');
@@ -27,7 +27,20 @@ function resetClientNavigationState_() {
     invalidateClientTask_('analytics:compare');
 }
 
+function siteScopedEconomyTitleV101_() {
+    const guild = typeof window !== 'undefined' ? window._myGuild : null;
+    const name = guild && guild.name ? String(guild.name) : 'Нет выбранной гильдии';
+    for (const [id,label] of [['scopeGuildDkp','DKP'],['scopeGuildAuction','Аукционы'],['scopeGuildQueue','Очередь']]) {
+        const node = document.getElementById(id);
+        if (node) node.textContent = '🏰 '+label+' — '+name+' (только ваша гильдия)';
+    }
+}
 function switchMainTab(t, e, options = {}) {
+    if (t === 'analytics') t = 'cabinet'; // legacy analytics deep link -> personal character stats
+    if (t === 'admin' && currentRole !== 'Админ') t = 'home';
+    if (t === 'management' && !(currentRole === 'Админ' || (window._myGuild && ['leader','officer'].includes(window._myGuild.role)))) t = 'home';
+    if (t === 'guildAdmin' && !(window._myGuild && ['leader','officer'].includes(window._myGuild.role))) t = 'guilds';
+    siteScopedEconomyTitleV101_();
     window._mainTabV18 = t;
     const releaseTab = document.getElementById('tabAdminUpdates');
     if (releaseTab) releaseTab.classList.toggle('hidden', currentRole !== 'Админ');
@@ -36,7 +49,7 @@ function switchMainTab(t, e, options = {}) {
     if (selectedMainTab) selectedMainTab.classList.add('active');
     if (typeof RFMobile !== 'undefined') RFMobile.syncNav(t);
     
-    const tabs = ['home', 'cabinet', 'dkp', 'auction', 'queue', 'calendar', 'players', 'guilds', 'analytics', 'info', 'guildAdmin', 'admin'];
+    const tabs = ['home', 'cabinet', 'dkp', 'auction', 'queue', 'calendar', 'players', 'guilds', 'community', 'management', 'analytics', 'info', 'guildAdmin', 'admin'];
     for (let i = 0; i < tabs.length; i++) {
         const c = document.getElementById(tabs[i] + 'Content');
         if (c) {
@@ -47,18 +60,17 @@ function switchMainTab(t, e, options = {}) {
     
     const tabCreate = document.getElementById('tabAuctionCreate');
     if (tabCreate) {
-        if (currentRole === 'Админ' || currentRole === 'Модератор') tabCreate.classList.remove('hidden');
-        else tabCreate.classList.add('hidden');
+        tabCreate.classList.add('hidden'); // guild auction creation is inside the guild panel
     }
+    if (typeof syncNavigationV101_ === 'function') syncNavigationV101_(t);
     if (options.deferLoad === true) return;
     if (t === 'home') { loadAnnouncements(); loadPublicTops(); loadEventTimers(); loadTodayActivity(); loadWeeklyActivity(); loadEventStats(); loadRecentWinners(); }
-    if (t === 'players') loadAllPlayers();
+    if (t === 'players') { loadAllPlayers(); loadGuildsRating(); }
     if (t === 'dkp') {
         loadMyDkp();
-        loadEventsForSelect();
         if (currentDkpMode === 'guild') loadGuildDkp();
         const submitTab = document.getElementById('tabDkpSubmit');
-        if (submitTab) submitTab.classList.toggle('hidden', currentRole === 'Гость');
+        if (submitTab) submitTab.classList.add('hidden'); // old global DKP submission retired
         const submit = document.getElementById('dkpSubmitContent');
         if (currentRole === 'Гость' && submit && !submit.classList.contains('hidden')) switchDkpTab('my', null, {deferLoad:true});
     }
@@ -73,19 +85,18 @@ function switchMainTab(t, e, options = {}) {
         loadDailyBonus();
         loadAchievements();
         loadPersonalStats();
-        loadFriends();
+        if (typeof loadPlayerAnalytics === 'function') loadPlayerAnalytics();
         loadCosmeticsShop();
         loadTwinksInfo();
         loadCharacterScreenshots();
     }
     if (t === 'guilds') {
         loadMyGuild();
-        loadGuilds();
-        loadGuildsRating();
-        loadGuildMaterialsV18();
         if (currentRole === 'Админ') loadInactiveGuilds();
     }
-    if (t === 'analytics') loadAnalytics();
+    if (t === 'community') { loadGuilds(); loadFriends(); }
+    if (t === 'management') { if (typeof refreshNavigationAccessV101_ === 'function') refreshNavigationAccessV101_(); }
+    // Legacy analytics content is rehomed into character and guild screens.
     if (t === 'info') loadInfoContent();
     if (t === 'guildAdmin') {
         if (window._myGuild && (window._myGuild.role === 'leader' || window._myGuild.role === 'officer')) {
@@ -103,7 +114,7 @@ function switchMainTab(t, e, options = {}) {
 }
 
 function switchDkpTab(t, e, options = {}) {
-    if (!['my','submit','rating'].includes(t) || t === 'submit' && currentRole === 'Гость') t = 'my';
+    if (!['my','rating'].includes(t)) t = 'my';
     document.querySelectorAll('#dkpGlobalContent > .tabs .tab-btn').forEach(function(b) { b.classList.remove('active'); });
     const button = document.getElementById({my:'tabDkpMy',submit:'tabDkpSubmit',rating:'tabDkpRating'}[t]);
     if (button) button.classList.add('active');
@@ -115,7 +126,7 @@ function switchDkpTab(t, e, options = {}) {
     if (rating) rating.classList.toggle('hidden', t !== 'rating');
     if (options.deferLoad === true) return;
     if (t === 'my') loadMyDkp();
-    if (t === 'submit') loadEventsForSelect();
+    if (t === 'submit') { if (typeof showGuildSubmitDkpModal === 'function') showGuildSubmitDkpModal(); }
     if (t === 'rating') loadDkpRating();
 }
 
@@ -174,20 +185,23 @@ function switchQueueTab(t, e, options = {}) {
 }
 
 function switchAdminTab(t, e, options = {}) {
+    if (currentRole !== 'Админ' && options.deferLoad !== true) return;
     if(['players','skillsPending','equipmentPending','dkpPending','dkpAdjust'].includes(t)){t='settings';e={target:document.getElementById('tabAdminSettings')};}
     document.querySelectorAll('#adminContent > .tabs .tab-btn').forEach(function(b) { b.classList.remove('active'); });
     const button = document.getElementById('tabAdmin' + t.charAt(0).toUpperCase() + t.slice(1));
     if (button) button.classList.add('active');
     
-    const updatesTab = document.getElementById('tabAdminUpdates');
-    if (updatesTab) updatesTab.classList.toggle('hidden', currentRole !== 'Админ');
-    if (t === 'updates' && currentRole !== 'Админ') { alert('Только глобальный администратор'); return; }
-    const tabs = ['players','skillsPending','equipmentPending','dkpPending','events','dkpAdjust','skills','items','users','settings','features','timers','announcements','log','missing','export','twinks','updates'];
+    for (const id of ['tabAdminUpdates','tabAdminEconomy']) {
+        const node=document.getElementById(id); if(node)node.classList.toggle('hidden',currentRole !== 'Админ');
+    }
+    if (['updates','economy'].includes(t) && currentRole !== 'Админ') { alert('Только глобальный администратор'); return; }
+    const tabs = ['players','skillsPending','equipmentPending','dkpPending','events','dkpAdjust','skills','items','users','settings','features','timers','announcements','log','missing','export','twinks','economy','updates'];
     for (let i = 0; i < tabs.length; i++) {
         const c = document.getElementById('admin' + tabs[i].charAt(0).toUpperCase() + tabs[i].slice(1) + 'Content');
         if (c) c.classList.toggle('hidden', tabs[i] !== t);
     }
     
+    if (typeof syncSiteAdminNavV101_ === 'function') syncSiteAdminNavV101_(t);
     if (options.deferLoad === true) return;
     if (t === 'skills') loadAdminSkills();
     if (t === 'skillsPending') loadPendingSkills();
@@ -204,16 +218,20 @@ function switchAdminTab(t, e, options = {}) {
     if (t === 'missing') loadMissingItemNames();
     if (t === 'twinks') loadAdminTwinksList();
     if (t === 'updates') loadReleaseUpdaterStatus();
+    if (t === 'economy') loadSiteGlobalEconomyV101();
 }
 
 function switchGuildAdminTab(tab, event, options = {}) {
-    const tabs = ['members', 'dkp', 'events', 'pending', 'settings', 'gear', 'freshness', 'review', 'invites', 'planner'];
+    const tabs = ['members', 'dkp', 'events', 'pending', 'settings', 'gear', 'freshness', 'review', 'invites', 'planner', 'audit', 'history'];
     for (const t of tabs) {
         const btn = document.getElementById('tabGuildAdmin' + t.charAt(0).toUpperCase() + t.slice(1));
         const content = document.getElementById('guildAdmin' + t.charAt(0).toUpperCase() + t.slice(1) + 'Content');
         if (btn) btn.classList.toggle('active', t === tab);
         if (content) content.classList.toggle('hidden', t !== tab);
     }
+    const result = document.getElementById('guild84Result');
+    if (result) result.classList.toggle('hidden', tab !== 'planner' && tab !== 'audit' && tab !== 'history');
+    if (typeof syncGuildAdminNavV101_ === 'function') syncGuildAdminNavV101_(tab);
     if (options.deferLoad === true) return;
     if (tab === 'members') loadGuildAdminMembers();
     else if (tab === 'dkp') loadGuildDkpRanking();
