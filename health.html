@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>RF ONLINE NEXT — проверка сервера</title>
+  <style>
+    :root{font:16px/1.5 system-ui,Arial,sans-serif;color-scheme:dark;background:#0b1220;color:#e5e7eb}
+    body{max-width:760px;margin:9vh auto;padding:0 20px}
+    main{border:1px solid #334155;border-radius:16px;padding:24px;background:#151f34}
+    h1{font-size:1.55rem}dt{font-weight:600;margin-top:12px;color:#cbd5e1}dd{margin:2px 0 0;overflow-wrap:anywhere}
+    .ok{color:#86efac}.bad{color:#fca5a5}.warning{color:#fcd34d}
+    button,a{display:inline-block;margin:12px 12px 0 0;padding:9px 13px;border-radius:8px;color:#f8fafc;background:#2563eb;border:0;text-decoration:none;cursor:pointer}
+    small{color:#cbd5e1}code{overflow-wrap:anywhere}
+  </style>
+</head>
+<body>
+<main>
+<h1>Проверка сайта и сервера</h1>
+<p>Безопасная диагностика: проверяется только версия и идентификатор сборки. Данные игроков, DKP и сессия не передаются.</p>
+<dl>
+  <dt>Версия сайта</dt><dd id="frontVersion">—</dd>
+  <dt>Код сборки сайта</dt><dd id="frontBuild">—</dd>
+  <dt>Apps Script /exec</dt><dd id="endpoint">—</dd>
+  <dt>Версия сервера</dt><dd id="serverVersion">—</dd>
+  <dt>Код сборки сервера</dt><dd id="serverBuild">—</dd>
+</dl>
+<p id="status" role="status" class="warning">Подготавливаю проверку…</p>
+<button type="button" id="retry">Проверить заново</button>
+<a href="./">Вернуться на сайт</a>
+<p><small>Если номер одинаковый, но коды сборок различаются, нужно опубликовать оба компонента из одного архива. Пока это не сделано, финансовые операции должны оставаться заблокированными.</small></p>
+</main>
+<script src="js/config.js?v=18.0-test101&b=sync-ee61924cd4def922"></script>
+<script>
+'use strict';
+const out=id=>document.getElementById(id);
+out('frontVersion').textContent=APP_VERSION;
+out('frontBuild').textContent=RELEASE_BUILD_ID;
+out('endpoint').textContent=SCRIPT_URL_BASE;
+async function probe(){
+  out('status').className='warning';out('status').textContent='Проверяю ответ Apps Script…';
+  out('serverVersion').textContent='—';out('serverBuild').textContent='—';
+  try{
+    const response=await fetch(SCRIPT_URL_BASE+'?rf_health='+Date.now(),{
+      method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},cache:'no-store',redirect:'follow',
+      body:JSON.stringify({action:'getVersion',clientVersion:APP_VERSION,clientBuildId:RELEASE_BUILD_ID})
+    });
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    const result=await response.json();
+    if(!result || result.success!==true)throw new Error('Сервер не подтвердил версию');
+    out('serverVersion').textContent=String(result.version||'не указана');
+    out('serverBuild').textContent=String(result.buildId||'не указан');
+    const exact=result.version===APP_VERSION&&result.buildId===RELEASE_BUILD_ID;
+    out('status').className=exact?'ok':'bad';
+    out('status').textContent=exact?'Совпадение подтверждено. Сайт и Apps Script сообщают одинаковую сборку.':
+      'Несовпадение. Не проводите финансовые операции до совместной установки фронтенда и сервера.';
+  }catch(error){
+    out('status').className='bad';
+    out('status').textContent='Не удалось подтвердить ответ сервера: '+String(error&&error.message||error);
+  }
+}
+out('retry').addEventListener('click',probe);
+probe();
+</script>
+</body>
+</html>

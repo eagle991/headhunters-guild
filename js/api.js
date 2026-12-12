@@ -159,7 +159,7 @@ const releaseRecoveryActionsV101_ = new Set([
     'rollbackLastReleaseUpdate'
 ]);
 function rawApiRequest(payload, sessionToken) {
-    const body = JSON.stringify(Object.assign({}, payload, {sessionToken,clientVersion:APP_VERSION}));
+    const body = JSON.stringify(Object.assign({}, payload, {sessionToken,clientVersion:APP_VERSION,clientBuildId:RELEASE_BUILD_ID}));
     const send = () => fetch(SCRIPT_URL, {method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,redirect:'follow'});
     if (!coalescedCatalogActions.has(payload.action)) return send();
     let pending = pendingCatalogRequests.get(body);
@@ -203,6 +203,36 @@ function releaseTryRefreshCachedSiteV101_(serverVersion) {
         }).catch(() => {});
     } catch (_) { /* no storage permission or offline: leave strict mismatch warning */ }
 }
+// The user-visible version stays constant; this build fingerprint MUST match.
+// A same-number deployment containing old files is not compatible.
+function releaseBuildMismatchV101_(serverBuild) {
+    const received = typeof serverBuild === 'string' && /^[a-z0-9-]{8,64}$/.test(serverBuild)
+        ? serverBuild : 'не предоставлен';
+    return {success:false,code:'CLIENT_BUILD_MISMATCH',clientVersion:APP_VERSION,
+        clientBuildId:RELEASE_BUILD_ID,serverBuildId:received,
+        message:'Код сайта и сервера различается, даже если версия ' + APP_VERSION + ' одинакова. ' +
+            'Запись DKP и аукционов заблокирована. Администратору: установите оба компонента из ОДНОГО полного архива, ' +
+            'опубликуйте новое развёртывание Apps Script и обновите файлы GitHub Pages. ' +
+            'Сборка сайта: ' + RELEASE_BUILD_ID + ', сборка сервера: ' + received + '.'};
+}
+function releaseTryRefreshCachedBuildV101_(serverBuild) {
+    if (typeof serverBuild !== 'string' || !/^[a-z0-9-]{8,64}$/.test(serverBuild) ||
+        typeof window === 'undefined' || !window.location ||
+        typeof sessionStorage === 'undefined' || typeof fetch !== 'function') return;
+    try {
+        const marker = 'rf_pwa_reload_attempt_build_v101';
+        if (sessionStorage.getItem(marker) === serverBuild) return;
+        const probeUrl = new URL('js/config.js?rf_build=' + encodeURIComponent(serverBuild) + '&t=' + Date.now(), window.location.href);
+        fetch(probeUrl.toString(), {cache:'no-store'}).then(response => response.ok ? response.text() : '').then(source => {
+            // Reload only if live Pages already carries the server's signed build.
+            if (!source.includes("const RELEASE_BUILD_ID = '" + serverBuild + "'")) return;
+            sessionStorage.setItem(marker,serverBuild);
+            const address = new URL(window.location.href);
+            address.searchParams.set('rf_build',serverBuild);
+            window.location.replace(address.toString());
+        }).catch(() => {});
+    } catch (_) { /* no storage/network: leave fail-closed warning */ }
+}
 function snapshotApiPayload_(payload) {
     // Transport accepts JSON data. Detach nested form objects before a release
     // probe or a Web Lock can yield to another edit of the caller's draft.
@@ -221,6 +251,10 @@ function verifyApiRelease() {
             if (result.version !== APP_VERSION) {
                 releaseTryRefreshCachedSiteV101_(result.version);
                 return releaseMismatch(result.version);
+            }
+            if (result.buildId !== RELEASE_BUILD_ID) {
+                releaseTryRefreshCachedBuildV101_(result.buildId);
+                return releaseBuildMismatchV101_(result.buildId);
             }
             releaseVerifiedUntil = Date.now()+60000;
             return null;

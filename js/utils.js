@@ -540,6 +540,13 @@ async function checkForUpdates() {
         const res = await r.json();
         if (!clientScopeCurrent_(scope)) return;
         if (res.success && res.version) {
+            if (res.version === APP_VERSION && res.buildId !== RELEASE_BUILD_ID) {
+                if (lastKnownVersion !== 'build:' + String(res.buildId))
+                    console.warn(releaseBuildMismatchV101_(res.buildId).message);
+                lastKnownVersion = 'build:' + String(res.buildId);
+                releaseTryRefreshCachedBuildV101_(res.buildId);
+                return;
+            }
             if (res.version !== APP_VERSION) {
                 // A reload cannot update an old Apps Script deployment. Avoid a
                 // reload loop; the normal API gate displays the exact mismatch.
