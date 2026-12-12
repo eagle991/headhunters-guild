@@ -9,17 +9,17 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="RF NEXT">
-    <link rel="manifest" href="manifest.webmanifest?v=18.0-test100">
+    <link rel="manifest" href="manifest.webmanifest?v=18.0-test101">
     <link rel="icon" type="image/png" href="icons/icon-192.png">
     <link rel="apple-touch-icon" href="icons/icon-180.png">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <title>RF Online Next</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=18.0-test100">
+    <link rel="stylesheet" href="css/style.css?v=18.0-test101">
     <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body data-theme="dark">
-<div id="backendPreviewNotice" role="status" hidden style="position:sticky;top:0;z-index:10000;padding:9px 12px;text-align:center;background:#fff4d6;color:#7a4b00;border-bottom:1px solid #e7c76a;font:600 12px Arial,sans-serif;">Предпросмотр RF ONLINE NEXT v18 TEST99: сервер ещё не подключён. Вход, ставки, DKP и запись данных временно недоступны; это только просмотр интерфейса.</div>
+<div id="backendPreviewNotice" role="status" hidden style="position:sticky;top:0;z-index:10000;padding:9px 12px;text-align:center;background:#fff4d6;color:#7a4b00;border-bottom:1px solid #e7c76a;font:600 12px Arial,sans-serif;">Предпросмотр RF ONLINE NEXT: сервер ещё не подключён. Вход, ставки, DKP и запись данных временно недоступны; это только просмотр интерфейса.</div>
 
 <div id="pwaInstallBanner" class="pwa-install-banner" hidden role="status">
     <span id="pwaInstallText">📱 Установить RF ONLINE NEXT на телефон</span>
@@ -50,7 +50,7 @@
         </div>
     </div>
     <div id="publicLoginPrompt" style="text-align:center;padding:30px;color:var(--text-dim);font-family:var(--font-display);font-size:12px;">🔒 Топы доступны после входа</div>
-    <div class="footer">© RF Online Next | v18.0-test100</div>
+    <div class="footer">© RF Online Next | v18.0-test101</div>
 </div>
 
 <!-- 🔄 ВОССТАНОВЛЕНИЕ СОХРАНЕННОЙ СЕССИИ -->
@@ -1334,7 +1334,7 @@
             <div class="settings-card" style="margin-bottom:12px;">
                 <div class="settings-card-title">🔌 Однократное подключение сайта</div>
                 <div style="font-size:10px;color:var(--text-dim);line-height:1.5;margin-bottom:10px;">
-                    Подключение требуется один раз. После него обновления TEST и FINAL можно будет загружать здесь без ручного копирования файлов.
+                    Подключение требуется один раз: Apps Script API, доверенный открытый ключ подписи и GitHub с правом записи. После подключения новый подписанный ZIP обновит сервер и сайт вместе без ручного копирования файлов. При несовпадении версий обычная запись DKP остаётся заблокированной.
                     Для GitHub нужен Fine-grained token с доступом Contents: Read and write только к репозиторию сайта.
                     <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Создать GitHub token</a>.
                 </div>
@@ -1361,13 +1361,13 @@
             <div class="settings-card" style="margin-bottom:12px;">
                 <div class="settings-card-title">📦 Установить обновление</div>
                 <div style="font-size:10px;color:var(--text-dim);line-height:1.5;margin-bottom:10px;">
-                    Загружай только подписанный архив UPDATE, который я подготовил для текущей версии. Полный CLEAN-архив предназначен для резервного хранения, а не для загрузки в установщик.
+                    Выберите подписанный ZIP-UPDATE: он обновляет Apps Script и GitHub Pages вместе. Полный FULL-архив нужен для резервного хранения или первой установки, а не для этой кнопки.
                     Установщик проверит подпись, совместимость и SHA-256, создаст резервную версию Apps Script, обновит backend и отправит клиентские файлы в GitHub Pages.
                 </div>
                 <div class="form-group"><label>ZIP обновления</label><input type="file" id="releaseUpdateZip" accept=".zip,application/zip"></div>
                 <button type="button" id="previewReleaseUpdateButton" class="submit-btn" onclick="previewReleaseUpdateFile()" disabled>🔍 Проверить обновление</button>
                 <div id="releaseUpdatePreview" style="margin-top:10px;"></div>
-                <button type="button" id="installReleaseUpdateButton" class="submit-btn" style="display:none;margin-top:10px;" onclick="installReleaseUpdate()">🚀 Создать backup и установить</button>
+                <button type="button" id="installReleaseUpdateButton" class="submit-btn" style="display:none;margin-top:10px;" onclick="installReleaseUpdate()">🚀 Обновить сайт и сервер вместе</button>
                 <div id="releaseUpdaterInstallMessage" class="message"></div>
             </div>
             <div class="settings-card">
@@ -1546,38 +1546,38 @@
 </div>
 
 <!-- 📜 ПОДКЛЮЧЕНИЕ МОДУЛЕЙ -->
-<script src="js/config.js?v=18.0-test100"></script>
-<script src="js/api.js?v=18.0-test100"></script>
-<script src="js/utils.js?v=18.0-test100"></script>
-<script src="js/auth.js?v=18.0-test100"></script>
-<script src="js/tabs.js?v=18.0-test100"></script>
-<script src="js/player.js?v=18.0-test100"></script>
-<script src="js/skills.js?v=18.0-test100"></script>
-<script src="js/equipment.js?v=18.0-test100"></script>
-<script src="js/dkp.js?v=18.0-test100"></script>
-<script src="js/auction.js?v=18.0-test100"></script>
-<script src="js/auction-review97.js?v=18.0-test100"></script>
-<script src="js/auction-evidence98.js?v=18.0-test100"></script>
-<script src="js/queue.js?v=18.0-test100"></script>
-<script src="js/calendar.js?v=18.0-test100"></script>
-<script src="js/guild.js?v=18.0-test100"></script>
-<script src="js/guild-requests.js?v=18.0-test100"></script>
-<script src="js/guild-admin.js?v=18.0-test100"></script>
-<script src="js/guild-development.js?v=18.0-test100"></script>
-<script src="js/materials.js?v=18.0-test100"></script>
-<script src="js/notifications.js?v=18.0-test100"></script>
-<script src="js/announcements.js?v=18.0-test100"></script>
-<script src="js/timers.js?v=18.0-test100"></script>
-<script src="js/timer-reminders.js?v=18.0-test100"></script>
-<script src="js/ocr-digits.js?v=18.0-test100"></script>
-<script src="js/ocr.js?v=18.0-test100"></script>
-<script src="js/admin.js?v=18.0-test100"></script>
-<script src="js/release-updater.js?v=18.0-test100"></script>
-<script src="js/analytics.js?v=18.0-test100"></script>
-<script src="js/info.js?v=18.0-test100"></script>
-<script src="js/mobile.js?v=18.0-test100"></script>
-<script src="js/password-recovery.js?v=18.0-test100"></script>
-<script src="js/app.js?v=18.0-test100"></script>
+<script src="js/config.js?v=18.0-test101"></script>
+<script src="js/api.js?v=18.0-test101"></script>
+<script src="js/utils.js?v=18.0-test101"></script>
+<script src="js/auth.js?v=18.0-test101"></script>
+<script src="js/tabs.js?v=18.0-test101"></script>
+<script src="js/player.js?v=18.0-test101"></script>
+<script src="js/skills.js?v=18.0-test101"></script>
+<script src="js/equipment.js?v=18.0-test101"></script>
+<script src="js/dkp.js?v=18.0-test101"></script>
+<script src="js/auction.js?v=18.0-test101"></script>
+<script src="js/auction-review97.js?v=18.0-test101"></script>
+<script src="js/auction-evidence98.js?v=18.0-test101"></script>
+<script src="js/queue.js?v=18.0-test101"></script>
+<script src="js/calendar.js?v=18.0-test101"></script>
+<script src="js/guild.js?v=18.0-test101"></script>
+<script src="js/guild-requests.js?v=18.0-test101"></script>
+<script src="js/guild-admin.js?v=18.0-test101"></script>
+<script src="js/guild-development.js?v=18.0-test101"></script>
+<script src="js/materials.js?v=18.0-test101"></script>
+<script src="js/notifications.js?v=18.0-test101"></script>
+<script src="js/announcements.js?v=18.0-test101"></script>
+<script src="js/timers.js?v=18.0-test101"></script>
+<script src="js/timer-reminders.js?v=18.0-test101"></script>
+<script src="js/ocr-digits.js?v=18.0-test101"></script>
+<script src="js/ocr.js?v=18.0-test101"></script>
+<script src="js/admin.js?v=18.0-test101"></script>
+<script src="js/release-updater.js?v=18.0-test101"></script>
+<script src="js/analytics.js?v=18.0-test101"></script>
+<script src="js/info.js?v=18.0-test101"></script>
+<script src="js/mobile.js?v=18.0-test101"></script>
+<script src="js/password-recovery.js?v=18.0-test101"></script>
+<script src="js/app.js?v=18.0-test101"></script>
 
 </body>
 </html>

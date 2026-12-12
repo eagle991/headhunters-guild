@@ -149,6 +149,15 @@ const coalescedCatalogActions = new Set(['getSkills','getSkillsWithRarity','getI
 // A successful probe is cached for 60 seconds; newer v18 servers also reject
 // mismatched versions on every operation. A failed probe never permits a write.
 let releaseProbe = null, releaseVerifiedUntil = 0;
+// Only these narrowly scoped commands may bypass the client version probe.
+// Server-side identity checks and admin authorization ALWAYS remain mandatory.
+const releaseRecoveryActionsV101_ = new Set([
+    'login', 'sessionInfo', 'logoutSession',
+    'getReleaseUpdaterStatus', 'configureReleaseUpdater',
+    'previewReleaseUpdate', 'installReleaseUpdate',
+    'inspectReleaseTransaction', 'finalizeVerifiedReleaseTransaction',
+    'rollbackLastReleaseUpdate'
+]);
 function rawApiRequest(payload, sessionToken) {
     const body = JSON.stringify(Object.assign({}, payload, {sessionToken,clientVersion:APP_VERSION}));
     const send = () => fetch(SCRIPT_URL, {method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,redirect:'follow'});
@@ -168,8 +177,31 @@ function releaseMismatch(serverVersion) {
         ? APP_VERSION.replace('18.0-', '').toUpperCase() : APP_VERSION;
     return {success:false,code:'CLIENT_VERSION_MISMATCH',clientVersion:APP_VERSION,serverVersion:backend,
         message:'Версии сайта и сервера различаются: сайт ' + APP_VERSION + ', сервер ' + backend +
-            '. Установите frontend и backend из одной сборки ' + release +
-            '. В Apps Script: Развернуть → Управление развертываниями → Изменить → Новая версия → Развернуть. Проверьте адрес /exec в js/config.js.'};
+            '. Запись DKP и аукционов временно заблокирована. Главному администратору: откройте Центр обновлений и установите один подписанный UPDATE ' + release +
+            ' для сайта и Apps Script вместе. Если установщик ещё не настроен, сначала однократно обновите действующее развёртывание /exec и настройте доступы.'};
+}
+// If GitHub Pages has the new client but an installed PWA/browser still runs an
+// older cached shell, recover once without prompting users to clear all data.
+// This never bypasses the backend version gate and never downgrades the client.
+function releaseTryRefreshCachedSiteV101_(serverVersion) {
+    if (typeof window === 'undefined' || !window.location ||
+        typeof sessionStorage === 'undefined' || typeof fetch !== 'function') return;
+    const old = /^18\.0-test([0-9]+)$/.exec(APP_VERSION);
+    const latest = /^18\.0-test([0-9]+)$/.exec(String(serverVersion || ''));
+    if (!old || !latest || Number(latest[1]) <= Number(old[1])) return;
+    const marker = 'rf_pwa_reload_attempt_v101';
+    try {
+        if (sessionStorage.getItem(marker) === serverVersion) return;
+        const candidate = new URL('js/config.js?rf_latest=' + encodeURIComponent(serverVersion) + '&t=' + Date.now(),window.location.href);
+        fetch(candidate.toString(),{cache:'no-store'}).then(r => r.ok ? r.text() : '').then(source => {
+            // Avoid reloading if GitHub Pages is still publishing the new build.
+            if (!source.includes("const APP_VERSION = '" + serverVersion + "'")) return;
+            sessionStorage.setItem(marker,serverVersion);
+            const url = new URL(window.location.href);
+            url.searchParams.set('rf_latest',serverVersion);
+            window.location.replace(url.toString());
+        }).catch(() => {});
+    } catch (_) { /* no storage permission or offline: leave strict mismatch warning */ }
 }
 function snapshotApiPayload_(payload) {
     // Transport accepts JSON data. Detach nested form objects before a release
@@ -186,7 +218,10 @@ function verifyApiRelease() {
             if (result.success === false && ['MIGRATION_MAINTENANCE','DATABASE_NOT_CONFIGURED','SERVER_BUSY','RUNTIME_NOT_READY'].includes(result.code)) return result;
             if (result.success !== true) return {success:false,code:'SERVER_VERSION_UNAVAILABLE',
                 message:'Сервер не подтвердил версию. Проверьте опубликованное развертывание Apps Script и доступ к /exec. Запись заблокирована.'};
-            if (result.version !== APP_VERSION) return releaseMismatch(result.version);
+            if (result.version !== APP_VERSION) {
+                releaseTryRefreshCachedSiteV101_(result.version);
+                return releaseMismatch(result.version);
+            }
             releaseVerifiedUntil = Date.now()+60000;
             return null;
         })().finally(() => { releaseProbe = null; });
@@ -210,8 +245,13 @@ async function apiRequest(payload, operationScope) {
     const scope = signingIn ? null : operationScope || captureClientScope_();
     if (scope) assertClientScope_(scope);
     const token = signingIn ? localStorage.getItem('rf_session_token') : requireCurrentApiSession_();
+    if (!signingIn && releaseRecoveryActionsV101_.has(payload.action) && !token)
+        throw new Error('Для восстановления версий войдите в аккаунт главного администратора.');
     let blocked;
-    try { blocked = await verifyApiRelease(); }
+    // A stranded release must not make its own repair screen inaccessible.
+    // Login and release management are the only exceptions; normal writes
+    // keep the strict fail-closed version check.
+    try { blocked = releaseRecoveryActionsV101_.has(payload.action) ? null : await verifyApiRelease(); }
     catch (error) { if (scope) assertClientScope_(scope); throw error; }
     if (scope) assertClientScope_(scope);
     if (blocked) {

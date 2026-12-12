@@ -239,6 +239,27 @@ async function previewReleaseUpdateFile() {
         releaseUpdaterMessage_('releaseUpdaterInstallMessage', error.message || 'Проверка не пройдена.', false);
     } finally { releaseUpdaterSetBusy_(false); }
 }
+// Backend is published before the GitHub commit. Refresh only after a no-cache
+// request confirms that the public website now serves the same APP_VERSION.
+function releaseUpdaterReloadWhenReadyV101_(toVersion,attempt) {
+    if (typeof window === 'undefined' || !window.location || typeof fetch !== 'function') return;
+    const retry=Number.isInteger(attempt)?attempt:0;
+    const url=new URL('js/config.js?rf_published=' + encodeURIComponent(toVersion) + '&t=' + Date.now(),window.location.href);
+    fetch(url.toString(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(source=>{
+        if (source.includes("const APP_VERSION = '" + toVersion + "'")) {
+            const page=new URL(window.location.href);
+            page.searchParams.set('rf_updated',toVersion);
+            window.location.replace(page.toString());
+        } else if (retry<24) {
+            window.setTimeout(()=>releaseUpdaterReloadWhenReadyV101_(toVersion,retry+1),5000);
+        } else {
+            releaseUpdaterMessage_('releaseUpdaterInstallMessage',
+                'Сервер обновлён, но GitHub Pages ещё не подтвердил новую версию. Не отправляйте пакет повторно: проверьте состояние публикации GitHub.',false);
+        }
+    }).catch(()=>{
+        if(retry<24)window.setTimeout(()=>releaseUpdaterReloadWhenReadyV101_(toVersion,retry+1),5000);
+    });
+}
 async function installReleaseUpdate() {
     if (currentRole !== 'Админ' || releaseUpdaterBusy_ || !releaseUpdaterSelectedBase64_ || !releaseUpdaterPreview_) return;
     const p = releaseUpdaterPreview_;
@@ -255,10 +276,10 @@ async function installReleaseUpdate() {
         if (!result.success) throw new Error(result.message || 'Установка не подтверждена.');
         releaseUpdaterSelectedBase64_ = null;
         releaseUpdaterPreview_ = null;
-        releaseUpdaterMessage_('releaseUpdaterInstallMessage', result.message + ' Страница автоматически перезагрузится через 60 секунд; GitHub Pages может публиковать клиентскую часть ещё несколько минут.', true);
+        releaseUpdaterMessage_('releaseUpdaterInstallMessage', result.message + ' Проверяю появление новой версии сайта. Повторно нажимать установку не нужно.', true);
         const progress = document.getElementById('releaseUpdaterProgress');
         if (progress) progress.textContent = '✓ Сервер обновлён. Commit сайта: ' + (result.siteCommit || 'не требовался') + '. Ожидается публикация Pages.';
-        if (response && typeof window !== 'undefined') window.setTimeout(() => window.location.reload(), 60000);
+        if (response) releaseUpdaterReloadWhenReadyV101_(p.toVersion,0);
     } catch (error) {
         if (!clientScopeCurrent_(scope)) return;
         // Uncertain remote writes must never be resubmitted by an old preview.
