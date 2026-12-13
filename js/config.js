@@ -3,7 +3,7 @@
 // ============================================================
 
 const APP_VERSION = '18.0-test101';
-const RELEASE_BUILD_ID = 'sync-550be028c4d622fd';
+const RELEASE_BUILD_ID = 'sync-71408a4f1c3233e7';
 const SCRIPT_URL_BASE = 'https://script.google.com/macros/s/AKfycbyQm7VbFwVKNOPfK4A-RVPb94vgSvmi6GnuyMbqMokyc73RXsFNSqdzlbEERtChBYrv/exec';
 const SCRIPT_URL = SCRIPT_URL_BASE + '?v=' + APP_VERSION + '&_t=' + Date.now();
 const NOTIFICATION_POLL_INTERVAL = 20000;

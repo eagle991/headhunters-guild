@@ -9,13 +9,13 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="RF NEXT">
-    <link rel="manifest" href="manifest.webmanifest?v=18.0-test101&b=sync-550be028c4d622fd">
+    <link rel="manifest" href="manifest.webmanifest?v=18.0-test101&b=sync-71408a4f1c3233e7">
     <link rel="icon" type="image/png" href="icons/icon-192.png">
     <link rel="apple-touch-icon" href="icons/icon-180.png">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <title>RF Online Next</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=18.0-test101&b=sync-550be028c4d622fd">
+    <link rel="stylesheet" href="css/style.css?v=18.0-test101&b=sync-71408a4f1c3233e7">
     <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body data-theme="dark">
@@ -26,7 +26,8 @@
     <button type="button" class="pwa-install-button" id="pwaInstallButton">Установить</button>
     <button type="button" class="pwa-install-close" id="pwaInstallDismiss" aria-label="Закрыть подсказку">✕</button>
 </div>
-<div id="pwaOfflineNotice" class="pwa-offline-notice" hidden role="status">⚠️ Нет интернета. Онлайн-функции, DKP и аукционы временно недоступны.</div>
+<div id="pwaOfflineNotice" class="pwa-offline-notice" hidden role="status">⚠️ Временно не работают онлайн-функции: DKP, аукционы, очереди и сохранение данных. Проверьте подключение к интернету.</div>
+<div id="rfBackendFeatureStatus" class="rf-feature-status is-unavailable" role="status" aria-live="polite" hidden><span class="rf-feature-status__label">⚠️ Временно не работает связь с сервером.</span><span>Онлайн-функции могут быть недоступны. <a href="health.html">Проверить сервер и версию</a>.</span></div>
 <!-- 🏠 ПУБЛИЧНЫЙ ЭКРАН -->
 <div id="publicScreen" class="screen active">
     <div class="public-hero">
@@ -1022,10 +1023,10 @@
         <div id="adminDkpPendingContent" class="hidden">
             <div class="panel-title">💰 Заявки DKP</div>
             <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
-                <button class="submit-btn" style="width:auto;padding:5px 10px;" onclick="selectAllDkpSubmissions()">☑ Все</button>
-                <button class="submit-btn" style="width:auto;padding:5px 10px;" onclick="deselectAllDkpSubmissions()">☐ Снять</button>
-                <button class="submit-btn dkp-btn" style="width:auto;padding:5px 10px;" onclick="approveSelectedDkp()">✓ Одобрить</button>
-                <button class="submit-btn" style="width:auto;padding:5px 10px;background:var(--danger);border-color:var(--danger);" onclick="rejectSelectedDkp()">✕ Отклонить</button>
+                <button class="submit-btn" style="width:auto;padding:5px 10px;" disabled aria-disabled="true" title="Данная функция временно не работает — используйте инструменты вашей гильдии">☑ Все · временно не работает</button>
+                <button class="submit-btn" style="width:auto;padding:5px 10px;" disabled aria-disabled="true" title="Данная функция временно не работает — используйте инструменты вашей гильдии">☐ Снять · временно не работает</button>
+                <button class="submit-btn dkp-btn" style="width:auto;padding:5px 10px;" disabled aria-disabled="true" title="Данная функция временно не работает — используйте инструменты вашей гильдии">✓ Одобрить · временно не работает</button>
+                <button class="submit-btn" style="width:auto;padding:5px 10px;background:var(--danger);border-color:var(--danger);" disabled aria-disabled="true" title="Данная функция временно не работает — используйте инструменты вашей гильдии">✕ Отклонить · временно не работает</button>
                 <span id="selectedCount" style="font-size:11px;color:var(--accent);align-self:center;font-weight:700;">Выбрано: 0</span>
             </div>
             <div id="pendingDkpList"></div>
@@ -1051,7 +1052,7 @@
                     <div class="form-group"><label>Сумма</label><input type="number" id="adjustDkpAmount" required placeholder="100"></div>
                 </div>
                 <div class="form-group"><label>Причина</label><input type="text" id="adjustDkpReason" placeholder="Бонус..."></div>
-                <button type="submit" class="submit-btn dkp-btn" onclick="adjustDkp(event)">💰 Применить</button>
+                <button type="submit" class="submit-btn dkp-btn" disabled aria-disabled="true" title="Данная функция временно не работает — используйте инструменты вашей гильдии">💰 Применить · временно не работает</button>
             </div>
             <div id="adminDkpAdjustMessage" class="message"></div>
         </div>
@@ -1632,40 +1633,41 @@
 </div>
 
 <!-- 📜 ПОДКЛЮЧЕНИЕ МОДУЛЕЙ -->
-<script src="js/config.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/api.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/utils.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/auth.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/tabs.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/player.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/skills.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/equipment.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/dkp.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/auction.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/auction-review97.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/auction-evidence98.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/queue.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/calendar.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/guild.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/guild-requests.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/guild-admin.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/guild-development.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/materials.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/notifications.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/announcements.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/timers.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/timer-reminders.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/ocr-digits.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/ocr.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/admin.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/site-economy.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/release-updater.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/analytics.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/info.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/navigation-layout.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/mobile.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/password-recovery.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
-<script src="js/app.js?v=18.0-test101&b=sync-550be028c4d622fd"></script>
+<script src="js/config.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/api.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/utils.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/auth.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/tabs.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/player.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/skills.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/equipment.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/dkp.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/auction.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/auction-review97.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/auction-evidence98.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/queue.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/calendar.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/guild.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/guild-requests.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/guild-admin.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/guild-development.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/materials.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/notifications.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/announcements.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/timers.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/timer-reminders.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/ocr-digits.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/ocr.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/admin.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/site-economy.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/release-updater.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/analytics.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/info.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/navigation-layout.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/mobile.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/password-recovery.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/ui-health-102.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/app.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
 
 </body>
 </html>
