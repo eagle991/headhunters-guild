@@ -15,7 +15,7 @@ async function loadGuildAdmin(tab = 'members') {
     const guild = window._myGuild;
     const panel = document.getElementById('guildAdminPanel');
     const notice = document.getElementById('guildAdminAccessNotice');
-    const canManage = guild && (guild.role === 'leader' || guild.role === 'officer');
+    const canManage = guild && (typeof guildManagerV101_ === 'function' ? guildManagerV101_() : guild.role === 'leader');
     if (panel) panel.classList.toggle('hidden', !canManage);
     if (notice) {
         notice.classList.toggle('hidden', !!canManage);
@@ -31,6 +31,7 @@ async function loadGuildAdmin(tab = 'members') {
     document.getElementById('guildAdminRole').innerText = guild.role === 'leader' ? '👑 Лидер' : '⭐ Офицер';
     document.getElementById('guildAdminMembersCount').innerText = '—';
     if (!['members','dkp','events','pending','settings','gear','invites','freshness','review','planner','audit','history'].includes(tab)) tab = 'members';
+    if (typeof canGuildAdminTabV115_ === 'function' && !canGuildAdminTabV115_(tab)) tab=['members','invites','events','dkp','pending','review','planner'].find(canGuildAdminTabV115_) || 'members';
     switchGuildAdminTab(tab, null);
     try {
         const r = await apiRequest({ action: 'getGuildInfo', guildId: guild.id }, uiScope);

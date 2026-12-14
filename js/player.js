@@ -4,6 +4,53 @@
 
 const playerProfileFieldsV18 = ['bm','level','attack','defense','accuracy','evasion','collections','profession'];
 let playerSaveInFlightV18 = null;
+window.rfProfileReadyV112_ = null;
+function profileCompleteFromDataV112_(data) {
+    if(!data || !['approved','pending'].includes(data.status))return false;
+    for (const key of playerProfileFieldsV18.slice(0,6)) {
+        const v=data[key];
+        if(v===null || v===undefined || String(v).trim()==='' || !Number.isFinite(Number(v)) || Number(v)<0 || Number(v)>Number.MAX_SAFE_INTEGER)return false;
+    }
+    return String(data.collections??'').trim()!=='' && String(data.profession??'').trim()!=='';
+}
+function profileCompletionDisplayV112_(ready) {
+    window.rfProfileReadyV112_=!!ready;
+    const banner=document.getElementById('profileOnboardingBannerV112');
+    if(banner)banner.classList.toggle('hidden',ready||!currentUser||currentRole==='Гость');
+    const note=document.getElementById('profileOnboardingInlineV112');
+    if(note)note.classList.toggle('hidden',ready||!currentUser||currentRole==='Гость');
+    if(typeof renderGuildSearchCatalogV18_==='function')renderGuildSearchCatalogV18_();
+    if (!ready && currentRole==='Игрок' && window.rfProfileOnboardShownForV112_ !== currentUser) {
+        window.rfProfileOnboardShownForV112_=currentUser;
+        if (typeof switchMainTab==='function') {
+            const button=document.querySelector('#mainTabs [data-tab="cabinet"]');
+            switchMainTab('cabinet',{target:button});
+        }
+    }
+}
+function profileGuildActionAllowedV112_(){
+    if(window.rfProfileReadyV112_===true)return true;
+    alert('Сначала заполните все характеристики персонажа и отправьте анкету в разделе «Мой персонаж».');
+    const button=document.querySelector('#mainTabs [data-tab="cabinet"]');
+    if(typeof switchMainTab==='function')switchMainTab('cabinet',{target:button});
+    return false;
+}
+function profileDraftKeyV112_(){return 'rf-profile-draft-v112:'+String(currentUser||'').trim().toLowerCase();}
+function persistProfileDraftV112_(){
+    if(!currentUser||currentRole==='Гость')return;
+    try{const fields={};for(const key of playerProfileFieldsV18)fields[key]=String(document.getElementById(key)?.value??'');
+        localStorage.setItem(profileDraftKeyV112_(),JSON.stringify(fields));}catch(e){}
+}
+function restoreProfileDraftV112_(){
+    try{const raw=localStorage.getItem(profileDraftKeyV112_());if(!raw)return;
+        const fields=JSON.parse(raw);if(!fields||typeof fields!=='object')return;
+        for(const key of playerProfileFieldsV18){const el=document.getElementById(key);if(el && !String(el.value).trim() && typeof fields[key]==='string')el.value=fields[key];}
+    }catch(e){}
+}
+if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{
+    const form=document.getElementById('playerDataForm');
+    if(form)form.addEventListener('input',persistProfileDraftV112_);
+});
 function capturePlayerDraftV18(validate) {
     const fields = {};
     for (const key of playerProfileFieldsV18) fields[key] = String(document.getElementById(key)?.value ?? '');
@@ -15,9 +62,9 @@ function capturePlayerDraftV18(validate) {
         }
         for (const key of playerProfileFieldsV18.slice(0,6)) {
             const value = fields[key];
-            if (value && (value.length > 64 || !Number.isFinite(Number(value)) || Number(value) < 0 || Number(value) > Number.MAX_SAFE_INTEGER)) throw new Error('Проверьте числовое поле «' + key + '».');
+            if (!value.trim() || value.length > 64 || !Number.isFinite(Number(value)) || Number(value) < 0 || Number(value) > Number.MAX_SAFE_INTEGER) throw new Error('Проверьте числовое поле «' + key + '».');
         }
-        if (fields.collections.length > 5000 || fields.profession.length > 100) throw new Error('Слишком длинное значение коллекций или профессии.');
+        if (!fields.collections.trim() || !fields.profession.trim() || fields.collections.length > 5000 || fields.profession.length > 100) throw new Error('Слишком длинное значение коллекций или профессии.');
     }
     return {fields,screenshots:captureCharacterScreenshotDraftV18(!!validate)};
 }
@@ -42,21 +89,29 @@ async function loadPlayerData(expectedDraft) {
         if (res.success) {
             const d = res.data;
             myPlayerData = d;
-            const bm = document.getElementById('bm'); if (bm) bm.value = d.bm || '';
-            const lv = document.getElementById('level'); if (lv) lv.value = d.level || '';
-            const at = document.getElementById('attack'); if (at) at.value = d.attack || '';
-            const df = document.getElementById('defense'); if (df) df.value = d.defense || '';
-            const ac = document.getElementById('accuracy'); if (ac) ac.value = d.accuracy || '';
-            const ev = document.getElementById('evasion'); if (ev) ev.value = d.evasion || '';
-            const co = document.getElementById('collections'); if (co) co.value = d.collections || '';
-            const pr = document.getElementById('profession'); if (pr) pr.value = d.profession || '';
-            if (d.status === 'approved') {
+            profileCompletionDisplayV112_(d.profileComplete === true || profileCompleteFromDataV112_(d));
+            const bm = document.getElementById('bm'); if (bm) bm.value = d.bm ?? '';
+            const lv = document.getElementById('level'); if (lv) lv.value = d.level ?? '';
+            const at = document.getElementById('attack'); if (at) at.value = d.attack ?? '';
+            const df = document.getElementById('defense'); if (df) df.value = d.defense ?? '';
+            const ac = document.getElementById('accuracy'); if (ac) ac.value = d.accuracy ?? '';
+            const ev = document.getElementById('evasion'); if (ev) ev.value = d.evasion ?? '';
+            const co = document.getElementById('collections'); if (co) co.value = d.collections ?? '';
+            const pr = document.getElementById('profession'); if (pr) pr.value = d.profession ?? '';
+            if (d.status === 'approved' && profileCompleteFromDataV112_(d)) {
                 if (ss) ss.innerHTML = '<span class="status-badge status-approved">Подтверждено</span>' + (d.pendingChanges ? ' <span class="status-badge status-pending">Изменения на проверке</span>' : '');
                 if (ag) ag.classList.add('hidden');
                 if (f) f.classList.add('hidden');
                 if (am) am.classList.remove('hidden');
                 if (ce) ce.classList.add('hidden');
                 if (csb) csb.classList.add('hidden');
+            } else if (d.status === 'approved') {
+                if (ss) ss.innerHTML = '<span class="status-badge status-pending">' + (d.profileComplete ? 'Новые данные на проверке' : 'Нужно дополнить анкету') + '</span>';
+                if (ce) ce.classList.remove('hidden');
+                if (ag) ag.classList.add('hidden');
+                if (am) am.classList.add('hidden');
+                if (f) f.classList.remove('hidden');
+                if (csb) csb.classList.remove('hidden');
             } else if (d.status === 'pending') {
                 if (ss) ss.innerHTML = '<span class="status-badge status-pending">На проверке</span>';
                 if (ce) ce.classList.remove('hidden');
@@ -74,6 +129,8 @@ async function loadPlayerData(expectedDraft) {
             }
         } else {
             myPlayerData = null;
+            restoreProfileDraftV112_();
+            profileCompletionDisplayV112_(false);
             if (ce) ce.classList.remove('hidden');
             if (ag) ag.classList.add('hidden');
             if (am) am.classList.add('hidden');
@@ -108,6 +165,8 @@ async function savePlayerData(e) {
         if (!clientScopeCurrent_(task)) return;
         if (res.success) {
             markCharacterScreenshotDraftSavedV18(draft.screenshots);
+            profileCompletionDisplayV112_(true);
+            try{localStorage.removeItem(profileDraftKeyV112_());}catch(e){}
             const unchanged = playerDraftCurrentV18(draft);
             if (m) { m.className = 'message success'; m.innerText = unchanged ? res.message : 'Отправленный вариант сохранён. Новые изменения ещё не отправлены.'; }
             if (unchanged) setTimeout(function() { if (clientScopeCurrent_(task) && playerDraftCurrentV18(draft)) loadPlayerData(draft); }, 1000);

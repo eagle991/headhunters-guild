@@ -345,10 +345,13 @@ async function toggleTimerRemindersV18() {
             if(timerReminderStateV18.localOnly) {
                 timerReminderUpdateControlsV18((locallySaved?'':'\u26a0\ufe0f \u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435. ')+timerReminderDeviceOnlyNoteV18_());
             } else {
-                let notice=permission==='granted'?'\u0423\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f \u0432\u043a\u043b\u044e\u0447\u0435\u043d\u044b.':'\u0412\u043a\u043b\u044e\u0447\u0435\u043d\u043e. \u0414\u043b\u044f \u0441\u0438\u0441\u0442\u0435\u043c\u043d\u044b\u0445 \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u0439 \u043d\u0443\u0436\u043d\u043e \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u0435 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0430.';
+                let notice=permission==='granted'?'Напоминания включены. Разрешение браузера получено.':'Напоминания включены для открытого сайта. Системные уведомления недоступны без разрешения браузера.';
                 if(timerReminderStateV18.pushAvailable) {
-                    try {await timerReminderConnectPushV18(true);notice+=' Push connected.';}
-                    catch(error){console.warn(error);notice+=' Web Push not connected; check OneSignal.';}
+                    try {
+                        const connected=await timerReminderConnectPushV18(permission==='granted');
+                        if(connected && permission==='granted') notice+=' Web Push: подключение выполнено (доставку проверьте тестовым уведомлением).';
+                        else notice+=' Web Push не подключён: проверьте разрешение уведомлений и настройку OneSignal.';
+                    } catch(error){console.warn(error);notice+=' Web Push временно не работает: проверьте OneSignal и доступ к сети.';}
                 }
                 timerReminderUpdateControlsV18(notice);
             }

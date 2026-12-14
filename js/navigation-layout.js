@@ -1,4 +1,4 @@
-// RF ONLINE NEXT 18.0-test101 — unified navigation without data migrations.
+// RF ONLINE NEXT 18.0-test107 — unified navigation without data migrations.
 // This layer controls *where* the existing screens appear, never the right to
 // read/edit DKP. Authorization and guild tenancy remain enforced by Apps Script.
 (function () {
@@ -22,9 +22,24 @@
     };
     let mountedV101_ = false;
     function getV101_(id) { return document.getElementById(id); }
+    const officerTabPermissionV115_ = Object.freeze({
+        members:null, invites:'invitations', dkp:'dkp', pending:'raid_review',
+        events:'events', planner:'events', gear:'raid_review', review:'raid_review',
+        freshness:'raid_review', history:'raid_review', audit:'__leader__', settings:'__leader__'
+    });
+    function canGuildAdminTabV115_(tab) {
+        const g = window._myGuild;
+        if (!g || !Object.prototype.hasOwnProperty.call(officerTabPermissionV115_,tab)) return false;
+        if (g.role === 'leader') return true;
+        if (g.role !== 'officer') return false;
+        const permission=officerTabPermissionV115_[tab];
+        return permission !== '__leader__' && (permission===null ||
+            (Array.isArray(g.permissions) && g.permissions.includes(permission)));
+    }
     function guildManagerV101_() {
         const g = window._myGuild;
-        return !!g && ['leader','officer'].includes(g.role);
+        return !!g && (g.role === 'leader' || g.role === 'officer' &&
+            Array.isArray(g.permissions) && g.permissions.length > 0);
     }
     function siteManagerV101_() { return currentRole === 'Админ'; }
     function mountNavigationV101_() {
@@ -125,16 +140,25 @@
         document.querySelectorAll('#guildAdminGroupNavV101 [data-guild-admin-group]').forEach(button=>{
             button.classList.toggle('active',button.dataset.guildAdminGroup === group);
         });
+        document.querySelectorAll('#guildAdminGroupNavV101 [data-guild-admin-group]').forEach(button=>{
+            const groupTabs=guildAdminGroupsV101_[button.dataset.guildAdminGroup] || [];
+            const accessible=groupTabs.some(canGuildAdminTabV115_);
+            button.classList.toggle('hidden', !accessible);
+            button.disabled=!accessible;
+            button.setAttribute('aria-disabled',String(!accessible));
+        });
         const allowed = guildAdminGroupsV101_[group];
         document.querySelectorAll('#guildAdminContent .rf-subtabs .tab-btn').forEach(button=>{
             const t=button.id.slice('tabGuildAdmin'.length);
             const key=t.charAt(0).toLowerCase()+t.slice(1);
-            button.classList.toggle('hidden', !allowed.includes(key));
+            button.classList.toggle('hidden', !allowed.includes(key) || !canGuildAdminTabV115_(key));
         });
     }
     function switchGuildAdminGroupV101_(group) {
         if (!guildManagerV101_() || !guildAdminGroupsV101_[group]) return;
-        switchGuildAdminTab(guildAdminGroupsV101_[group][0],null);
+        const permitted=guildAdminGroupsV101_[group].find(canGuildAdminTabV115_);
+        if (!permitted) return;
+        switchGuildAdminTab(permitted,null);
     }
     function syncSiteAdminNavV101_(tab) {
         const group=groupOfV101_(tab,siteAdminGroupsV101_);
@@ -183,6 +207,8 @@
         });
         if (typeof RFMobile !== 'undefined') RFMobile.syncNav(t);
     }
+    window.guildManagerV101_=guildManagerV101_;
+    window.canGuildAdminTabV115_=canGuildAdminTabV115_;
     window.mountNavigationV101_=mountNavigationV101_;
     window.refreshNavigationAccessV101_=refreshNavigationAccessV101_;
     window.syncNavigationV101_=syncNavigationV101_;

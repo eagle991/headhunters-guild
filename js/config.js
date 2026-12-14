@@ -1,9 +1,9 @@
 // ============================================================
-// ⚙️ КОНФИГУРАЦИЯ RF ONLINE NEXT v18.0-test101
+// ⚙️ КОНФИГУРАЦИЯ RF ONLINE NEXT v18.0-test117
 // ============================================================
 
-const APP_VERSION = '18.0-test101';
-const RELEASE_BUILD_ID = 'sync-71408a4f1c3233e7';
+const APP_VERSION = '18.0-test117';
+const RELEASE_BUILD_ID = 'sync-c14d5e62402def2c';
 const SCRIPT_URL_BASE = 'https://script.google.com/macros/s/AKfycbyQm7VbFwVKNOPfK4A-RVPb94vgSvmi6GnuyMbqMokyc73RXsFNSqdzlbEERtChBYrv/exec';
 const SCRIPT_URL = SCRIPT_URL_BASE + '?v=' + APP_VERSION + '&_t=' + Date.now();
 const NOTIFICATION_POLL_INTERVAL = 20000;

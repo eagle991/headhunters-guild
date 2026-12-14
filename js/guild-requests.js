@@ -5,6 +5,10 @@ let guildMyApplicationsV18_ = [];
 let guildSearchQueryV18_ = '';
 let guildCandidateSearchTimerV18_ = null;
 
+// TEST113: server is authoritative, but show the same limit immediately.
+function guildPendingApplicationV113_() {
+    return guildMyApplicationsV18_.find(a=>a.status==='pending') || null;
+}
 function guildCanApplyV18_() {
     return !!currentUser && ['Игрок','Модератор','Админ'].includes(currentRole) && !window._myGuild;
 }
@@ -37,9 +41,15 @@ function renderGuildSearchCatalogV18_() {
         const actions=document.createElement('div');actions.className='guild-discovery-actions-v18';
         const detail=document.createElement('button');detail.type='button';detail.className='guild-action-btn-mini';detail.textContent='Подробнее';detail.addEventListener('click',()=>showGuildInfo(g.id));actions.append(detail);
         if(guildCanApplyV18_()){
-            const pending=guildMyApplicationsV18_.some(a=>a.guildId===g.id&&a.status==='pending');
+            const active=guildPendingApplicationV113_();
+            const pending=!!active&&String(active.guildId)===String(g.id);
+            const pendingElsewhere=!!active&&!pending;
+            const profileReady=window.rfProfileReadyV112_===true;
             const apply=document.createElement('button');apply.type='button';apply.className='guild-action-btn-mini';
-            apply.textContent=pending?'⏳ Заявка отправлена':'📨 Подать заявку';apply.disabled=pending||Number(g.membersCount)>=50;
+            apply.textContent=pending?'⏳ Заявка отправлена':pendingElsewhere?'🔒 Уже есть заявка':profileReady?'📨 Подать заявку':'🔒 Заполните анкету';
+            apply.disabled=!!active||Number(g.membersCount)>=50||!profileReady;
+            if(!profileReady)apply.title='Сначала заполните все восемь полей в разделе «Мой персонаж»';
+            else if(active)apply.title=pending?'Эта заявка уже на рассмотрении':'Дождитесь решения или отзовите текущую заявку в разделе «Мои заявки»';
             if(Number(g.membersCount)>=50)apply.textContent='Нет свободных мест';
             apply.addEventListener('click',()=>openGuildApplicationModalV18_(g.id));actions.append(apply);
         }
@@ -52,7 +62,12 @@ async function refreshGuildMyApplicationsV18_(silent=false) {
     const scope=captureClientScope_();
     try{
         const res=await(await apiRequest({action:'getMyGuildApplications'},scope)).json();
-        if(!clientScopeCurrent_(scope)||!res.success)return;
+        if(!clientScopeCurrent_(scope))return;
+        if(!res.success){
+            const status=document.getElementById('guildSearchResultsV18');
+            if(status && !silent)status.textContent='Не удалось проверить заявки: '+(res.message||'ошибка сервера');
+            return;
+        }
         guildMyApplicationsV18_=res.applications||[];
         renderGuildSearchCatalogV18_();
         const panel=document.getElementById('guildMyApplicationsListV18');
@@ -60,10 +75,12 @@ async function refreshGuildMyApplicationsV18_(silent=false) {
     }catch(error){if(!silent&&clientScopeCurrent_(scope))console.warn('Guild application status:',error);}
 }
 function openGuildApplicationModalV18_(guildId) {
+    if (!profileGuildActionAllowedV112_()) return;
     if(!guildCanApplyV18_()){alert('Подавать заявку могут зарегистрированные игроки без гильдии.');return;}
     const guild=guildSearchCatalogV18_.find(x=>x.id===guildId);
     if(!guild){alert('Обновите список гильдий');return;}
-    if(guildMyApplicationsV18_.some(a=>a.guildId===guildId&&a.status==='pending')){alert('Заявка уже отправлена');return;}
+    const active=guildPendingApplicationV113_();
+    if(active){alert(String(active.guildId)===String(guildId)?'Заявка уже отправлена.':'У вас уже есть ожидающая заявка в другую гильдию. Отзовите её в разделе «Мои заявки» или дождитесь решения.');return;}
     const modal=document.getElementById('guildApplyModalV18');if(!modal)return;
     document.getElementById('guildApplyNameV18').textContent=guild.name;
     document.getElementById('guildApplyIdV18').value=guildId;
@@ -80,12 +97,22 @@ async function sendGuildApplicationV18_(){
     const status=document.getElementById('guildApplyStatusV18');const button=document.getElementById('guildApplySendV18');
     const valid=()=>clientScopeCurrent_(scope)&&!modal.classList.contains('hidden')&&document.getElementById('guildApplyIdV18').value===guildId;
     if(message.length>220){status.textContent='Сообщение не более 220 символов';return;}
+    if(guildPendingApplicationV113_()) {status.textContent='У вас уже есть ожидающая заявка. Откройте «Мои заявки».';return;}
     if(button)button.disabled=true;
     try{
         const res=await(await apiRequest({action:'applyGuild',guildId,message},scope)).json();
         if(!valid())return;
         status.textContent=res.message||'Нет ответа сервера';
-        if(res.success){await refreshGuildMyApplicationsV18_(true);if(valid())setTimeout(()=>{if(valid())closeGuildApplicationModalV18_();},1300);}
+        if(res.success){
+            // Reflect a saved request immediately, even if refreshing the list fails.
+            if(res.applicationId && !guildPendingApplicationV113_()){
+                const selected=guildSearchCatalogV18_.find(g=>String(g.id)===String(guildId));
+                guildMyApplicationsV18_.unshift({id:res.applicationId,guildId,guildName:selected?.name||'Гильдия',message,status:'pending',createdAt:new Date().toISOString()});
+                renderGuildSearchCatalogV18_();
+            }
+            await refreshGuildMyApplicationsV18_(true);
+            if(valid())setTimeout(()=>{if(valid())closeGuildApplicationModalV18_();},1300);
+        }
     }catch(error){if(valid())status.textContent='Не удалось отправить заявку: '+(error.message||'Ошибка связи');}
     finally{if(valid()&&button)button.disabled=false;}
 }

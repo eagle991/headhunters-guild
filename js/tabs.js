@@ -37,9 +37,11 @@ function siteScopedEconomyTitleV101_() {
 }
 function switchMainTab(t, e, options = {}) {
     if (t === 'analytics') t = 'cabinet'; // legacy analytics deep link -> personal character stats
+    // A deep link must not start guild-bound reads for a user without membership.
+    if (['dkp','auction','queue','calendar'].includes(t) && !window._myGuild && options.deferLoad !== true) t = 'community';
     if (t === 'admin' && currentRole !== 'Админ') t = 'home';
-    if (t === 'management' && !(currentRole === 'Админ' || (window._myGuild && ['leader','officer'].includes(window._myGuild.role)))) t = 'home';
-    if (t === 'guildAdmin' && !(window._myGuild && ['leader','officer'].includes(window._myGuild.role))) t = 'guilds';
+    if (t === 'management' && !(currentRole === 'Админ' || (typeof guildManagerV101_ === 'function' ? guildManagerV101_() : window._myGuild && window._myGuild.role === 'leader'))) t = 'home';
+    if (t === 'guildAdmin' && !(typeof guildManagerV101_ === 'function' ? guildManagerV101_() : window._myGuild && window._myGuild.role === 'leader')) t = 'guilds';
     siteScopedEconomyTitleV101_();
     window._mainTabV18 = t;
     const releaseTab = document.getElementById('tabAdminUpdates');
@@ -99,7 +101,7 @@ function switchMainTab(t, e, options = {}) {
     // Legacy analytics content is rehomed into character and guild screens.
     if (t === 'info') loadInfoContent();
     if (t === 'guildAdmin') {
-        if (window._myGuild && (window._myGuild.role === 'leader' || window._myGuild.role === 'officer')) {
+        if (typeof guildManagerV101_ === 'function' && guildManagerV101_()) {
             loadGuildAdmin();
         } else {
             alert('⛔ Доступ только для лидеров и офицеров');
@@ -222,6 +224,12 @@ function switchAdminTab(t, e, options = {}) {
 }
 
 function switchGuildAdminTab(tab, event, options = {}) {
+    // Do not fetch a management page when the officer has no matching grant.
+    if (options.deferLoad !== true && typeof canGuildAdminTabV115_ === 'function' && !canGuildAdminTabV115_(tab)) {
+        const fallback = ['members','invites','events','dkp','pending','review','planner'].find(canGuildAdminTabV115_);
+        if (!fallback) return;
+        tab=fallback;
+    }
     const tabs = ['members', 'dkp', 'events', 'pending', 'settings', 'gear', 'freshness', 'review', 'invites', 'planner', 'audit', 'history'];
     for (const t of tabs) {
         const btn = document.getElementById('tabGuildAdmin' + t.charAt(0).toUpperCase() + t.slice(1));

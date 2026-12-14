@@ -14,7 +14,7 @@ async function loadMyGuild() {
         const res = await r.json();
         if (!uiCurrent()) return;
         if (res.success && res.inGuild) {
-            window._myGuild = { id: res.guildId, name: res.guildName, icon: res.guildIcon, role: res.role, emblemData: res.emblemData };
+            window._myGuild = { id: res.guildId, name: res.guildName, icon: res.guildIcon, role: res.role, permissions: Array.isArray(res.officerPermissions) ? res.officerPermissions : [], emblemData: res.emblemData };
             const roleLabel = res.role === 'leader' ? '👑 Лидер' : res.role === 'officer' ? '⭐ Офицер' : '👤 Участник';
             const iconHtml = res.emblemData
                 ? '<img src="' + safeImageAttribute(res.emblemData) + '" style="width:50px;height:50px;border-radius:var(--radius-sm);border:2px solid var(--accent);object-fit:cover;">'
@@ -32,10 +32,10 @@ async function loadMyGuild() {
             
             const memberTools=document.getElementById('guild84MemberTools');if(memberTools)memberTools.style.display='block';
             const quickActions = document.getElementById('guildQuickActions');
-            if (quickActions) quickActions.style.display = (res.role === 'leader' || res.role === 'officer') ? 'block' : 'none';
+            if (quickActions) quickActions.style.display = (res.role === 'leader' || res.role === 'officer' && Array.isArray(res.officerPermissions) && res.officerPermissions.length > 0) ? 'block' : 'none';
             
             const tabGuildAdmin = document.getElementById('tabGuildAdmin');
-            if (tabGuildAdmin) tabGuildAdmin.classList.toggle('hidden', !(res.role === 'leader' || res.role === 'officer'));
+            if (tabGuildAdmin) tabGuildAdmin.classList.toggle('hidden', !(res.role === 'leader' || res.role === 'officer' && Array.isArray(res.officerPermissions) && res.officerPermissions.length > 0));
         } else {
             window._myGuild = null;
             const memberTools=document.getElementById('guild84MemberTools');if(memberTools)memberTools.style.display='none';
@@ -96,6 +96,7 @@ async function loadGuildsRating() {
 }
 
 function showCreateGuildModal() {
+    if (!profileGuildActionAllowedV112_()) return;
     invalidateClientTask_('guild-create-submit');
     invalidateClientTask_('guild-emblem-preview');
     const m = document.getElementById('createGuildMessage');
@@ -463,16 +464,20 @@ async function sendGuildInvitation() {
     const guildId = document.getElementById('inviteGuildId').value;
     const invitee = document.getElementById('invitePlayerName').value.trim();
     const msg = document.getElementById('inviteToGuildMessage');
+    const sendButton = modal?.querySelector('button[onclick="sendGuildInvitation()"]');
     if (!invitee) { if (msg) { msg.className = 'message error'; msg.innerText = '❌ Введите ник'; msg.style.display = 'block'; } return; }
+    if (sendButton) sendButton.disabled = true;
+    if (msg) { msg.className = 'message'; msg.innerText = 'Отправляем приглашение…'; msg.style.display = 'block'; }
     try {
-        const r = await apiRequest({ action: 'inviteToGuild', guildId: guildId, inviter: currentUser, invitee: invitee }, uiScope);
+        const r = await apiRequest({ action: 'inviteToGuild', guildId: guildId, invitee: invitee }, uiScope);
         const res = await r.json();
         if (!uiCurrent()) return;
         if (msg) {
             if (res.success) { msg.className = 'message success'; msg.innerText = '✅ ' + res.message; setTimeout(() => { if (uiCurrent()) closeInviteToGuildModal(); }, 1500); }
             else { msg.className = 'message error'; msg.innerText = '❌ ' + res.message; }
         }
-    } catch (e) { if (!uiCurrent()) return; if (msg) { msg.className = 'message error'; msg.innerText = '❌ Ошибка'; msg.style.display = 'block'; } }
+    } catch (e) { if (!uiCurrent()) return; if (msg) { msg.className = 'message error'; msg.innerText = '❌ Не удалось проверить отправку. Обновите список приглашений перед повтором: ' + (e.message || 'Ошибка связи'); msg.style.display = 'block'; } }
+    finally { if (uiCurrent() && sendButton) sendButton.disabled = false; }
 }
 
 function showMyInvitationsModal() {
@@ -508,6 +513,7 @@ async function loadMyInvitations() {
 }
 
 async function acceptInvitation(invitationId) {
+    if (!profileGuildActionAllowedV112_()) return;
     const uiScope = captureClientScope_({guild:true});
     const uiCurrent = () => clientScopeCurrent_(uiScope);
 

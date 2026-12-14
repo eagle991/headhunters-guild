@@ -239,6 +239,10 @@ function showMainScreen() {
         }
     }
     
+    const previewButton = document.getElementById('adminRolePreviewButton');
+    if (previewButton) previewButton.classList.toggle('hidden', currentRole !== 'Админ');
+    if (window.RFRolePreview && currentRole !== 'Админ') window.RFRolePreview.close();
+
     const tabAdmin = document.getElementById('tabAdmin');
     if (tabAdmin) tabAdmin.classList.toggle('hidden', currentRole !== 'Админ');
     const tabAdminUsers = document.getElementById('tabAdminUsers');
@@ -255,6 +259,8 @@ function showMainScreen() {
     }));
     
     loadSiteFeatures().then(() => { if (clientScopeCurrent_(scope)) loadAnnouncements(); });
+    window.rfProfileReadyV112_=null;
+    window.rfProfileOnboardShownForV112_=null;
     loadPlayerData();
     loadPlayerSkills();
     loadPlayerItems();

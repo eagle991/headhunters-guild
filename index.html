@@ -9,13 +9,13 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="RF NEXT">
-    <link rel="manifest" href="manifest.webmanifest?v=18.0-test101&b=sync-71408a4f1c3233e7">
+    <link rel="manifest" href="manifest.webmanifest?v=18.0-test117&b=sync-c14d5e62402def2c">
     <link rel="icon" type="image/png" href="icons/icon-192.png">
     <link rel="apple-touch-icon" href="icons/icon-180.png">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <title>RF Online Next</title>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=18.0-test101&b=sync-71408a4f1c3233e7">
+    <link rel="stylesheet" href="css/style.css?v=18.0-test117&b=sync-c14d5e62402def2c">
     <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body data-theme="dark">
@@ -51,7 +51,7 @@
         </div>
     </div>
     <div id="publicLoginPrompt" style="text-align:center;padding:30px;color:var(--text-dim);font-family:var(--font-display);font-size:12px;">🔒 Топы доступны после входа</div>
-    <div class="footer">© RF Online Next | v18.0-test101 · <a href="health.html" style="color:inherit">Проверить сервер</a></div>
+    <div class="footer">© RF Online Next | v18.0-test117 · <a href="health.html" style="color:inherit">Проверить сервер</a> · <a href="acceptance.html" style="color:inherit">Проверка функций</a></div>
 </div>
 
 <!-- 🔄 ВОССТАНОВЛЕНИЕ СОХРАНЕННОЙ СЕССИИ -->
@@ -159,6 +159,7 @@
         <div style="display:flex;align-items:center;gap:3px;">
             <button class="theme-toggle" onclick="showMyInvitationsModal()" title="Приглашения" id="guildInvitationsBtn" style="position:relative;">📨<span class="notification-badge hidden" id="guildInviteBadge">0</span></button>
             <button class="notification-bell" onclick="openNotificationsModal()" id="notificationBell" title="Уведомления">🔔<span class="notification-badge hidden" id="notificationBadge">0</span></button>
+            <button type="button" class="theme-toggle hidden" id="adminRolePreviewButton" onclick="RFRolePreview.open()" title="Посмотреть интерфейс других ролей" aria-haspopup="dialog">👁 Роли</button>
             <button class="theme-toggle" onclick="forceReload()" title="Обновить">🔄</button>
             <button class="theme-toggle" onclick="toggleTheme()" id="themeToggleBtn" title="Тема">
                 <span class="theme-icon">🌙</span>
@@ -172,6 +173,10 @@
         <div style="flex:1;">👁 <b>Вы в гостевом режиме</b>. <a href="#" onclick="showUpgradeToPlayerModal();return false;" style="color:var(--accent);font-weight:700;">Стать игроком →</a></div>
     </div>
     
+    <div id="profileOnboardingBannerV112" class="profile-onboarding-v112 hidden" role="status" aria-live="polite">
+        <div><strong>👤 Заполните анкету персонажа</strong><p>Для создания гильдии, заявки и принятия приглашения необходимо заполнить все 8 полей. Черновик сохраняется только в этом браузере; заполненную анкету отправьте на проверку.</p></div>
+        <button type="button" class="submit-btn" onclick="switchMainTab('cabinet',{target:document.querySelector('#mainTabs [data-tab=cabinet]')})">Перейти к анкете</button>
+    </div>
     <!-- Основная навигация: данные гильдий никогда не попадают в общие разделы. -->
     <nav class="tabs rf-primary-nav" id="mainTabs" aria-label="Разделы сайта">
         <button class="tab-btn active" data-tab="home" onclick="switchMainTab('home',event)">🏠 Главная</button>
@@ -313,6 +318,7 @@
                 <div id="charScreenshotMessage" class="message"></div>
             </div>
             
+            <div id="profileOnboardingInlineV112" class="profile-onboarding-v112 hidden" role="status">Все восемь полей обязательны. Если характеристика равна нулю, укажите 0, а не оставляйте поле пустым. Можно использовать последовательную загрузку скриншотов.</div>
             <form id="playerDataForm" class="hidden" onsubmit="savePlayerData(event)">
                 <div class="data-grid">
                     <div class="form-group"><label>БМ</label><input type="number" id="bm" required placeholder="45210"></div>
@@ -1633,41 +1639,42 @@
 </div>
 
 <!-- 📜 ПОДКЛЮЧЕНИЕ МОДУЛЕЙ -->
-<script src="js/config.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/api.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/utils.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/auth.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/tabs.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/player.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/skills.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/equipment.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/dkp.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/auction.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/auction-review97.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/auction-evidence98.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/queue.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/calendar.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/guild.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/guild-requests.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/guild-admin.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/guild-development.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/materials.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/notifications.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/announcements.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/timers.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/timer-reminders.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/ocr-digits.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/ocr.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/admin.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/site-economy.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/release-updater.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/analytics.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/info.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/navigation-layout.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/mobile.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/password-recovery.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/ui-health-102.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
-<script src="js/app.js?v=18.0-test101&b=sync-71408a4f1c3233e7"></script>
+<script src="js/config.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/api.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/utils.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/auth.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/tabs.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/player.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/skills.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/equipment.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/dkp.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/auction.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/auction-review97.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/auction-evidence98.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/queue.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/calendar.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/guild.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/guild-requests.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/guild-admin.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/guild-development.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/materials.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/notifications.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/announcements.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/timers.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/timer-reminders.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/ocr-digits.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/ocr.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/admin.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/site-economy.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/release-updater.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/analytics.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/info.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/navigation-layout.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/mobile.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/password-recovery.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/ui-health-102.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/role-preview.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
+<script src="js/app.js?v=18.0-test117&b=sync-c14d5e62402def2c"></script>
 
 </body>
 </html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<meta name="robots" content="noindex,nofollow">
+<title>RF ONLINE NEXT — эксплуатационная приёмка TEST117</title>
+<style>
+:root{color-scheme:dark;font:15px/1.5 system-ui,Arial,sans-serif;background:#0b1220;color:#e5e7eb}*{box-sizing:border-box}body{max-width:980px;margin:0 auto;padding:24px 16px 70px}header,.panel{background:#151f34;border:1px solid #334155;border-radius:14px;padding:18px;margin-bottom:16px}h1{font-size:1.55rem;margin:0 0 8px}h2{font-size:1.14rem;margin:20px 0 10px}p{margin:8px 0;color:#cbd5e1}.notice{border-left:4px solid #fbbf24;padding:8px 12px;background:#302819}.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}button,a.link{border:1px solid #4774b1;border-radius:8px;padding:9px 13px;background:#244d86;color:#fff;cursor:pointer;text-decoration:none;font:inherit}button:hover,a.link:hover{background:#3267ad}button:focus-visible,select:focus-visible{outline:2px solid #fbbf24;outline-offset:3px}button.danger{background:#653037;border-color:#bc5966}.item{display:grid;grid-template-columns:1fr minmax(155px,220px);gap:10px;padding:14px 0;border-top:1px solid #334155}.item:first-of-type{border-top:0}.case-title{font-weight:650;margin-bottom:4px}.case-help{color:#cbd5e1;font-size:.9rem}.case-id{color:#93c5fd;font-size:.85rem;margin-right:8px}select{width:100%;padding:9px;background:#0b1220;border:1px solid #64748b;border-radius:8px;color:#fff;font:inherit}.status{font-weight:600}.status[data-level=good]{color:#86efac}.status[data-level=bad]{color:#fca5a5}.status[data-level=pending]{color:#fcd34d}.muted{color:#94a3b8}#counts{font-size:1.03rem;font-weight:650}footer{margin-top:20px;color:#94a3b8}small{font-size:.84rem}@media(max-width:560px){body{padding:10px 10px 40px}.item{grid-template-columns:1fr;gap:6px}.panel,header{padding:13px}}@media print{body{color:black;background:white}.panel,header{color:black;background:white;border-color:#aaa}p,.case-help,.muted{color:#333}button,a.link{display:none}.item{break-inside:avoid}select{color:black;background:white}}
+</style>
+<script src="js/acceptance.js?v=18.0-test117&b=sync-c14d5e62402def2c" defer></script>
+</head>
+<body>
+<header>
+<h1>Проверка сайта перед эксплуатацией</h1>
+<p>RF ONLINE NEXT v18 · TEST117. Пошаговая приёмка опубликованной версии с отдельными тестовыми аккаунтами.</p>
+<p class="notice"><strong>Это перечень ручных проверок, а не автоматическое подтверждение работы.</strong> Отметки хранятся только в этом браузере. Страница не обращается к Apps Script, не читает аккаунты и не отправляет результаты.</p>
+<div class="bar"><a class="link" href="health.html">Проверить версию сервера</a><a class="link" href="./">Открыть сайт</a></div>
+</header>
+<section class="panel" aria-labelledby="summary-title"><h2 id="summary-title">Итоги</h2><p id="counts" role="status">Загрузка…</p><p id="readiness" class="status" data-level="pending"></p><div class="bar"><button id="export" type="button">Скачать отчёт JSON</button><button id="print" type="button">Распечатать</button><button id="reset" type="button" class="danger">Сбросить отметки</button></div><p><small>В выгружаемом отчёте только номера сценариев, результаты и версия; не вводите в него пароли, QR-коды, токены или персональные данные.</small></p></section>
+<main id="cases" aria-label="Сценарии приёмки"></main>
+<footer>Сценарии с реальными изменениями выполняйте только в тестовой гильдии и с резервной копией. Проверка не обновляет сайт и Google Apps Script.</footer>
+</body>
+</html>
