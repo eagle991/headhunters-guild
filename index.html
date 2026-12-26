@@ -4,8 +4,8 @@
 <title>RF NEXT · HEADHUNTERS</title>
 <meta name="theme-color" content="#090e16">
 <meta name="description" content="Портал гильдии RF Online Next">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'; object-src 'none'">
-<link rel="stylesheet" href="style.css?v=4"><script src="config.js?v=5" defer></script><script src="app.js?v=4" defer></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'; object-src 'none'">
+<link rel="stylesheet" href="style.css?v=5"><script src="config.js?v=6" defer></script><script src="app.js?v=5" defer></script><script src="ocr.js?v=1" defer></script>
 </head><body>
 <div class="field" aria-hidden="true"></div>
 <header class="topbar"><a href="./" class="brand"><span class="mark">H<span>✦</span></span><span>HEADHUNTERS<small>RF ONLINE NEXT / GUILD PORTAL</small></span></a><span id="connection" class="signal" role="status">● ПРЕДПРОСМОТР</span></header>
@@ -45,10 +45,32 @@
 <div id="guildCreateBox" hidden><button type="button" class="primary" id="guildCreateToggle">Создать гильдию <span>+</span></button>
 <form id="guildCreateForm" hidden><label for="guildName">Название гильдии</label><input id="guildName" minlength="2" maxlength="40" required placeholder="Название">
 <label for="guildDescription">Описание (необязательно)</label><textarea id="guildDescription" maxlength="500" rows="3" placeholder="Кого ищете и чем занимаетесь"></textarea><button type="submit" class="primary">Создать <span>→</span></button></form></div>
-<div id="guildApplications" hidden><h4>Заявки на вступление</h4><div id="guildApplicants"></div></div>
+<div id="guildRoster" hidden><h4>Состав гильдии и офицеры</h4><div id="guildRosterList"></div></div><div id="guildApplications" hidden><h4>Заявки на вступление</h4><div id="guildApplicants"></div></div>
 <h4>Каталог гильдий</h4><div id="guildList" class="guild-list"></div>
 <p class="message" id="guildMessage" role="status" aria-live="polite"></p>
-</section><div class="dashcards"><article><span>01</span><h3>Мой персонаж</h3><p>Раздел появится на следующем этапе.</p></article><article><span>03</span><h3>Рейды и DKP</h3><p>Будут добавлены после утверждения структуры.</p></article></div><button id="logout" class="secondary" type="button">Выйти</button><p class="message" id="dashboardMessage" role="status"></p></section>
-</main><footer><span>HEADHUNTERS GUILD · RF ONLINE NEXT</span><span>ЭТАП 02 / ГИЛЬДИИ</span></footer>
+</section><section class="guild-panel" id="characterPanel" hidden aria-labelledby="characterHeading">
+<div class="guild-title"><div><p class="eyebrow">PERSONNEL / 01</p><h3 id="characterHeading">Мой персонаж</h3></div><button id="profileRefresh" class="compact" type="button">↻ Обновить</button></div>
+<p id="profileState" class="muted" aria-live="polite">Загрузка профиля…</p>
+<div id="profileConfirmed" class="profile-summary"></div>
+<div id="profilePending" hidden><h4>Последняя заявка</h4><div id="profilePendingValues" class="profile-summary"></div><button id="profileWithdraw" class="compact" type="button" hidden>Отозвать заявку</button></div>
+<button id="profileEditToggle" type="button" class="primary" hidden>Обновить характеристики <span>+</span></button>
+<form id="profileForm" hidden>
+<p class="hint">Загрузите два полных скриншота игры. Распознавание выполняется на устройстве. Проверьте каждую цифру; её можно исправить вручную.</p>
+<label for="statsFile">1. «О герое» — основные атрибуты</label><input id="statsFile" type="file" accept="image/png,image/jpeg,image/webp" required><img id="statsPreview" class="profile-preview" alt="Предпросмотр основных атрибутов" hidden><p id="statsStatus" class="hint" aria-live="polite"></p>
+<label for="hudFile">2. Игровой экран — уровень и боевая мощь</label><input id="hudFile" type="file" accept="image/png,image/jpeg,image/webp" required><img id="hudPreview" class="profile-preview" alt="Предпросмотр уровня и боевой мощи" hidden><p id="hudStatus" class="hint" aria-live="polite"></p>
+<div class="profile-fields">
+<label>Общая атака<input id="profileAttack" type="number" step="1" min="0" max="999999999" required inputmode="numeric"></label>
+<label>Общая защита<input id="profileDefense" type="number" step="1" min="0" max="999999999" required inputmode="numeric"></label>
+<label>Общая меткость<input id="profileAccuracy" type="number" step="1" min="0" max="999999999" required inputmode="numeric"></label>
+<label>Уклонение<input id="profileEvasion" type="number" step="1" min="0" max="999999999" required inputmode="numeric"></label>
+<label>Боевая мощь<input id="profileCombatPower" type="number" step="1" min="0" max="999999999" required inputmode="numeric"></label>
+<label>Уровень<input id="profileLevel" type="number" step="1" min="1" max="999" required inputmode="numeric"></label>
+</div><button class="primary" type="submit" id="profileSave">Сохранить <span>→</span></button>
+</form>
+<p class="message" id="profileMessage" role="status" aria-live="polite"></p>
+<section id="profileReviews" hidden><div class="guild-title"><h4>Проверка характеристик</h4><button id="reviewsRefresh" class="compact" type="button">↻</button></div><div id="reviewList" class="guild-list"></div><p class="message" id="reviewMessage" role="status"></p></section>
+</section>
+<div class="dashcards"><article><span>03</span><h3>Рейды и DKP</h3><p>Будут добавлены после утверждения структуры.</p></article></div><button id="logout" class="secondary" type="button">Выйти</button><p class="message" id="dashboardMessage" role="status"></p></section>
+</main><footer><span>HEADHUNTERS GUILD · RF ONLINE NEXT</span><span>ЭТАП 03 / ПЕРСОНАЖ</span></footer>
 </body></html>
 

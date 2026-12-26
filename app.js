@@ -17,7 +17,7 @@ function setMode(mode){
  $('panelsub').textContent=mode==='login'?'Введите позывной и пароль для доступа к своему аккаунту.':mode==='register'?'Создайте игровой профиль. Сохраните секретную фразу.':'Введите секретную фразу, заданную при регистрации.';
  message('');
 }
-function showAuth(){current=null;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
+function showAuth(){clearProfileFiles();current=null;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
 function showDashboard(user){
  current=user;$('auth').hidden=true;$('dashboard').hidden=false;
  const guest=user.role==='guest';
@@ -27,6 +27,7 @@ function showDashboard(user){
  $('logout').textContent=guest?'Вернуться ко входу':'Выйти из аккаунта';
  message('',false,'dashboardMessage');
  loadGuilds();
+ $('characterPanel').hidden=guest;clearProfileFiles();if(!guest)loadProfile();
 }
 function setBusy(form,value){busy=value;for(const b of form.querySelectorAll('button[type="submit"]'))b.disabled=value}
 function failure(e){return errors[e&&e.code]||errors.NETWORK}
@@ -34,7 +35,7 @@ function err(code){const e=new Error(code);e.code=code;return e}
 async function api(action,payload={}){
  if(!endpoint())throw err('NOT_READY');
  let response;
- try{response=await fetch(config.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,...payload}),credentials:'omit',cache:'no-store',redirect:'follow',signal:AbortSignal.timeout(20000)})}catch{throw err('NETWORK')}
+ try{response=await fetch(config.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,...payload}),credentials:'omit',cache:'no-store',redirect:'follow',signal:AbortSignal.timeout(action.startsWith('profile')?60000:20000)})}catch{throw err('NETWORK')}
  if(!response.ok)throw err('NETWORK');
  let json;try{json=await response.json()}catch{throw err('NETWORK')}
  if(!json||json.ok!==true)throw err(json?.code||'SERVER');
@@ -89,10 +90,16 @@ function guildDisable(on){guildBusy=on;for(const b of $('guildPanel').querySelec
 function renderGuilds(data){
  guildData=data;
  const guest=current?.role==='guest',m=data.membership,p=data.pending;
- $('guildState').textContent=guest?'Гостевой режим: доступен только просмотр.':m?'Моя гильдия: '+m.name+' · '+(m.role==='leader'?'Глава гильдии':'Участник'):p?'Заявка в '+p.name+' ожидает решения главы.':'Вы ещё не состоите в гильдии.';
+ $('guildState').textContent=guest?'Гостевой режим: доступен только просмотр.':m?'Моя гильдия: '+m.name+' · '+(m.role==='leader'?'Глава гильдии':m.role==='officer'?'Офицер':'Участник'):p?'Заявка в '+p.name+' ожидает решения главы.':'Вы ещё не состоите в гильдии.';
  $('guildCreateBox').hidden=!!(guest||m||p);
  if(m||p||guest)$('guildCreateForm').hidden=true;
  $('guildApplications').hidden=!(m&&m.role==='leader');
+ const roster=$('guildRosterList');roster.replaceChildren();$('guildRoster').hidden=m?.role!=='leader';
+ if(m?.role==='leader')for(const member of data.roster||[]){
+  const row=el('div',undefined,'application');row.append(el('strong',member.nickname+' · '+(member.role==='leader'?'Глава':member.role==='officer'?'Офицер':'Участник')));
+  if(member.role!=='leader')row.append(guildBtn(member.role==='officer'?'Снять с должности':'Назначить офицером',()=>guildAction('guildOfficer',{guildId:m.guildId,userId:member.userId,role:member.role==='officer'?'member':'officer'},'Роль обновлена.')));
+  roster.append(row);
+ }
  const applicants=$('guildApplicants');applicants.replaceChildren();
  if(m?.role==='leader'){
   if(!data.applications.length)applicants.append(el('p','Новых заявок нет.','muted'));
@@ -117,7 +124,7 @@ function renderGuilds(data){
 }
 async function loadGuilds(){
  const revision=++guildRevision,who=current;guildData=null;guildBusy=false;
- $('guildCreateForm').hidden=true;$('guildCreateBox').hidden=true;$('guildApplications').hidden=true;
+ $('guildCreateForm').hidden=true;$('guildCreateBox').hidden=true;$('guildApplications').hidden=true;$('guildRoster').hidden=true;
  $('guildState').textContent='Загрузка каталога…';$('guildList').replaceChildren();message('',false,'guildMessage');
  try{const data=await api('guildList',who?.role==='guest'?{}:{token:token()});if(revision===guildRevision&&current===who)renderGuilds(data)}
  catch(e){if(revision===guildRevision&&current===who){$('guildState').textContent='Не удалось загрузить каталог.';message(guildError(e),true,'guildMessage')}}
@@ -125,12 +132,138 @@ async function loadGuilds(){
 async function guildAction(action,payload,success){
  if(guildBusy||!current||current.role==='guest')return;
  const who=current,revision=++guildRevision;guildDisable(true);message('Выполняем…',false,'guildMessage');
- try{const data=await api(action,{...payload,token:token()});if(revision!==guildRevision||current!==who)return;guildBusy=false;renderGuilds(data);message(success,false,'guildMessage');if(action==='guildCreate')$('guildCreateForm').reset()}
+ try{const data=await api(action,{...payload,token:token()});if(revision!==guildRevision||current!==who)return;guildBusy=false;renderGuilds(data);message(success,false,'guildMessage');if(action==='guildCreate'){$('guildCreateForm').reset();loadProfile()}}
  catch(e){if(revision===guildRevision&&current===who)message(guildError(e),true,'guildMessage')}
  finally{if(revision===guildRevision&&current===who)guildDisable(false)}
 }
 $('guildRefresh').onclick=()=>{if(!guildBusy)loadGuilds()};
 $('guildCreateToggle').onclick=()=>{$('guildCreateForm').hidden=!$('guildCreateForm').hidden;if(!$('guildCreateForm').hidden)$('guildName').focus()};
 $('guildCreateForm').onsubmit=e=>{e.preventDefault();guildAction('guildCreate',{name:$('guildName').value,description:$('guildDescription').value},'Гильдия создана. Вы её глава.')};
+
+const PROFILE_FIELDS=[['attack','profileAttack','Общая атака'],['defense','profileDefense','Общая защита'],['accuracy','profileAccuracy','Общая меткость'],['evasion','profileEvasion','Уклонение'],['combatPower','profileCombatPower','Боевая мощь'],['level','profileLevel','Уровень']];
+let profileData=null,profileBusy=false,profileRevision=0,reviewRevision=0,files={stats:null,hud:null};
+let fileGeneration={stats:0,hud:0};
+let previewUrls={stats:null,hud:null};
+function clearProfileFiles(){
+ profileRevision++;reviewRevision++;profileBusy=false;
+ for(const kind of ['stats','hud']){
+  fileGeneration[kind]++;
+  if(previewUrls[kind])URL.revokeObjectURL(previewUrls[kind]);previewUrls[kind]=null;files[kind]=null;
+  $(kind+'Preview').removeAttribute('src');$(kind+'Preview').hidden=true;$(kind+'File').value='';$(kind+'Status').textContent='';
+ }
+ $('profileForm').hidden=true;
+ $('reviewList').replaceChildren();$('profileReviews').hidden=true;
+}
+function profileError(e){
+ return ({INVALID_STATS:'Проверьте все шесть чисел.',INVALID_IMAGE:'Загрузите два разных полных скриншота.',PROFILE_PENDING:'Уже есть заявка на проверку. Дождитесь решения или отзовите её.',SELF_REVIEW:'Свои данные может подтверждать только глава. Попросите другого проверяющего.',NO_REVIEW:'Заявка уже обработана.',FORBIDDEN:'Недостаточно прав для этого действия.',NOT_FOUND:'Данные или изображение не найдены.'})[e?.code]||guildError(e);
+}
+function profileGrid(target,data){
+ target.replaceChildren();
+ if(!data){target.append(el('p','Характеристики ещё не сохранены.','muted'));return}
+ for(const [key,,label] of PROFILE_FIELDS){
+  const cell=el('div',undefined,'profile-stat');
+  cell.append(el('span',label),el('strong',data[key]!==undefined&&data[key]!==''?Number(data[key]).toLocaleString('ru-RU'):'—'));
+  target.append(cell);
+ }
+}
+function renderProfile(data){
+ profileData=data;const p=data.latest;
+ $('profileState').textContent=data.guildRole?'Гильдия: '+data.guildName+'. Новые данные проходят проверку.':'Вы без гильдии. Подтверждённые вами данные сохраняются сразу.';
+ profileGrid($('profileConfirmed'),data.profile);
+ $('profilePending').hidden=!p||p.status==='approved';
+ if(p&&p.status!=='approved'){$('profilePendingValues').replaceChildren(el('p',({pending:'Ожидает проверки',rejected:'Отклонено',withdrawn:'Отозвано'})[p.status]||p.status,'guild-tag'));const grid=el('div',undefined,'profile-summary');profileGrid(grid,p);$('profilePendingValues').append(grid);}
+ $('profileWithdraw').hidden=p?.status!=='pending';
+ $('profileEditToggle').hidden=p?.status==='pending';
+ if(p?.status==='pending')$('profileForm').hidden=true;
+ $('profileSave').textContent=data.guildRole?'Отправить на проверку →':'Сохранить →';
+ for(const [key,field] of PROFILE_FIELDS)$(field).value=data.profile?.[key]??'';
+ $('profileReviews').hidden=!['leader','officer'].includes(data.guildRole);
+ if(!$('profileReviews').hidden)loadReviews();
+}
+async function loadProfile(){
+ if(!current||current.role==='guest')return;
+ const who=current,revision=++profileRevision;profileBusy=false;
+ $('profileEditToggle').hidden=true;$('profileState').textContent='Загрузка профиля…';message('',false,'profileMessage');
+ try{const x=await api('profileGet',{token:token()});if(who===current&&revision===profileRevision)renderProfile(x)}
+ catch(e){if(who===current&&revision===profileRevision){$('profileState').textContent='Нет данных профиля.';message(profileError(e),true,'profileMessage')}}
+}
+function profileSetBusy(on){profileBusy=on;for(const b of $('profileForm').querySelectorAll('button,input'))b.disabled=on;$('profileRefresh').disabled=on;$('profileWithdraw').disabled=on;$('profileEditToggle').disabled=on}
+function profileEditing(){
+ if(profileBusy||!profileData||profileData.latest?.status==='pending')return;
+ $('profileForm').hidden=!$('profileForm').hidden;
+}
+async function selectScreenshot(kind){
+ const input=$(kind+'File'),file=input.files?.[0],gen=++fileGeneration[kind],who=current;
+ if(previewUrls[kind])URL.revokeObjectURL(previewUrls[kind]);previewUrls[kind]=null;files[kind]=null;
+ $(kind+'Preview').removeAttribute('src');$(kind+'Preview').hidden=true;$(kind+'Status').textContent='';
+ if(!file)return;
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>20*1024*1024){input.value='';$(kind+'Status').textContent='Выберите PNG, JPG или WebP до 20 МБ.';return}
+ for(const [key,field] of PROFILE_FIELDS)if((['attack','defense','accuracy','evasion'].includes(key))===(kind==='stats'))$(field).value='';
+ files[kind]=file;const u=URL.createObjectURL(file);previewUrls[kind]=u;$(kind+'Preview').src=u;$(kind+'Preview').hidden=false;
+ $(kind+'Status').textContent='Распознаём цифры… При первом запуске загрузка может занять время.';
+ try{
+  if(!window.RFOCR)throw Error('OCR unavailable');
+  const result=await window.RFOCR.read(file,kind);
+  if(who!==current||gen!==fileGeneration[kind])return;
+  for(const [key,field] of PROFILE_FIELDS)if(Object.hasOwn(result,key)&&result[key]!==null&&$(field).value==='')$(field).value=result[key];
+  const count=Object.values(result).filter(v=>v!==null).length;
+  $(kind+'Status').textContent=count===Object.keys(result).length?'Распознано. Проверьте цифры перед сохранением.':'Не все цифры удалось распознать. Заполните недостающие вручную.';
+ }catch(e){if(who===current&&gen===fileGeneration[kind])$(kind+'Status').textContent='Распознавание недоступно. Введите цифры вручную по скриншоту.'}
+}
+async function submitProfile(e){
+ e.preventDefault();if(profileBusy||!current||!files.stats||!files.hud)return;
+ const who=current,rev=++profileRevision;profileSetBusy(true);message('Сохраняем характеристики…',false,'profileMessage');
+ try{
+  const payload={token:token()};
+  for(const [key,field] of PROFILE_FIELDS){const val=$(field).value;if(val===''||!Number.isSafeInteger(Number(val)))throw err('INVALID_STATS');payload[key]=Number(val)}
+  if(profileData.guildRole){
+   payload.statsImage=await window.RFOCR.compress(files.stats);
+   payload.hudImage=await window.RFOCR.compress(files.hud);
+  }
+  if(who!==current||rev!==profileRevision)return;
+  const r=await api('profileSubmit',payload);
+  if(who!==current||rev!==profileRevision)return;
+  // Both uploads are temporary; only reviewer retains images until approval.
+  clearProfileFiles();renderProfile({...r,guildRole:profileData.guildRole,guildName:profileData.guildName});message(r.latest.status==='pending'?'Отправлено на проверку.':'Характеристики сохранены; скриншоты удалены.',false,'profileMessage');
+ }catch(e){if(who===current&&rev===profileRevision)message(profileError(e),true,'profileMessage')}
+ finally{profileSetBusy(false)}
+}
+async function loadReviews(){
+ const who=current,rev=++reviewRevision;const list=$('reviewList');list.replaceChildren(el('p','Загрузка заявок…','muted'));message('',false,'reviewMessage');
+ try{
+  const r=await api('profileReviewList',{token:token()});if(who!==current||rev!==reviewRevision)return;
+  list.replaceChildren();if(!r.reviews.length)list.append(el('p','Нет заявок на проверку.','muted'));
+  for(const a of r.reviews){
+   const card=el('article',undefined,'guild-card'),grid=el('div',undefined,'profile-summary');
+   card.append(el('strong',a.nickname),grid);profileGrid(grid,a);const pics=el('div',undefined,'review-images');const actions=el('div',undefined,'guild-actions');
+   const approve=guildBtn('Подтвердить',()=>decideProfile(a.id,'approve',card));const reject=guildBtn('Отклонить',()=>decideProfile(a.id,'reject',card));
+   approve.disabled=true;reject.disabled=true;
+   const selfBlocked=a.own&&profileData.guildRole!=='leader';
+   const open=guildBtn('Посмотреть оба скриншота',async()=>{
+    open.disabled=true;pics.replaceChildren(el('p','Загрузка…','muted'));
+    try{
+     const [stats,hud]=await Promise.all(['stats','hud'].map(kind=>api('profileReviewImage',{token:token(),reviewId:a.id,kind})));
+     if(who!==current||rev!==reviewRevision)return;
+     pics.replaceChildren();
+     for(const [caption,data] of [['Атрибуты',stats.image],['Уровень и мощь',hud.image]]){const fig=el('figure'),im=el('img');im.alt=caption;im.src='data:image/jpeg;base64,'+data;im.tabIndex=0;im.title='Нажмите для увеличения';im.onclick=()=>im.classList.toggle('zoomed');im.onkeydown=e=>{if(e.key==='Enter'||e.key===' '||e.key==='Escape'){e.preventDefault();im.classList.toggle('zoomed')}};fig.append(el('figcaption',caption),im);pics.append(fig)}
+     if(!selfBlocked){approve.disabled=false;reject.disabled=false}
+    }catch(e){if(who===current&&rev===reviewRevision){pics.replaceChildren(el('p',profileError(e),'message error'));open.disabled=false}}
+   });
+   actions.append(open,approve,reject);if(selfBlocked)card.append(el('p','Свою заявку офицер передаёт другому проверяющему.','hint'));
+   card.append(pics,actions);list.append(card);
+  }
+ }catch(e){if(who===current&&rev===reviewRevision)list.replaceChildren(el('p',profileError(e),'message error'))}
+}
+async function decideProfile(id,decision,card){
+ const who=current;for(const b of card.querySelectorAll('button'))b.disabled=true;message('Сохраняем решение…',false,'reviewMessage');
+ try{const r=await api('profileDecide',{token:token(),reviewId:id,decision});if(who!==current)return;await loadProfile();message(r.cleanupPending?'Подтверждено. Очистка снимков повторится.':decision==='approve'?'Данные подтверждены. Скриншоты удалены.':'Заявка отклонена. Подтверждённые данные не изменились.',false,'reviewMessage')}
+ catch(e){if(who===current){message(profileError(e),true,'reviewMessage');for(const b of card.querySelectorAll('button'))b.disabled=false}}
+}
+$('profileEditToggle').onclick=profileEditing;
+$('profileRefresh').onclick=()=>{if(!profileBusy){clearProfileFiles();loadProfile()}};
+$('statsFile').onchange=()=>selectScreenshot('stats');$('hudFile').onchange=()=>selectScreenshot('hud');
+$('profileForm').onsubmit=submitProfile;
+$('reviewsRefresh').onclick=loadReviews;
+$('profileWithdraw').onclick=async()=>{if(profileBusy||!profileData?.latest)return;profileSetBusy(true);try{const r=await api('profileWithdraw',{token:token(),reviewId:profileData.latest.id});renderProfile({...r,guildRole:profileData.guildRole,guildName:profileData.guildName});message('Заявка отозвана.',false,'profileMessage')}catch(e){message(profileError(e),true,'profileMessage')}finally{profileSetBusy(false)}};
 init();
 
