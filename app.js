@@ -26,6 +26,7 @@ function showDashboard(user){
  $('roleMessage').textContent=guest?'Доступен только просмотр. Для участия в гильдии создайте аккаунт.':user.role==='admin'?'Вы вошли как администратор сайта. Доступ подтверждён сервером.':'Вы вошли в личный кабинет.';
  $('logout').textContent=guest?'Вернуться ко входу':'Выйти из аккаунта';
  message('',false,'dashboardMessage');
+ loadGuilds();
 }
 function setBusy(form,value){busy=value;for(const b of form.querySelectorAll('button[type="submit"]'))b.disabled=value}
 function failure(e){return errors[e&&e.code]||errors.NETWORK}
@@ -78,4 +79,58 @@ async function init(){
 // The previous implementation may have installed a PWA service worker on this exact scope.
 // Updating the old worker removes only its own prefixed caches; no new PWA is installed.
 if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>{const scope=new URL('./',location.href).href;for(const r of rs)if(r.scope===scope&&[r.active,r.waiting,r.installing].some(w=>w&&new URL(w.scriptURL).pathname.endsWith('/sw.js')))r.update().catch(()=>{})}).catch(()=>{})}
+// Stage 2: authenticated guild actions. All authorization stays on the server.
+const guildErrors={INVALID_GUILD:'Проверьте название (2–40 символов) и описание (до 500 символов).',GUILD_TAKEN:'Гильдия с таким названием уже существует.',IN_GUILD:'Игрок уже состоит в гильдии.',PENDING_GUILD:'Сначала отзовите текущую заявку.',GUILD_NOT_FOUND:'Гильдия больше недоступна.',NO_APPLICATION:'Заявка уже обработана. Обновите список.',FORBIDDEN:'Только глава этой гильдии может рассматривать заявки.'};
+let guildBusy=false,guildRevision=0,guildData=null;
+const el=(tag,txt,cls)=>{const x=document.createElement(tag);if(txt!==undefined)x.textContent=txt;if(cls)x.className=cls;return x};
+function guildBtn(label,handler){const b=el('button',label,'compact');b.type='button';b.disabled=guildBusy;b.onclick=handler;return b}
+function guildError(e){return guildErrors[e?.code]||failure(e)}
+function guildDisable(on){guildBusy=on;for(const b of $('guildPanel').querySelectorAll('button'))b.disabled=on}
+function renderGuilds(data){
+ guildData=data;
+ const guest=current?.role==='guest',m=data.membership,p=data.pending;
+ $('guildState').textContent=guest?'Гостевой режим: доступен только просмотр.':m?'Моя гильдия: '+m.name+' · '+(m.role==='leader'?'Глава гильдии':'Участник'):p?'Заявка в '+p.name+' ожидает решения главы.':'Вы ещё не состоите в гильдии.';
+ $('guildCreateBox').hidden=!!(guest||m||p);
+ if(m||p||guest)$('guildCreateForm').hidden=true;
+ $('guildApplications').hidden=!(m&&m.role==='leader');
+ const applicants=$('guildApplicants');applicants.replaceChildren();
+ if(m?.role==='leader'){
+  if(!data.applications.length)applicants.append(el('p','Новых заявок нет.','muted'));
+  for(const a of data.applications){
+   const row=el('div',undefined,'application');row.append(el('strong',a.nickname));
+   const controls=el('div',undefined,'guild-actions');
+   controls.append(guildBtn('Принять',()=>guildAction('guildDecide',{guildId:m.guildId,userId:a.userId,decision:'accept'},'Игрок принят в гильдию.')),guildBtn('Отклонить',()=>guildAction('guildDecide',{guildId:m.guildId,userId:a.userId,decision:'reject'},'Заявка отклонена.')));
+   row.append(controls);applicants.append(row);
+  }
+ }
+ const list=$('guildList');list.replaceChildren();
+ if(!data.guilds.length)list.append(el('p','Пока нет ни одной гильдии.','muted'));
+ for(const g of data.guilds){
+  const card=el('article',undefined,'guild-card'),top=el('div',undefined,'guild-card-title');
+  top.append(el('strong',g.name),el('span',String(g.memberCount)+' чел.','guild-count'));card.append(top,el('p','Глава: '+g.leader,'muted'));
+  if(g.description)card.append(el('p',g.description,'guild-description'));
+  if(m?.guildId===g.id)card.append(el('span','Моя гильдия','guild-tag'));
+  if(p?.guildId===g.id){card.append(el('span','Заявка подана','guild-tag'),guildBtn('Отозвать заявку',()=>guildAction('guildWithdraw',{guildId:g.id},'Заявка отозвана.')))}
+  else if(!guest&&!m&&!p)card.append(guildBtn('Подать заявку',()=>guildAction('guildApply',{guildId:g.id},'Заявка отправлена.')));
+  list.append(card);
+ }
+}
+async function loadGuilds(){
+ const revision=++guildRevision,who=current;guildData=null;guildBusy=false;
+ $('guildCreateForm').hidden=true;$('guildCreateBox').hidden=true;$('guildApplications').hidden=true;
+ $('guildState').textContent='Загрузка каталога…';$('guildList').replaceChildren();message('',false,'guildMessage');
+ try{const data=await api('guildList',who?.role==='guest'?{}:{token:token()});if(revision===guildRevision&&current===who)renderGuilds(data)}
+ catch(e){if(revision===guildRevision&&current===who){$('guildState').textContent='Не удалось загрузить каталог.';message(guildError(e),true,'guildMessage')}}
+}
+async function guildAction(action,payload,success){
+ if(guildBusy||!current||current.role==='guest')return;
+ const who=current,revision=++guildRevision;guildDisable(true);message('Выполняем…',false,'guildMessage');
+ try{const data=await api(action,{...payload,token:token()});if(revision!==guildRevision||current!==who)return;guildBusy=false;renderGuilds(data);message(success,false,'guildMessage');if(action==='guildCreate')$('guildCreateForm').reset()}
+ catch(e){if(revision===guildRevision&&current===who)message(guildError(e),true,'guildMessage')}
+ finally{if(revision===guildRevision&&current===who)guildDisable(false)}
+}
+$('guildRefresh').onclick=()=>{if(!guildBusy)loadGuilds()};
+$('guildCreateToggle').onclick=()=>{$('guildCreateForm').hidden=!$('guildCreateForm').hidden;if(!$('guildCreateForm').hidden)$('guildName').focus()};
+$('guildCreateForm').onsubmit=e=>{e.preventDefault();guildAction('guildCreate',{name:$('guildName').value,description:$('guildDescription').value},'Гильдия создана. Вы её глава.')};
 init();
+

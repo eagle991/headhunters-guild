@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#090e16">
 <meta name="description" content="Портал гильдии RF Online Next">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'; object-src 'none'">
-<link rel="stylesheet" href="style.css?v=3"><script src="config.js?v=4" defer></script><script src="app.js?v=3" defer></script>
+<link rel="stylesheet" href="style.css?v=4"><script src="config.js?v=5" defer></script><script src="app.js?v=4" defer></script>
 </head><body>
 <div class="field" aria-hidden="true"></div>
 <header class="topbar"><a href="./" class="brand"><span class="mark">H<span>✦</span></span><span>HEADHUNTERS<small>RF ONLINE NEXT / GUILD PORTAL</small></span></a><span id="connection" class="signal" role="status">● ПРЕДПРОСМОТР</span></header>
@@ -39,6 +39,16 @@
 <div class="separator"><span>ИЛИ</span></div><button id="guestBtn" class="guest" type="button">Продолжить как гость <span>↗</span></button>
 <p id="message" class="message" role="status" aria-live="polite"></p>
 </section>
-<section id="dashboard" class="panel dashboard" hidden aria-labelledby="welcome"><div class="panelhead"><span class="eyebrow">COMMAND / HQ</span><span class="badge" id="roleLabel">ГОСТЬ</span></div><h2 id="welcome">Добро пожаловать</h2><p class="muted" id="roleMessage"></p><div class="dashcards"><article><span>01</span><h3>Мой персонаж</h3><p>Раздел появится на следующем этапе.</p></article><article><span>02</span><h3>Гильдии</h3><p>Каталог и управление готовятся.</p></article><article><span>03</span><h3>Рейды и DKP</h3><p>Будут добавлены после утверждения структуры.</p></article></div><button id="logout" class="secondary" type="button">Выйти</button><p class="message" id="dashboardMessage" role="status"></p></section>
-</main><footer><span>HEADHUNTERS GUILD · RF ONLINE NEXT</span><span>ЭТАП 01 / АВТОРИЗАЦИЯ</span></footer>
+<section id="dashboard" class="panel dashboard" hidden aria-labelledby="welcome"><div class="panelhead"><span class="eyebrow">COMMAND / HQ</span><span class="badge" id="roleLabel">ГОСТЬ</span></div><h2 id="welcome">Добро пожаловать</h2><p class="muted" id="roleMessage"></p><section id="guildPanel" class="guild-panel" aria-labelledby="guildHeading">
+<div class="guild-title"><div><p class="eyebrow">GUILD NETWORK / 02</p><h3 id="guildHeading">Гильдии</h3></div><button id="guildRefresh" class="compact" type="button">↻ Обновить</button></div>
+<p id="guildState" class="muted" aria-live="polite">Загрузка каталога…</p>
+<div id="guildCreateBox" hidden><button type="button" class="primary" id="guildCreateToggle">Создать гильдию <span>+</span></button>
+<form id="guildCreateForm" hidden><label for="guildName">Название гильдии</label><input id="guildName" minlength="2" maxlength="40" required placeholder="Название">
+<label for="guildDescription">Описание (необязательно)</label><textarea id="guildDescription" maxlength="500" rows="3" placeholder="Кого ищете и чем занимаетесь"></textarea><button type="submit" class="primary">Создать <span>→</span></button></form></div>
+<div id="guildApplications" hidden><h4>Заявки на вступление</h4><div id="guildApplicants"></div></div>
+<h4>Каталог гильдий</h4><div id="guildList" class="guild-list"></div>
+<p class="message" id="guildMessage" role="status" aria-live="polite"></p>
+</section><div class="dashcards"><article><span>01</span><h3>Мой персонаж</h3><p>Раздел появится на следующем этапе.</p></article><article><span>03</span><h3>Рейды и DKP</h3><p>Будут добавлены после утверждения структуры.</p></article></div><button id="logout" class="secondary" type="button">Выйти</button><p class="message" id="dashboardMessage" role="status"></p></section>
+</main><footer><span>HEADHUNTERS GUILD · RF ONLINE NEXT</span><span>ЭТАП 02 / ГИЛЬДИИ</span></footer>
 </body></html>
+
