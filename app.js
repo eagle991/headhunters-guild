@@ -17,14 +17,14 @@ function setMode(mode){
  $('panelsub').textContent=mode==='login'?'Введите позывной и пароль для доступа к своему аккаунту.':mode==='register'?'Создайте игровой профиль. Сохраните секретную фразу.':'Введите секретную фразу, заданную при регистрации.';
  message('');
 }
-function showAuth(){clearProfileFiles();current=null;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
+function showAuth(){clearProfileFiles();setManagementRole(null);current=null;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
 const dashboardSections={character:['characterTab','characterPanel'],guild:['guildTab','guildPanel'],raids:['raidsTab','raidsPanel'],manage:['manageTab','managePanel']};
 let managementRole=null;
 function setManagementRole(role){
  managementRole=['leader','officer'].includes(role)?role:null;
  $('manageTab').hidden=!managementRole;
  $('managementRoleLabel').textContent=managementRole==='leader'?'Доступ: глава гильдии':managementRole==='officer'?'Доступ: офицер гильдии':'';
- if(!managementRole&&!$('managePanel').hidden)switchDashboardTab('guild');
+ if(!managementRole){rankingRevision++;rankingRows=[];$('rankingRows').replaceChildren();if(!$('managePanel').hidden)switchDashboardTab('guild')}
 }
 function switchDashboardTab(name){
  if(!Object.hasOwn(dashboardSections,name)||!current||(current.role==='guest'&&name!=='guild')||(name==='manage'&&!managementRole))return;
@@ -35,8 +35,35 @@ function switchDashboardTab(name){
 for(const [name,[button]] of Object.entries(dashboardSections))$(button).onclick=async()=>{
  if(name!=='manage'){switchDashboardTab(name);return}
  const who=current;if(!managementRole||!who||who.role==='guest')return;
- try{const x=await api('guildList',{token:token()});if(who!==current)return;renderGuilds(x);if(managementRole)switchDashboardTab(name)}catch{if(who===current)setManagementRole(null)}
+ try{const x=await api('guildList',{token:token()});if(who!==current)return;renderGuilds(x);if(managementRole){switchDashboardTab(name);loadRanking()}}catch{if(who===current)setManagementRole(null)}
 };
+let rankingRows=[],rankingRevision=0,rankingSort='combatPower',rankingDirection=-1;
+const rankFields=[['combatPower','sortPower','БМ'],['level','sortLevel','Уровень'],['attack','sortAttack','Атака'],['defense','sortDefense','Защита'],['accuracy','sortAccuracy','Меткость'],['evasion','sortEvasion','Уклонение']];
+function renderRanking(){
+ const rows=rankingRows.slice().sort((a,b)=>{
+  if(!!a.stats!==!!b.stats)return a.stats?-1:1;
+  return (a.stats&&b.stats?rankingDirection*(Number(a.stats[rankingSort])-Number(b.stats[rankingSort])):0)||String(a.nickname).localeCompare(String(b.nickname),'ru');
+ });
+ for(const [key,button,label] of rankFields)$(button).textContent=label+(rankingSort===key?(rankingDirection===-1?' ↓':' ↑'):'');
+ const body=$('rankingRows');body.replaceChildren();
+ let rank=0;
+ for(const r of rows){
+  const tr=el('tr');tr.append(el('td',r.stats?String(++rank):'—'),el('th',r.nickname));
+  for(const [key] of rankFields)tr.append(el('td',r.stats?Number(r.stats[key]).toLocaleString('ru-RU'):'—'));
+  if(!r.stats)tr.classList.add('unconfirmed');
+  body.append(tr);
+ }
+ $('rankingState').textContent=rows.length+' участников · подтверждено: '+rows.filter(r=>r.stats).length;
+}
+async function loadRanking(){
+ if(!managementRole||!current)return;
+ const who=current,rev=++rankingRevision;$('rankingRefresh').disabled=true;$('rankingState').textContent='Загрузка рейтинга…';
+ try{const x=await api('guildRanking',{token:token()});if(who!==current||rev!==rankingRevision||!managementRole)return;rankingRows=x.rows||[];renderRanking()}
+ catch(e){if(who!==current||rev!==rankingRevision)return;rankingRows=[];$('rankingRows').replaceChildren();$('rankingState').textContent=e?.code==='FORBIDDEN'?'Нет доступа к рейтингу.':'Не удалось загрузить рейтинг. Попробуйте обновить.';if(e?.code==='FORBIDDEN')setManagementRole(null)}
+ finally{if(who===current&&rev===rankingRevision)$('rankingRefresh').disabled=false}
+}
+for(const [key,button] of rankFields)$(button).onclick=()=>{rankingDirection=rankingSort===key?-rankingDirection:-1;rankingSort=key;renderRanking()};
+$('rankingRefresh').onclick=loadRanking;
 function showDashboard(user){
  current=user;$('auth').hidden=true;$('dashboard').hidden=false;
  const guest=user.role==='guest';setManagementRole(null);
