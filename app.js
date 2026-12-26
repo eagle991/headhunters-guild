@@ -18,17 +18,28 @@ function setMode(mode){
  message('');
 }
 function showAuth(){clearProfileFiles();current=null;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
-const dashboardSections={character:['characterTab','characterPanel'],guild:['guildTab','guildPanel'],raids:['raidsTab','raidsPanel']};
+const dashboardSections={character:['characterTab','characterPanel'],guild:['guildTab','guildPanel'],raids:['raidsTab','raidsPanel'],manage:['manageTab','managePanel']};
+let managementRole=null;
+function setManagementRole(role){
+ managementRole=['leader','officer'].includes(role)?role:null;
+ $('manageTab').hidden=!managementRole;
+ $('managementRoleLabel').textContent=managementRole==='leader'?'Доступ: глава гильдии':managementRole==='officer'?'Доступ: офицер гильдии':'';
+ if(!managementRole&&!$('managePanel').hidden)switchDashboardTab('guild');
+}
 function switchDashboardTab(name){
- if(!Object.hasOwn(dashboardSections,name)||!current||(current.role==='guest'&&name!=='guild'))return;
+ if(!Object.hasOwn(dashboardSections,name)||!current||(current.role==='guest'&&name!=='guild')||(name==='manage'&&!managementRole))return;
  for(const [key,[button,section]] of Object.entries(dashboardSections)){
   const active=key===name;$(section).hidden=!active;$(button).classList.toggle('active',active);$(button).setAttribute('aria-pressed',String(active));
  }
 }
-for(const [name,[button]] of Object.entries(dashboardSections))$(button).onclick=()=>switchDashboardTab(name);
+for(const [name,[button]] of Object.entries(dashboardSections))$(button).onclick=async()=>{
+ if(name!=='manage'){switchDashboardTab(name);return}
+ const who=current;if(!managementRole||!who||who.role==='guest')return;
+ try{const x=await api('guildList',{token:token()});if(who!==current)return;renderGuilds(x);if(managementRole)switchDashboardTab(name)}catch{if(who===current)setManagementRole(null)}
+};
 function showDashboard(user){
  current=user;$('auth').hidden=true;$('dashboard').hidden=false;
- const guest=user.role==='guest';
+ const guest=user.role==='guest';setManagementRole(null);
  $('roleLabel').textContent=guest?'ГОСТЬ':user.role==='admin'?'АДМИНИСТРАТОР':'ИГРОК';
  $('welcome').textContent=guest?'Гостевой просмотр':'Добро пожаловать, '+user.nickname;
  $('roleMessage').textContent=guest?'Доступен только просмотр. Для участия в гильдии создайте аккаунт.':user.role==='admin'?'Вы вошли как администратор сайта. Доступ подтверждён сервером.':'Вы вошли в личный кабинет.';
@@ -98,6 +109,7 @@ function guildDisable(on){guildBusy=on;for(const b of $('guildPanel').querySelec
 function renderGuilds(data){
  guildData=data;
  const guest=current?.role==='guest',m=data.membership,p=data.pending;
+ setManagementRole(guest?null:m?.role);
  $('guildState').textContent=guest?'Гостевой режим: доступен только просмотр.':m?'Моя гильдия: '+m.name+' · '+(m.role==='leader'?'Глава гильдии':m.role==='officer'?'Офицер':'Участник'):p?'Заявка в '+p.name+' ожидает решения главы.':'Вы ещё не состоите в гильдии.';
  $('guildCreateBox').hidden=!!(guest||m||p);
  if(m||p||guest)$('guildCreateForm').hidden=true;
@@ -135,7 +147,7 @@ async function loadGuilds(){
  $('guildCreateForm').hidden=true;$('guildCreateBox').hidden=true;$('guildApplications').hidden=true;$('guildRoster').hidden=true;
  $('guildState').textContent='Загрузка каталога…';$('guildList').replaceChildren();message('',false,'guildMessage');
  try{const data=await api('guildList',who?.role==='guest'?{}:{token:token()});if(revision===guildRevision&&current===who)renderGuilds(data)}
- catch(e){if(revision===guildRevision&&current===who){$('guildState').textContent='Не удалось загрузить каталог.';message(guildError(e),true,'guildMessage')}}
+ catch(e){if(revision===guildRevision&&current===who){setManagementRole(null);$('guildState').textContent='Не удалось загрузить каталог.';message(guildError(e),true,'guildMessage')}}
 }
 async function guildAction(action,payload,success){
  if(guildBusy||!current||current.role==='guest')return;
@@ -154,6 +166,7 @@ let fileGeneration={stats:0,hud:0};
 let previewUrls={stats:null,hud:null};
 let recognized={stats:null,hud:null},correctedOrder=false;
 function clearProfileFiles(){
+ if($('screenshotDialog').open)$('screenshotDialog').close();$('zoomImage').removeAttribute('src');
  profileRevision++;reviewRevision++;profileBusy=false;recognized={stats:null,hud:null};correctedOrder=false;
  for(const kind of ['stats','hud']){
   fileGeneration[kind]++;

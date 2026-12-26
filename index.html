@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#090e16">
 <meta name="description" content="Портал гильдии RF Online Next">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'; object-src 'none'">
-<link rel="stylesheet" href="style.css?v=6"><script src="config.js?v=6" defer></script><script src="app.js?v=6" defer></script><script src="ocr.js?v=2" defer></script>
+<link rel="stylesheet" href="style.css?v=7"><script src="config.js?v=6" defer></script><script src="app.js?v=7" defer></script><script src="ocr.js?v=2" defer></script>
 </head><body>
 <div class="field" aria-hidden="true"></div>
 <header class="topbar"><a href="./" class="brand"><span class="mark">H<span>✦</span></span><span>HEADHUNTERS<small>RF ONLINE NEXT / GUILD PORTAL</small></span></a><span id="connection" class="signal" role="status">● ПРЕДПРОСМОТР</span></header>
@@ -39,7 +39,7 @@
 <div class="separator"><span>ИЛИ</span></div><button id="guestBtn" class="guest" type="button">Продолжить как гость <span>↗</span></button>
 <p id="message" class="message" role="status" aria-live="polite"></p>
 </section>
-<section id="dashboard" class="panel dashboard" hidden aria-labelledby="welcome"><div class="panelhead"><span class="eyebrow">COMMAND / HQ</span><span class="badge" id="roleLabel">ГОСТЬ</span></div><h2 id="welcome">Добро пожаловать</h2><p class="muted" id="roleMessage"></p><nav class="dashboard-tabs" aria-label="Разделы личного кабинета"><button id="characterTab" type="button" aria-controls="characterPanel" aria-pressed="false">Мой персонаж</button><button id="guildTab" type="button" aria-controls="guildPanel" aria-pressed="false">Гильдии</button><button id="raidsTab" type="button" aria-controls="raidsPanel" aria-pressed="false">Рейды и DKP</button></nav><section id="guildPanel" class="guild-panel" aria-labelledby="guildHeading">
+<section id="dashboard" class="panel dashboard" hidden aria-labelledby="welcome"><div class="panelhead"><span class="eyebrow">COMMAND / HQ</span><span class="badge" id="roleLabel">ГОСТЬ</span></div><h2 id="welcome">Добро пожаловать</h2><p class="muted" id="roleMessage"></p><nav class="dashboard-tabs" aria-label="Разделы личного кабинета"><button id="characterTab" type="button" aria-controls="characterPanel" aria-pressed="false">Мой персонаж</button><button id="guildTab" type="button" aria-controls="guildPanel" aria-pressed="false">Гильдии</button><button id="raidsTab" type="button" aria-controls="raidsPanel" aria-pressed="false">Рейды и DKP</button><button id="manageTab" type="button" aria-controls="managePanel" aria-pressed="false" hidden>Управление гильдией</button></nav><section id="guildPanel" class="guild-panel" aria-labelledby="guildHeading">
 <div class="guild-title"><div><p class="eyebrow">GUILD NETWORK / 02</p><h3 id="guildHeading">Гильдии</h3></div><button id="guildRefresh" class="compact" type="button">↻ Обновить</button></div>
 <p id="guildState" class="muted" aria-live="polite">Загрузка каталога…</p>
 <div id="guildCreateBox" hidden><button type="button" class="primary" id="guildCreateToggle">Создать гильдию <span>+</span></button>
@@ -70,7 +70,7 @@
 <p class="message" id="profileMessage" role="status" aria-live="polite"></p>
 <section id="profileReviews" hidden><div class="guild-title"><h4>Проверка характеристик</h4><button id="reviewsRefresh" class="compact" type="button">↻</button></div><div id="reviewList" class="guild-list"></div><p class="message" id="reviewMessage" role="status"></p></section>
 </section>
-<div class="dashcards" id="raidsPanel" hidden><article><span>03</span><h3>Рейды и DKP</h3><p>Будут добавлены после утверждения структуры.</p></article></div><button id="logout" class="secondary" type="button">Выйти</button><p class="message" id="dashboardMessage" role="status"></p></section>
+<div class="dashcards" id="raidsPanel" hidden><article><span>03</span><h3>Рейды и DKP</h3><p>Будут добавлены после утверждения структуры.</p></article></div><section class="guild-panel" id="managePanel" hidden aria-labelledby="manageHeading"><div class="guild-title"><div><p class="eyebrow">GUILD COMMAND / 04</p><h3 id="manageHeading">Управление гильдией</h3></div></div><p id="managementRoleLabel" class="muted"></p><p class="hint">Закрытый раздел главы и офицеров. Настройки будут добавлены после утверждения структуры.</p></section><button id="logout" class="secondary" type="button">Выйти</button><p class="message" id="dashboardMessage" role="status"></p></section>
 </main><footer><span>HEADHUNTERS GUILD · RF ONLINE NEXT</span><span>ЭТАП 03 / ПЕРСОНАЖ</span></footer>
 <dialog id="screenshotDialog" class="screenshot-dialog"><div class="zoom-toolbar"><strong>Просмотр скриншота</strong><button type="button" id="zoomOut" class="compact" aria-label="Уменьшить">−</button><span id="zoomLabel">100%</span><button type="button" id="zoomIn" class="compact" aria-label="Увеличить">+</button><button type="button" id="zoomClose" class="compact">Закрыть ×</button></div><div class="zoom-stage"><img id="zoomImage" data-zoom="1" alt="Скриншот крупным планом"></div></dialog></body></html>
 
