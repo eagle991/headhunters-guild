@@ -18,6 +18,14 @@ function setMode(mode){
  message('');
 }
 function showAuth(){clearProfileFiles();current=null;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
+const dashboardSections={character:['characterTab','characterPanel'],guild:['guildTab','guildPanel'],raids:['raidsTab','raidsPanel']};
+function switchDashboardTab(name){
+ if(!Object.hasOwn(dashboardSections,name)||!current||(current.role==='guest'&&name!=='guild'))return;
+ for(const [key,[button,section]] of Object.entries(dashboardSections)){
+  const active=key===name;$(section).hidden=!active;$(button).classList.toggle('active',active);$(button).setAttribute('aria-pressed',String(active));
+ }
+}
+for(const [name,[button]] of Object.entries(dashboardSections))$(button).onclick=()=>switchDashboardTab(name);
 function showDashboard(user){
  current=user;$('auth').hidden=true;$('dashboard').hidden=false;
  const guest=user.role==='guest';
@@ -27,7 +35,7 @@ function showDashboard(user){
  $('logout').textContent=guest?'Вернуться ко входу':'Выйти из аккаунта';
  message('',false,'dashboardMessage');
  loadGuilds();
- $('characterPanel').hidden=guest;clearProfileFiles();if(!guest)loadProfile();
+ $('characterTab').hidden=guest;$('raidsTab').hidden=guest;clearProfileFiles();switchDashboardTab(guest?'guild':'character');if(!guest)loadProfile();
 }
 function setBusy(form,value){busy=value;for(const b of form.querySelectorAll('button[type="submit"]'))b.disabled=value}
 function failure(e){return errors[e&&e.code]||errors.NETWORK}
@@ -144,12 +152,13 @@ const PROFILE_FIELDS=[['attack','profileAttack','Общая атака'],['defen
 let profileData=null,profileBusy=false,profileRevision=0,reviewRevision=0,files={stats:null,hud:null};
 let fileGeneration={stats:0,hud:0};
 let previewUrls={stats:null,hud:null};
+let recognized={stats:null,hud:null},correctedOrder=false;
 function clearProfileFiles(){
- profileRevision++;reviewRevision++;profileBusy=false;
+ profileRevision++;reviewRevision++;profileBusy=false;recognized={stats:null,hud:null};correctedOrder=false;
  for(const kind of ['stats','hud']){
   fileGeneration[kind]++;
   if(previewUrls[kind])URL.revokeObjectURL(previewUrls[kind]);previewUrls[kind]=null;files[kind]=null;
-  $(kind+'Preview').removeAttribute('src');$(kind+'Preview').hidden=true;$(kind+'File').value='';$(kind+'Status').textContent='';
+  $(kind+'Preview').removeAttribute('src');$(kind+'Preview').hidden=true;$(kind+'Crop').removeAttribute('src');$(kind+'Crop').hidden=true;$(kind+'Zoom').hidden=true;$(kind+'File').value='';$(kind+'Status').textContent='';
  }
  $('profileForm').hidden=true;
  $('reviewList').replaceChildren();$('profileReviews').hidden=true;
@@ -192,23 +201,60 @@ function profileEditing(){
  if(profileBusy||!profileData||profileData.latest?.status==='pending')return;
  $('profileForm').hidden=!$('profileForm').hidden;
 }
+let zoomLevel=1;
+function setZoom(n){zoomLevel=Math.min(5,Math.max(1,n));$('zoomImage').dataset.zoom=String(zoomLevel);$('zoomLabel').textContent=[100,150,200,300,400][zoomLevel-1]+'%'}
+function openZoom(src){if(!src)return;$('zoomImage').src=src;setZoom(1);const d=$('screenshotDialog');if(!d.open)d.showModal()}
+$('zoomIn').onclick=()=>setZoom(zoomLevel+1);$('zoomOut').onclick=()=>setZoom(zoomLevel-1);$('zoomClose').onclick=()=>$('screenshotDialog').close();
+$('screenshotDialog').onclose=()=>$('zoomImage').removeAttribute('src');
+for(const kind of ['stats','hud']){
+ $(kind+'Zoom').onclick=()=>openZoom(previewUrls[kind]);
+ $(kind+'Preview').onclick=()=>openZoom(previewUrls[kind]);
+ $(kind+'Crop').onclick=()=>openZoom($(kind+'Crop').src);
+}
+async function showCrop(slot,kind,gen){
+ if(!window.RFOCR?.cropPreview||!files[slot])return;
+ try{const src=await window.RFOCR.cropPreview(files[slot],kind);if(gen!==fileGeneration[slot])return;$(slot+'Crop').src=src;$(slot+'Crop').hidden=false}catch{}
+}
+const statKeys=['attack','defense','accuracy','evasion'];
+function statCount(r){return statKeys.filter(k=>r?.[k]!==null&&r?.[k]!==undefined).length}
+async function tryAlternateStats(){
+ if(!files.stats||!files.hud||!recognized.stats||!recognized.hud)return;
+ const snapshot=[fileGeneration.stats,fileGeneration.hud],who=current;
+ let detected=false;
+ if(window.RFOCR.statsPanelScore){
+  const [a,b]=await Promise.all([window.RFOCR.statsPanelScore(files.stats),window.RFOCR.statsPanelScore(files.hud)]).catch(()=>[0,0]);
+  detected=b>18&&b>a+12;
+ }
+ if(!detected&&statCount(recognized.stats)>=4)return;
+ const result=await window.RFOCR.read(files.hud,'stats').catch(()=>null);
+ if(who!==current||snapshot[0]!==fileGeneration.stats||snapshot[1]!==fileGeneration.hud)return;
+ if(result&&(detected&&statCount(result)>=2||statCount(result)>statCount(recognized.stats)&&statCount(result)>=3)){
+  for(const [key,field] of PROFILE_FIELDS)if(statKeys.includes(key)&&result[key]!=null&&($(field).value===''||String($(field).value)===String(recognized.stats[key])))$(field).value=result[key];
+  correctedOrder=true;
+  showCrop('hud','stats',snapshot[1]);showCrop('stats','hud',snapshot[0]);
+  $('statsStatus').textContent='Характеристики найдены на втором скриншоте. Проверьте числа.';
+ }
+}
 async function selectScreenshot(kind){
  const input=$(kind+'File'),file=input.files?.[0],gen=++fileGeneration[kind],who=current;
+ recognized[kind]=null;correctedOrder=false;
  if(previewUrls[kind])URL.revokeObjectURL(previewUrls[kind]);previewUrls[kind]=null;files[kind]=null;
- $(kind+'Preview').removeAttribute('src');$(kind+'Preview').hidden=true;$(kind+'Status').textContent='';
+ $(kind+'Preview').removeAttribute('src');$(kind+'Preview').hidden=true;$(kind+'Crop').removeAttribute('src');$(kind+'Crop').hidden=true;$(kind+'Zoom').hidden=true;$(kind+'Status').textContent='';
  if(!file)return;
  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>20*1024*1024){input.value='';$(kind+'Status').textContent='Выберите PNG, JPG или WebP до 20 МБ.';return}
  for(const [key,field] of PROFILE_FIELDS)if((['attack','defense','accuracy','evasion'].includes(key))===(kind==='stats'))$(field).value='';
- files[kind]=file;const u=URL.createObjectURL(file);previewUrls[kind]=u;$(kind+'Preview').src=u;$(kind+'Preview').hidden=false;
+ files[kind]=file;const u=URL.createObjectURL(file);previewUrls[kind]=u;$(kind+'Preview').src=u;$(kind+'Preview').hidden=false;$(kind+'Zoom').hidden=false;showCrop(kind,kind,gen);
  $(kind+'Status').textContent='Распознаём цифры… При первом запуске загрузка может занять время.';
  try{
   if(!window.RFOCR)throw Error('OCR unavailable');
   const result=await window.RFOCR.read(file,kind);
   if(who!==current||gen!==fileGeneration[kind])return;
+  recognized[kind]=result;
   for(const [key,field] of PROFILE_FIELDS)if(Object.hasOwn(result,key)&&result[key]!==null&&$(field).value==='')$(field).value=result[key];
   const count=Object.values(result).filter(v=>v!==null).length;
   $(kind+'Status').textContent=count===Object.keys(result).length?'Распознано. Проверьте цифры перед сохранением.':'Не все цифры удалось распознать. Заполните недостающие вручную.';
- }catch(e){if(who===current&&gen===fileGeneration[kind])$(kind+'Status').textContent='Распознавание недоступно. Введите цифры вручную по скриншоту.'}
+  await tryAlternateStats();
+ }catch(e){if(who===current&&gen===fileGeneration[kind]){recognized[kind]={};$(kind+'Status').textContent='Распознавание недоступно. Введите цифры вручную по скриншоту.';await tryAlternateStats().catch(()=>{})}}
 }
 async function submitProfile(e){
  e.preventDefault();if(profileBusy||!current||!files.stats||!files.hud)return;
@@ -217,8 +263,8 @@ async function submitProfile(e){
   const payload={token:token()};
   for(const [key,field] of PROFILE_FIELDS){const val=$(field).value;if(val===''||!Number.isSafeInteger(Number(val)))throw err('INVALID_STATS');payload[key]=Number(val)}
   if(profileData.guildRole){
-   payload.statsImage=await window.RFOCR.compress(files.stats);
-   payload.hudImage=await window.RFOCR.compress(files.hud);
+   payload.statsImage=await window.RFOCR.compress(files[correctedOrder?'hud':'stats']);
+   payload.hudImage=await window.RFOCR.compress(files[correctedOrder?'stats':'hud']);
   }
   if(who!==current||rev!==profileRevision)return;
   const r=await api('profileSubmit',payload);
@@ -245,7 +291,7 @@ async function loadReviews(){
      const [stats,hud]=await Promise.all(['stats','hud'].map(kind=>api('profileReviewImage',{token:token(),reviewId:a.id,kind})));
      if(who!==current||rev!==reviewRevision)return;
      pics.replaceChildren();
-     for(const [caption,data] of [['Атрибуты',stats.image],['Уровень и мощь',hud.image]]){const fig=el('figure'),im=el('img');im.alt=caption;im.src='data:image/jpeg;base64,'+data;im.tabIndex=0;im.title='Нажмите для увеличения';im.onclick=()=>im.classList.toggle('zoomed');im.onkeydown=e=>{if(e.key==='Enter'||e.key===' '||e.key==='Escape'){e.preventDefault();im.classList.toggle('zoomed')}};fig.append(el('figcaption',caption),im);pics.append(fig)}
+     for(const [caption,data] of [['Атрибуты',stats.image],['Уровень и мощь',hud.image]]){const fig=el('figure'),im=el('img');im.alt=caption;im.src='data:image/jpeg;base64,'+data;im.tabIndex=0;im.title='Нажмите для увеличения';im.onclick=()=>openZoom(im.src);im.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openZoom(im.src)}};fig.append(el('figcaption',caption),im);pics.append(fig)}
      if(!selfBlocked){approve.disabled=false;reject.disabled=false}
     }catch(e){if(who===current&&rev===reviewRevision){pics.replaceChildren(el('p',profileError(e),'message error'));open.disabled=false}}
    });
