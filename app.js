@@ -413,8 +413,11 @@ async function loadReviews(){
    const card=el('article',undefined,'guild-card'),grid=el('div',undefined,'profile-summary');
    card.append(el('strong',a.nickname),grid);profileGrid(grid,a);const pics=el('div',undefined,'review-images');const actions=el('div',undefined,'guild-actions');
    const approve=guildBtn('Подтвердить',()=>decideProfile(a.id,'approve',card));const reject=guildBtn('Отклонить',()=>decideProfile(a.id,'reject',card));
-   approve.disabled=true;reject.disabled=true;
    const selfBlocked=a.own&&profileData.guildRole!=='leader';
+   const ownLeader=a.own&&profileData.guildRole==='leader';
+   approve.disabled=selfBlocked||!ownLeader;reject.disabled=selfBlocked;
+   if(ownLeader)card.append(el('p','Ты глава гильдии: можешь подтвердить или отклонить свои данные сразу. Скриншоты можно открыть для сверки.','hint'));
+   else if(!selfBlocked)card.append(el('p','Для подтверждения открой оба снимка. Отклонить заявку можно сразу.','hint'));
    const open=guildBtn('Посмотреть оба скриншота',async()=>{
     open.disabled=true;pics.replaceChildren(el('p','Загрузка…','muted'));
     try{
@@ -423,7 +426,7 @@ async function loadReviews(){
      pics.replaceChildren();
      for(const [caption,data] of [['Атрибуты',stats.image],['Уровень и мощь',hud.image]]){const fig=el('figure'),im=el('img');im.alt=caption;im.src='data:image/jpeg;base64,'+data;im.tabIndex=0;im.title='Нажмите для увеличения';im.onclick=()=>openZoom(im.src);im.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openZoom(im.src)}};fig.append(el('figcaption',caption),im);pics.append(fig)}
      if(!selfBlocked){approve.disabled=false;reject.disabled=false}
-    }catch(e){if(who===current&&rev===reviewRevision){pics.replaceChildren(el('p',profileError(e),'message error'));open.disabled=false}}
+    }catch(e){if(who===current&&rev===reviewRevision){pics.replaceChildren(el('p','Снимки не загрузились: '+profileError(e)+' Нажмите повторно для просмотра.','message error'));open.disabled=false}}
    });
    actions.append(open,approve,reject);if(selfBlocked)card.append(el('p','Свою заявку офицер передаёт другому проверяющему.','hint'));
    card.append(pics,actions);list.append(card);
@@ -431,9 +434,9 @@ async function loadReviews(){
  }catch(e){if(who===current&&rev===reviewRevision)list.replaceChildren(el('p',profileError(e),'message error'))}
 }
 async function decideProfile(id,decision,card){
- const who=current;for(const b of card.querySelectorAll('button'))b.disabled=true;message('Сохраняем решение…',false,'reviewMessage');
+ const who=current;const prev=[...card.querySelectorAll('button')].map(b=>[b,b.disabled]);for(const [b] of prev)b.disabled=true;message('Сохраняем решение…',false,'reviewMessage');
  try{const r=await api('profileDecide',{token:token(),reviewId:id,decision});if(who!==current)return;await loadProfile();message(r.cleanupPending?'Подтверждено. Очистка снимков повторится.':decision==='approve'?'Данные подтверждены. Скриншоты удалены.':'Заявка отклонена. Подтверждённые данные не изменились.',false,'reviewMessage')}
- catch(e){if(who===current){message(profileError(e),true,'reviewMessage');for(const b of card.querySelectorAll('button'))b.disabled=false}}
+ catch(e){if(who===current){message('Решение не сохранено: '+profileError(e),true,'reviewMessage');for(const [b,wasDisabled] of prev)b.disabled=wasDisabled}}
 }
 $('profileEditToggle').onclick=profileEditing;
 $('profileRefresh').onclick=()=>{if(!profileBusy){clearProfileFiles();loadProfile()}};
