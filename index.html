@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#090e16">
 <meta name="description" content="Портал гильдии RF Online Next">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'; object-src 'none'">
-<link rel="stylesheet" href="style.css?v=3"><script src="config.js?v=3" defer></script><script src="app.js?v=2" defer></script>
+<link rel="stylesheet" href="style.css?v=3"><script src="config.js?v=4" defer></script><script src="app.js?v=3" defer></script>
 </head><body>
 <div class="field" aria-hidden="true"></div>
 <header class="topbar"><a href="./" class="brand"><span class="mark">H<span>✦</span></span><span>HEADHUNTERS<small>RF ONLINE NEXT / GUILD PORTAL</small></span></a><span id="connection" class="signal" role="status">● ПРЕДПРОСМОТР</span></header>
@@ -26,7 +26,7 @@
 <label for="regPassword">Пароль</label><div class="password"><input id="regPassword" type="password" name="new-password" autocomplete="new-password" minlength="10" maxlength="128" required placeholder="Не менее 10 символов"><button type="button" class="eye" data-eye="regPassword" aria-label="Показать пароль">◉</button></div>
 <label for="regConfirm">Повторите пароль</label><div class="password"><input id="regConfirm" type="password" autocomplete="new-password" minlength="10" maxlength="128" required><button type="button" class="eye" data-eye="regConfirm" aria-label="Показать пароль">◉</button></div>
 <label for="regRecovery">Секретное слово или фраза</label><div class="password"><input id="regRecovery" type="password" autocomplete="off" minlength="16" maxlength="128" required placeholder="Не менее 16 символов"><button type="button" class="eye" data-eye="regRecovery" aria-label="Показать секретную фразу">◉</button></div><p class="hint">Только эта фраза позволит сменить забытый пароль. Не используйте тот же пароль или распространённое слово.</p>
-<details id="ownerDetails"><summary>Первоначальная настройка владельца</summary><label for="ownerKey">Одноразовый ключ администратора</label><input id="ownerKey" type="password" autocomplete="off" maxlength="128" placeholder="Только для владельца сайта"></details>
+
 <label class="check"><input id="regRemember" type="checkbox" checked> Запомнить меня</label><button class="primary" type="submit">Создать аккаунт <span>→</span></button>
 </form>
 <form id="recoverForm" hidden>
