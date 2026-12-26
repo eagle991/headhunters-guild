@@ -106,5 +106,51 @@
    throw Error('Screenshot too large');
   }finally{img.close()}
  }
- window.RFOCR={read,compress,statsPanelScore,cropPreview};
+ let raidWorkerPromise=null;
+ function getRaidWorker(){
+  if(!raidWorkerPromise)raidWorkerPromise=(async()=>{
+   await getWorker();
+   const opts={workerPath:dist+'worker.min.js',workerBlobURL:true,corePath:core,gzip:true};
+   let w;try{w=await window.Tesseract.createWorker('eng+rus',1,opts)}catch{w=await window.Tesseract.createWorker('eng',1,{...opts,langPath:languages})}
+   await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя0123456789_.-',tessedit_pageseg_mode:window.Tesseract.PSM.SINGLE_BLOCK});
+   return w;
+  })().catch(e=>{raidWorkerPromise=null;throw e});
+  return raidWorkerPromise;
+ }
+ function raidGrid(img){
+  const k=img.height/653,off=(img.width-1207*k)/2;
+  const occupied=[],scale=4,w=125*scale,h=24*scale;
+  const test=document.createElement('canvas');test.width=94;test.height=18;
+  const cx=test.getContext('2d',{willReadFrequently:true});
+  for(let col=0;col<5;col++)for(let row=0;row<5;row++){
+   const gx=236+189*col,gy=210+65.5*row,x=210+189*col,y=229+65.5*row,ww=Math.min(125,1035-x);
+   if(ww<10||off+x*k<0||off+(x+ww)*k>img.width)continue;
+   const gw=Math.min(94,1035-gx);if(gw<10)continue;
+   cx.clearRect(0,0,94,18);cx.drawImage(img,off+gx*k,gy*k,gw*k,18*k,0,0,gw,18);
+   const p=cx.getImageData(0,0,gw,18).data;let green=0;
+   for(let j=0;j<p.length;j+=4)if(p[j+1]-p[j+2]>20&&p[j+1]>120&&p[j]>80)green++;
+   if(green>35)occupied.push({x,y,ww});
+  }
+  if(!occupied.length)return {canvas:null,count:0};
+  const canvas=document.createElement('canvas');canvas.width=w+40;canvas.height=occupied.length*(h+24)+40;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.imageSmoothingQuality='high';
+  occupied.forEach(({x,y,ww},j)=>{
+   const tw=Math.round(ww*scale),yy=20+j*(h+24);
+   ctx.drawImage(img,off+x*k,y*k,ww*k,24*k,20,yy,tw,h);
+   const pixels=ctx.getImageData(20,yy,tw,h),a=pixels.data;
+   for(let i=0;i<a.length;i+=4){const val=.299*a[i]+.587*a[i+1]+.114*a[i+2]>=135?0:255;a[i]=a[i+1]=a[i+2]=val;a[i+3]=255}
+   ctx.putImageData(pixels,20,yy);
+  });
+  return {canvas,count:occupied.length};
+ }
+ async function readRaid(file){
+  const img=await createImageBitmap(file);
+  try{
+   const grid=raidGrid(img);if(!grid.canvas)return {names:[],count:0};
+   const w=await getRaidWorker(),{data}=await w.recognize(grid.canvas);
+   const names=data.text.split(/\r?\n/).map(x=>x.trim().replace(/^[_.-]+\s*|\s*[_.-]+$/g,'').replace(/\s+/g,'')).filter(x=>x.length>=2&&x.length<=40);
+   return {names:[...new Set(names)],count:grid.count};
+  }finally{img.close()}
+ }
+ window.RFOCR={read,compress,statsPanelScore,cropPreview,readRaid};
 })();
