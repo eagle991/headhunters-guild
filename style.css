@@ -94,3 +94,7 @@ html{background:var(--bg)}body{background:radial-gradient(ellipse at 70% 0,#2949
 .home-auction-row .home-auction-tag{font-size:.86em;font-weight:650}
 .home-auction-row.pending{border-inline-start:3px solid var(--accent,#e0b76b)}
 .home-auction-target{outline:2px solid var(--accent,#e0b76b);outline-offset:3px;scroll-margin-top:1rem}
+
+/* advance absence */
+.absence-card{margin-block:14px}.absence-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.absence-dates label,.absence-dates input{min-width:0;width:100%}.absence-status{font-weight:700}
+@media(max-width:520px){.absence-dates{grid-template-columns:1fr}}

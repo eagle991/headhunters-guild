@@ -652,7 +652,7 @@ function renderAuctionRules(data){
  $('auctionEligibilitySummary').textContent=(s.mode==='everyone'?'Допуск: все участники':'Допуск: не менее '+s.minimum+'%')+' · '+elig.from+' — '+elig.to+' · подтверждённых рейдов: '+elig.events;
  const list=$('auctionEligibilityRows');list.replaceChildren();
  for(const x of elig.rows){const c=el('article',undefined,'guild-card'),status=x.eligible===true?'Условие посещаемости выполнено':x.eligible===false?'Условие посещаемости не выполнено':'Недостаточно данных';
-  c.append(memberLink(x.nickname,x.userId),el('strong',(x.percent===null?'—':x.percent+'%')+' · '+status),el('p','Присутствовал: '+x.present+' · пропустил: '+x.absent+' · неизвестно: '+x.unknown+' · вне состава: '+x.notInRoster,'muted'));list.append(c)}
+  c.append(memberLink(x.nickname,x.userId),el('strong',(x.percent===null?'—':x.percent+'%')+' · '+status),el('p','Присутствовал: '+x.present+' · пропустил: '+x.absent+' · уважительно: '+(x.excused??0)+' · неизвестно: '+x.unknown+' · вне состава: '+x.notInRoster,'muted'));list.append(c)}
 }
 function renderCatalog(data){
  catalogData=data;renderAuctionRules(data);eqRender(data);$('ownSkillsPanel').hidden=false;$('guildSkillsOverview').hidden=false;$('guildCatalogManager').hidden=data.role!=='leader';
