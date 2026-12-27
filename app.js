@@ -711,19 +711,57 @@ function eqRenderReport(){
  if(data.role==='leader'){const label=el('label',undefined,'catalog-skill-check'),box=el('input');box.type='checkbox';box.dataset.priorityUser=r.userId;box.checked=selected;label.append(box,el('span','Приоритет'));card.append(label)}
  list.append(card)}
 }
+// Display-only grouping: one existing slot key always has one editor, even with multiple categories.
+const RF_GEAR_GROUP_ORDER=['Оружие','Броня','Бижутерия и аксессуары','Модули','Биокостюмы','Роверы'];
+function gearNorm(x){return String(x||'').normalize('NFKC').trim().toLowerCase().replace(/ё/g,'е')}
+function gearKnownGroup(text){
+ const n=gearNorm(text);
+ if(/^(оружие|вооружение|weapon|weapons)(\b|\s|$)/i.test(n))return 'Оружие';
+ if(/^(броня|armor|armour|доспехи)(\b|\s|$)/i.test(n))return 'Броня';
+ if(/^(бижутерия|аксессуар\S*|accessor\w*|jewelry|jewellery)(\b|\s|$)/i.test(n)||n==='бижутерия и аксессуары')return 'Бижутерия и аксессуары';
+ if(/^(модул\S*|modules?)(\s|$)/i.test(n))return 'Модули';
+ if(/^(биокостюм\S*|biosuits?|биосюит\S*)(\s|$)/i.test(n))return 'Биокостюмы';
+ if(/^(ровер\S*|rovers?)(\s|$)/i.test(n))return 'Роверы';
+ return '';
+}
+function gearSlotFallback(label){
+ const n=gearNorm(label),known=gearKnownGroup(n);if(known)return known;
+ if(/^(шея|торс|ноги|колени|голова|шлем|плечи|локти|руки|перчатки|кисти|пояс|ботинки|ступни|обувь|грудь|нагрудник|поножи|chest|head|legs|neck armor)(\s|$)/i.test(n))return 'Броня';
+ if(/^(кольц\S*|серьг\S*|браслет\S*|ожерель\S*|амулет\S*|кулон\S*|ring|earring|necklace|bracelet)(\s|$)/i.test(n))return 'Бижутерия и аксессуары';
+ if(/^(меч\S*|пушк\S*|винтовк\S*|пистолет\S*|посох\S*|клинок\S*|двуруч\S*|щит\S*)(\s|$)/i.test(n))return 'Оружие';
+ return 'Другие слоты';
+}
+function gearGroup(slot,items){
+ const names=new Set();
+ for(const x of items){const path=String(x.categoryPath||'').split(' / ').map(s=>s.trim()).filter(Boolean);if(path.length){const match=path.map(gearKnownGroup).find(Boolean);names.add(match||path[0])}}
+ if(names.size===1)return [...names][0];
+ if(names.size>1)return 'Несколько категорий';
+ return gearSlotFallback(slot.label||slot.key);
+}
+function gearGroupRank(n){const p=RF_GEAR_GROUP_ORDER.indexOf(n);return p<0?(n==='Несколько категорий'?98:n==='Другие слоты'?99:50):p}
+function gearGroupOrder(data){
+ const map=new Map(),seen=new Set();for(const slot of data.equipment.slots){if(seen.has(slot.key))continue;seen.add(slot.key);const items=data.items.filter(x=>gearNorm(x.slot)===gearNorm(slot.key)),active=items.filter(x=>x.status==='active');const group=gearGroup(slot,active.length?active:items);if(!map.has(group))map.set(group,[]);map.get(group).push(slot)}
+ return [...map.entries()].sort((a,b)=>gearGroupRank(a[0])-gearGroupRank(b[0])||a[0].localeCompare(b[0],'ru'));
+}
+function gearSourceColor(node,item){
+ node.replaceChildren();const r=item?.reference;if(!r){node.hidden=true;return}
+ node.hidden=false;if(/^#[0-9a-f]{6}$/i.test(r.colorHex||'')){const sw=el('span',undefined,'gear-source-swatch');sw.style.backgroundColor=r.colorHex;sw.setAttribute('aria-hidden','true');node.append(sw)}
+ node.append(el('span','Цвет игры: '+(r.colorLabel||r.colorHex||'не подтверждён')+(!r.colorHex&&r.colorLabel?' · оттенок не подтверждён':'')));
+}
+
 function eqRender(data){
  if(!data.equipment)return;eqCurrent=data;renderGuildGear(data);$('ownEquipmentPanel').hidden=false;$('auctionEquipmentPanel').hidden=false;
  const list=$('ownEquipmentRows');list.replaceChildren();
  const own=data.equipment.rows.find(r=>r.userId===current?.userId);
- for(const slot of data.equipment.slots){const card=el('article',undefined,'guild-card'),pick=own?.slots.find(x=>x.key===slot.key),select=el('select'),upgrade=el('input');select.setAttribute('aria-label',slot.label);upgrade.setAttribute('aria-label','Заточка '+slot.label);upgrade.type='number';upgrade.min='0';upgrade.max='999';upgrade.step='1';upgrade.placeholder='Заточка';
+ for(const [group,slots] of gearGroupOrder(data)){const box=el('section',undefined,'gear-group');box.append(el('h4',group,'gear-group-heading'));const groupList=el('div',undefined,'gear-group-grid');box.append(groupList);list.append(box);for(const slot of slots){const card=el('article',undefined,'guild-card'),pick=own?.slots.find(x=>x.key===slot.key),select=el('select'),upgrade=el('input');select.setAttribute('aria-label',slot.label);upgrade.setAttribute('aria-label','Заточка '+slot.label);upgrade.type='number';upgrade.min='0';upgrade.max='999';upgrade.step='1';upgrade.placeholder='Заточка';
  select.append(eqOption('unknown','Не указано'),eqOption('empty','Пустой слот'));
  const items=data.items.filter(x=>x.status==='active'&&String(x.slot||'').normalize('NFKC').trim().toLowerCase()===slot.key);
  for(const x of items)select.append(eqOption(x.id,x.name+(x.tier?' · '+x.tier:'')));
  if(pick?.item&&!items.some(x=>x.id===pick.item.id)){const x=eqOption(pick.item.id,pick.item.name+' · архив');x.disabled=true;select.append(x)}
  select.value=pick?.item?.id||pick?.status||'unknown';upgrade.value=pick?.upgrade??'';upgrade.disabled=['unknown','empty'].includes(select.value);
- select.onchange=()=>{upgrade.disabled=['unknown','empty'].includes(select.value);if(upgrade.disabled)upgrade.value=''};
+ const sourceColor=el('p',undefined,'hint gear-source-color');gearSourceColor(sourceColor,data.items.find(x=>x.id===select.value));select.onchange=()=>{upgrade.disabled=['unknown','empty'].includes(select.value);if(upgrade.disabled)upgrade.value='';gearSourceColor(sourceColor,data.items.find(x=>x.id===select.value))};
  const button=catalogButton('Сохранить',()=>{const v=select.value,status=['unknown','empty'].includes(v)?v:'equipped';if(!upgrade.checkValidity()){upgrade.reportValidity();return}catalogMutate('guildEquipmentSave',{slot:slot.key,status,itemId:v,upgrade:upgrade.value===''?null:Number(upgrade.value)},'Экипировка сохранена.')});
- card.append(iconTitle(slot.label,data.items.find(x=>x.id===pick?.item?.id)?.icon),select,upgrade,button);list.append(card)}
+ card.append(iconTitle(slot.label,data.items.find(x=>x.id===pick?.item?.id)?.icon),select,sourceColor,upgrade,button);groupList.append(card)}}
  if(!data.equipment.slots.length)list.append(el('p','Глава ещё не добавил предметы со слотами.','muted'));
  const rules=data.equipment.controls;$('auctionControlsForm').hidden=data.role!=='leader';$('auctionExcludeSame').checked=rules.excludeSame;$('auctionPriorityEnabled').checked=rules.priorityEnabled;$('auctionMultiplierEnabled').checked=rules.multiplierEnabled;
  $('auctionControlsSummary').textContent='Исключение совпадающего слота/тира: '+(rules.excludeSame?'да':'нет')+' · приоритет: '+(rules.priorityEnabled?'да':'нет')+' · коэффициент: '+(rules.multiplierEnabled?'включён':'выключен');

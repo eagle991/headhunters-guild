@@ -122,3 +122,6 @@ html{background:var(--bg)}body{background:radial-gradient(ellipse at 70% 0,#2949
 
 /* game reference */
 .game-ref-color{display:flex;align-items:center;gap:6px}.game-ref-swatch{display:inline-block;width:16px;height:16px;border:1px solid currentColor;border-radius:4px}.game-ref-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(max-width:540px){.game-ref-filters{grid-template-columns:1fr}}
+
+/* grouped equipment */
+.gear-group{margin:8px 0}.gear-group-heading{margin:6px 0}.gear-group-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}.gear-source-color{display:flex;align-items:center;gap:6px}.gear-source-color[hidden]{display:none}.gear-source-swatch{display:inline-block;width:16px;height:16px;flex-shrink:0;border:1px solid currentColor;border-radius:4px}
