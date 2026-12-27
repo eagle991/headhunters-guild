@@ -261,13 +261,13 @@ function renderAdmin(){
 }
 async function loadAdmin(){
  if(current?.role!=='admin')return;const who=current,rev=++adminRevision;$('adminState').textContent='Загрузка…';
- try{const x=await api('adminList',{token:token()});if(who!==current||rev!==adminRevision)return;adminData=x;renderAdmin();$('adminState').textContent=''}
- catch(e){if(who===current&&rev===adminRevision){$('adminState').textContent=modError(e);if(e?.code==='FORBIDDEN'){clearAdmin();switchDashboardTab('character')}}}
+ try{const x=await api('adminList',{token:token()});if(who!==current||rev!==adminRevision)return;adminData=x;renderAdmin();$('adminState').textContent='';return true}
+ catch(e){if(who===current&&rev===adminRevision){$('adminState').textContent=modError(e);if(['FORBIDDEN','EXPIRED'].includes(e?.code)){clearAdmin();switchDashboardTab('character')}}return false}
 }
 async function adminAction(action,payload){
  if(adminBusy||current?.role!=='admin')return;const who=current,rev=++adminRevision;adminBusy=true;$('adminState').textContent='Сохраняем…';
- try{const x=await api(action,{...payload,token:token()});if(who!==current||rev!==adminRevision)return;adminData=x;adminBusy=false;renderAdmin();$('adminState').textContent='Изменение сохранено в журнале.';loadGuilds()}
- catch(e){if(who===current&&rev===adminRevision)$('adminState').textContent=modError(e)}
+ try{const x=await api(action,{...payload,token:token()});if(who!==current||rev!==adminRevision)return;adminData=x;adminBusy=false;renderAdmin();$('adminState').textContent='Изменение сохранено в журнале.';loadGuilds();return true}
+ catch(e){if(who===current&&rev===adminRevision){$('adminState').textContent=modError(e);if(['FORBIDDEN','EXPIRED'].includes(e?.code)){clearAdmin();switchDashboardTab('character')}}return false}
  finally{adminBusy=false}
 }
 $('adminRefresh').onclick=loadAdmin;$('adminSearch').oninput=renderAdmin;
@@ -564,7 +564,7 @@ function guildDisable(on){guildBusy=on;for(const id of ['guildPanel','guildRoste
 function renderGuilds(data){catalogGuildSync(data);
  guildData=data;
  const guest=current?.role==='guest',m=data.membership,p=data.pending,mine=data.guilds.find(g=>g.id===m?.guildId);showGuildIcon(!guest&&m?(m.icon||mine?.icon):null);$('guildIconPanel').hidden=!(m?.role==='leader'&&m.status!=='suspended');if(!$('guildIconPanel').hidden)iconReset('guildIcon',m.icon||mine?.icon);else iconReset('guildIcon',null,false);
- $('portalTitle').textContent=!guest&&m?m.name:'ГИЛЬДЕЙСКИЙ ПОРТАЛ';$('portalSubtitle').textContent=!guest&&m?'Личный кабинет гильдии · RF Online Next':'Твоя гильдия. Твой путь.';
+ $('portalTitle').textContent=!guest&&m?m.name:'ГИЛЬДЕЙСКИЙ ПОРТАЛ';$('portalSubtitle').textContent=!guest&&m?'Личный кабинет гильдии · DKP MMORPG':'Твоя гильдия. Твой путь.';
  setManagementRole(guest||m?.status==='suspended'?null:m?.role);syncTaskNavigation(guest?null:m);showHomeIdentity(guest?null:m,mine);
  $('guildState').textContent=guest?'Гостевой режим: доступен только просмотр.':m?.status==='suspended'?'Гильдия '+m.name+' временно приостановлена администратором.':m?'Моя гильдия: '+m.name+' · '+(m.role==='leader'?'Глава гильдии':m.role==='officer'?'Офицер':'Участник'):p?'Заявка в '+p.name+' ожидает решения главы.':'Вы ещё не состоите в гильдии.';
  $('guildCreateBox').hidden=!!(guest||m||p);
