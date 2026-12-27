@@ -648,12 +648,20 @@ function catalogEdit(kind,x){iconReset(kind==='item'?'itemIcon':'skillIcon',x.ic
  else{catalogSkillEdit=x.id;$('guildSkillName').value=x.name;$('guildSkillType').value=x.type;$('guildSkillDescription').value=x.description||'';$('guildSkillSubmit').textContent='Сохранить навык';$('guildSkillReset').hidden=false}
 }
 function catalogLine(kind,x,manager=false){
- const c=el('article',undefined,'guild-card'),meta=kind==='skill'?catalogType(x.type):[x.slot,x.tier].filter(Boolean).join(' · ');
+ const item=kind==='item',c=el('article',undefined,'guild-card'+(item?' catalog-item-compact':'')),meta=item?[x.slot,x.tier].filter(Boolean).join(' · '):catalogType(x.type);
  c.append(iconTitle(x.name+(x.status==='archived'?' · архив':''),x.icon));
- if(meta)c.append(el('p',meta,'muted'));if(x.description)c.append(el('p',x.description,'guild-description'));
+ if(meta)c.append(el('p',meta,'muted catalog-item-meta'));
+ // Item provenance and descriptions remain in the stored record and editing form.
+ if(!item&&x.description)c.append(el('p',x.description,'guild-description'));
+ if(item){
+  const r=x.reference||{},hasSourceColor=Boolean(r.colorLabel||r.colorHex),label=hasSourceColor?(r.colorLabel||r.colorHex):(x.colorLabel||x.colorHex||''),hex=hasSourceColor?r.colorHex:x.colorHex;
+  const p=el('p',undefined,'hint game-ref-color catalog-item-color');
+  if(/^#[0-9A-Fa-f]{6}$/.test(hex)){const sw=el('span',undefined,'game-ref-swatch');sw.style.backgroundColor=hex;sw.setAttribute('aria-hidden','true');p.append(sw)}
+  p.append(el('span',[label?'Цвет: '+label:'Цвет не указан',r.rarity,r.prime===true?'Prime':''].filter(Boolean).join(' · ')));c.append(p);
+ }
  if(manager){const a=el('div',undefined,'guild-actions');
  a.append(catalogButton('Редактировать',()=>catalogEdit(kind,x)),catalogButton(x.status==='active'?'Архивировать':'Восстановить',()=>catalogMutate('guildCatalogStatus',{kind,id:x.id,active:x.status!=='active'},'Каталог обновлён.')));c.append(a)}
- if(x.reference){const r=x.reference,p=el('p',undefined,'hint game-ref-color');if(/^#[0-9A-Fa-f]{6}$/.test(r.colorHex||'')){const sw=el('span',undefined,'game-ref-swatch');sw.style.backgroundColor=r.colorHex;sw.setAttribute('aria-hidden','true');p.append(sw)}p.append(el('span','Цвет игры: '+(r.colorLabel||r.colorHex||'не подтверждён')+(!r.colorHex&&r.colorLabel?' · оттенок не подтверждён':'')+(r.rarity?' · '+r.rarity:'')+(r.prime===true?' · Prime':'')));c.append(p);} /* RF_REF_COLOR_PROVENANCE */ return c;
+ return c;
 }
 function auctionFields(){const custom=$('auctionPeriod').value==='custom';$('auctionCustomDates').hidden=!custom;$('auctionFrom').required=custom;$('auctionTo').required=custom;$('auctionMinimum').disabled=$('auctionMode').value!=='threshold'}
 function renderAuctionRules(data){

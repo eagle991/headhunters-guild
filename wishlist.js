@@ -14,7 +14,10 @@ function draw(x){data=x;if(!currentScope()){clear();return}
 }
 function wishControls(x){const wrap=el('div'),label=el('label',undefined,'wish-check'),box=el('input');box.type='checkbox';box.checked=!!x.wantedByMe;box.disabled=catalogBusy;box.setAttribute('aria-label','Хочу получить '+x.name);label.append(box,el('span','Хочу получить'));wrap.append(label);
  box.onchange=async()=>{const expected=box.checked;box.disabled=true;const ok=await catalogMutate('guildItemWish',{itemId:x.id,want:expected},expected?'Предмет добавлен в список желаемого.':'Предмет убран из списка желаемого.');if(!ok)box.checked=!expected;box.disabled=false};
- const names=x.interested||[],p=el('p','Хотят получить: '+names.length,'hint wish-interested');for(const m of names)p.append(memberLink(m.nickname,m.userId));wrap.append(p);return wrap
+ const names=x.interested||[];
+ if(!names.length)wrap.append(el('p','Хотят получить: 0','hint wish-interested'));
+ else{const people=el('details',undefined,'wish-people');people.append(el('summary','Хотят получить: '+names.length));const list=el('div',undefined,'wish-interested');for(const m of names)list.append(memberLink(m.nickname,m.userId));people.append(list);wrap.append(people)}
+ return wrap
 }
 const prevLine=catalogLine;catalogLine=function(kind,x,manage){const out=prevLine(kind,x,manage);if(current&&current.role!=='guest'&&catalogGuildId&&kind==='item'&&x.status==='active'&&Array.isArray(x.interested))out.append(wishControls(x));return out};
 const prevRender=renderCatalog;renderCatalog=function(...args){const result=prevRender(...args);draw(args[0]);return result};

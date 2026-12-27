@@ -38,7 +38,6 @@ Object.assign(catalogMessages,{INVALID_CATEGORY:'Проверьте назван
 const prevClear=catalogClear;catalogClear=function(...args){clear();return prevClear(...args)};
 const prevEdit=catalogEdit;catalogEdit=function(kind,x){const out=prevEdit(kind,x);if(kind==='item'){itemSelect(x.categoryId||'');colorSelect('guildItemColor',x.colorOverrideId||'','По умолчанию для тира')}return out};
 const prevReset=catalogResetForm;catalogResetForm=function(kind){const out=prevReset(kind);if(kind==='item'){itemSelect('');colorSelect('guildItemColor','','По умолчанию для тира')}return out};
-const prevLine=catalogLine;catalogLine=function(kind,x,manage){const out=prevLine(kind,x,manage);if(kind==='item'){out.append(tierBadge(x.tier,x.color,x.colorLabel,x.colorHex));out.append(el('p',x.categoryPath?(x.categoryPath+(x.categoryStatus==='archived'?' · архив раздела':'')):'Без раздела','hint category-tree-breadcrumb'))}return out};
 const prevRender=renderCatalog;renderCatalog=function(...args){const out=prevRender(...args);draw(args[0]);return out};
 // Preserve all existing fields and icon compression; inject only category assignment.
 const prevMutate=catalogMutate;catalogMutate=function(action,payload,...args){if(action==='guildItemSave')payload={...payload,categoryId:$('guildItemCategory').value||null,colorId:$('guildItemColor').value||null};return prevMutate(action,payload,...args)};

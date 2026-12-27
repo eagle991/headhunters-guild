@@ -247,3 +247,14 @@ html{background:var(--bg)}body{background:radial-gradient(ellipse at 70% 0,#2949
 .sample-retro-90 b{font:900 24px Consolas,'Courier New',monospace;background:repeating-linear-gradient(0deg,#172e2b 0 4px,#10201d 4px 5px);color:#b5f77b;border-color:#73958b;text-shadow:2px 2px #05090c}
 .sample-retro-90 i{background:#223447;border-color:#80dbff}.sample-retro-90 i:last-child{background:#f6c463;border-color:#73958b}
 @media(max-width:600px){[data-portal-theme="retro-90"] body{font-size:14px}[data-portal-theme="retro-90"] .hero h1{font-size:clamp(21px,5.5vw,33px);letter-spacing:0}[data-portal-theme="retro-90"] .hero-crest{box-shadow:3px 3px #030607}[data-portal-theme="retro-90"] .panel{box-shadow:3px 3px #030607}[data-portal-theme="retro-90"] .dashboard-tabs button{overflow-wrap:anywhere}}
+
+/* Compact catalogue cards: no duplicate tier/category or imported prose. */
+.guild-card.catalog-item-compact{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:10px;min-width:0}
+.catalog-item-compact p,.catalog-item-compact .wish-check,.catalog-item-compact .guild-actions{margin:0}
+.catalog-item-compact .guild-actions{gap:7px;flex-wrap:wrap}
+.catalog-item-compact .guild-actions .compact{margin:0;min-height:40px}
+.catalog-item-compact .catalog-item-color{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.catalog-item-compact .wish-check{margin-block:4px;min-height:32px}
+.catalog-item-compact .wish-people{margin:0;font-size:13px;color:var(--muted)}
+.catalog-item-compact .wish-people summary{cursor:pointer;min-height:28px;line-height:28px}
+.catalog-item-compact .wish-interested{margin:0}
