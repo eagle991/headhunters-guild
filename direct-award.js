@@ -75,7 +75,7 @@ async function load(force=false){
 async function mutate(action,payload,isDraft){
  const n=scope;if(!n||!same(n,identity())||!manager(n.role)||busy)return;busy=true;loading=false;const rev=++revision;controls();status('Сохраняем подтверждённую выдачу…');
  try{const x=await api(action,{...payload,token:token(),guildId:n.gid});if(rev!==revision||!same(n,identity()))return;
-  busy=false;if(isDraft)saveDraft(null);$('directAwardCost').value='0';$('directAwardCount').checked=false;render(x);status('Выдача сохранена. DKP списаны один раз, если сумма больше нуля.');loadCatalog();
+  busy=false;if(isDraft)saveDraft(null);$('directAwardCost').value='0';$('directAwardCount').checked=false;render(x);window.RFHomeDkpChanged?.();status('Выдача сохранена. DKP списаны один раз, если сумма больше нуля.');loadCatalog();
  }catch(e){if(rev===revision&&same(n,identity())){busy=false;if(isDraft&&clearDraftErrors.has(e?.code))saveDraft(null);status(knownErrors[e?.code]||'Не удалось подтвердить результат. Не выдавайте предмет повторно: повторите тот же запрос или проверьте незавершённые записи.',true);controls()}}
  finally{if(rev===revision){busy=false;controls()}}
 }

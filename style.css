@@ -349,3 +349,21 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 .sample-retro-60 b{font:900 24px 'Trebuchet MS','Segoe UI',Arial,sans-serif;background:radial-gradient(circle,#252c2929 1px,transparent 1.5px) 0 0/6px 6px,#eac15e;color:#252c29;border:2px solid #635747;border-radius:40% 40% 8px 8px;text-shadow:none}
 .sample-retro-60 i{background:#176866;border-color:#125350;border-radius:999px}.sample-retro-60 i:last-child{background:#ad3d25;border-color:#91341f}
 @media(max-width:600px){[data-portal-theme="retro-60"] .hero h1{font-size:clamp(22px,6.2vw,36px)}[data-portal-theme="retro-60"] .hero-crest{border-radius:20px;box-shadow:4px 4px #176866}[data-portal-theme="retro-60"] .panel{box-shadow:3px 3px #cfbda0}[data-portal-theme="retro-60"] .dashboard-tabs button{overflow-wrap:anywhere}}
+
+/* admin journal cleanup */
+.admin-journal-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:10px 0}.admin-journal-filters label{display:grid;gap:4px;min-width:0}.admin-journal-row{display:flex;align-items:flex-start;gap:10px;padding:10px;margin:5px 0}.admin-journal-row>input{width:auto;margin:4px 0 0;flex:none;accent-color:var(--accent)}.admin-journal-row>div{min-width:0;overflow-wrap:anywhere;flex:1}.admin-journal-row p{margin:4px 0}.admin-journal-operation{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}#adminJournalPlan{margin:8px 0;border:2px solid var(--accent)}#adminJournalOperations p{overflow-wrap:anywhere;margin:6px 0}#adminJournalPanel summary{cursor:pointer}
+
+/* Own and same-guild confirmed DKP ledger summary. */
+.guild-home-identity{flex-wrap:wrap}
+.home-dkp-personal{flex:1 1 270px;min-width:0;max-width:100%;margin-left:auto;border-left:1px solid var(--line);padding-left:12px}
+.home-dkp-personal .guild-title h4{margin:0}.home-dkp-personal .guild-title{flex-wrap:wrap}
+.home-dkp-numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
+.home-dkp-numbers>div{min-width:0;display:grid;gap:2px;border:1px solid var(--line);padding:8px}
+.home-dkp-numbers span{font-size:11px;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
+.guild-home-identity .home-dkp-numbers strong{font-size:clamp(16px,2.4vw,25px);color:var(--accent);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.home-dkp-guild{margin-block:14px;min-width:0}.home-dkp-table-wrap{overflow-x:auto;max-width:100%;border:1px solid var(--line)}
+.home-dkp-table{width:100%;min-width:670px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.home-dkp-table th,.home-dkp-table td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:right;font-size:13px}
+.home-dkp-table th:first-child,.home-dkp-table td:first-child{text-align:left}.home-dkp-table th{color:var(--muted);white-space:normal}.home-dkp-table td{white-space:nowrap}
+.home-dkp-table .member-link{max-width:190px;white-space:normal;text-align:left}.home-dkp-detail td{text-align:left!important;white-space:normal}.home-dkp-history{display:grid;gap:5px}.home-dkp-history p{margin:3px 0}.home-dkp-history .item-owners-link{margin-left:5px}
+@media(max-width:600px){.home-dkp-personal{flex-basis:100%;border-left:0;border-top:1px solid var(--line);padding:8px 0 0}.home-dkp-numbers>div{padding:6px}.home-dkp-table th,.home-dkp-table td{padding:8px 5px}}

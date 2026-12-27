@@ -21,7 +21,7 @@ function card(item,r,pending){
 }
 function render(x){
  const n=sync();if(!n||!x||x.guildId!==n.gid)return;
- latest=x;lastPoll=Date.now();$('homeAuctionWins').hidden=false;$('homeAuctionState').textContent='';
+ window.RFHomeDkpAuction?.(x);latest=x;lastPoll=Date.now();$('homeAuctionWins').hidden=false;$('homeAuctionState').textContent='';
  const lots=Array.isArray(x.lots)?x.lots:[],byLot=new Map(lots.map(l=>[l.id,l])),history=Array.isArray(x.history)?x.history:[];
  const completed=new Set(history.filter(h=>h.status==='completed').map(h=>h.lotId));
  const pending=lots.filter(l=>l.status==='awaiting_settlement'&&l.settlement?.userId&&!completed.has(l.id)).map(l=>({item:l.item,record:{...l.settlement,lotId:l.id},endsAt:l.endsAt})).sort((a,b)=>a.endsAt-b.endsAt);
