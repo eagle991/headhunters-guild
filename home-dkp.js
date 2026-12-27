@@ -15,7 +15,7 @@ function sync(){const n=identity();if(!same(n,scope)){clear();scope=n}
  return scope
 }
 function historyLine(h){const row=el('div',undefined,'home-dkp-history');if(h.kind==='adjustment')row.append(el('p','Прочее списание / корректировка · '+money(h.amount)+' · '+date(h.date),'hint'));
- else{const name=h.itemName||'Предмет (название не указано)';row.append(el('p',(h.kind==='auction'?'Аукцион':'Ручная выдача')+' · '+name+' · '+money(h.amount)+' · '+date(h.date),'hint'));const b=window.RFItemOwnersButton?.({id:h.itemId,name,slot:h.slot});if(b)row.append(b)}return row}
+ else{const item={id:h.itemId,name:h.itemName,slot:h.slot,tier:h.tier,colorLabel:h.colorLabel},name=rfItemShort(item);row.append(el('p',(h.kind==='auction'?'Аукцион':'Ручная выдача')+' · '+name+' · '+money(h.amount)+' · '+date(h.date),'hint'));const b=window.RFItemOwnersButton?.(item);if(b)row.append(b)}return row}
 function drawRows(){const body=$('homeDkpGuildRows');body.replaceChildren();if(!view)return;
  for(const r of view.rows||[]){const tr=el('tr'),nick=el('td');nick.append(memberLink(r.nickname,r.userId));tr.append(nick,el('td',money(r.balance)),el('td',money(r.available)),el('td',money(r.reserved)),el('td',money(r.spent)),el('td',money(r.adjustments)));
   const h=r.history||[],btn=el('button',expanded.has(r.userId)?'Свернуть':'История ('+h.length+')','compact');btn.type='button';btn.setAttribute('aria-expanded',String(expanded.has(r.userId)));btn.onclick=()=>{if(expanded.has(r.userId))expanded.delete(r.userId);else expanded.add(r.userId);drawRows()};const cell=el('td');cell.append(btn);tr.append(cell);body.append(tr);

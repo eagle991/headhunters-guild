@@ -16,7 +16,7 @@ const storageKey=n=>'rfnext.directAwardDraft.'+n.uid+'.'+n.gid;
 function saveDraft(x){draft=x;if(scope){if(x)putStorage(localStorage,storageKey(scope),JSON.stringify(x));else delStorage(localStorage,storageKey(scope))}}
 function readDraft(n){if(!manager(n.role))return null;try{const d=JSON.parse(getStorage(localStorage,storageKey(n))||'null');return d&&typeof d.userId==='string'&&typeof d.itemId==='string'&&typeof d.cost==='number'&&Number.isFinite(d.cost)&&d.cost>=0&&typeof d.countForMultiplier==='boolean'&&typeof d.requestId==='string'&&/^[a-zA-Z0-9_-]{8,80}$/.test(d.requestId)?d:null}catch{return null}}
 const member=()=>view?.members?.find(x=>x.userId===$('directAwardMember').value),item=()=>view?.items?.find(x=>x.id===$('directAwardItem').value);
-const itemName=i=>(i?.name||'Предмет')+([i?.categoryPath,i?.slot,i?.tier].filter(Boolean).length?' · '+[i?.categoryPath,i?.slot,i?.tier].filter(Boolean).join(' / '):'');
+const itemName=i=>rfItemShort(i,null,view?.items?.length?view.items:undefined);
 function status(text,error=false,all=false){for(const id of all?stateIds:['directAwardManageState']){const n=$(id);n.textContent=text;n.classList.toggle('error',error)}}
 function clear(){
  revision++;scope=null;view=null;loading=false;busy=false;lastPoll=0;draft=null;
@@ -49,7 +49,7 @@ function drawHistory(){
  const n=scope;if(!n||!view)return;
  const all=view.history||[],mine=all.filter(x=>x.source==='direct'&&x.userId===n.uid);
  for(const id of ['directAwardHomeList','directAwardOwnList']){const list=$(id);list.replaceChildren();for(const x of mine)list.append(drawRow(x,true));if(!mine.length)list.append(el('p','Ручных выдач пока нет.','hint'))}
- const type=$('directAwardSource').value,q=$('directAwardSearch').value.trim().toLowerCase(),rows=all.filter(x=>(!type||x.source===type)&&(!q||[x.nickname,x.item?.name,x.item?.categoryPath].some(v=>String(v||'').toLowerCase().includes(q))));
+ const type=$('directAwardSource').value,q=$('directAwardSearch').value.trim().toLowerCase(),rows=all.filter(x=>(!type||x.source===type)&&(!q||[x.nickname,x.item?.name,itemName(x.item),x.item?.categoryPath].some(v=>String(v||'').toLowerCase().includes(q))));
  const history=$('directAwardHistoryList');history.replaceChildren();for(const x of rows)history.append(drawRow(x));if(!rows.length)history.append(el('p','Выдач по выбранному фильтру нет.','hint'));
 }
 function fill(id,items,field,label,selected){const s=$(id);s.replaceChildren();const blank=el('option','Выберите');blank.value='';s.append(blank);for(const x of items){const o=el('option',label(x));o.value=x[field];s.append(o)}if(items.some(x=>x[field]===selected))s.value=selected;else s.value=''}
@@ -63,7 +63,7 @@ function render(x){
  fill('directAwardItem',x.items||[],'id',itemName,selectedItem);
  if(draft){$('directAwardCost').value=String(draft.cost);$('directAwardCount').checked=draft.countForMultiplier;status('Есть запрос с неизвестным результатом. Повторите тот же запрос; предмет повторно не выдавайте.')}
  const pending=$('directAwardPending');pending.replaceChildren();$('directAwardPendingSection').hidden=!(x.pending||[]).length;
- for(const p of x.pending||[]){const c=drawRow(p),b=el('button','Завершить сохранение','compact');b.type='button';b.disabled=busy;b.onclick=async()=>{if(!window.confirm('Завершить сохранение ранее подтверждённой выдачи «'+p.item.name+'» игроку '+p.nickname+' ('+money(p.cost)+')? Предмет повторно не выдавайте.'))return;await mutate('guildDirectAwardRetry',{awardId:p.id,confirm:true},false)};c.append(el('p',p.paid?'DKP уже списаны, осталось подтвердить запись.':'Запрос сохранён; завершаем его без повторной выдачи.','hint'),b);pending.append(c)}
+ for(const p of x.pending||[]){const c=drawRow(p),b=el('button','Завершить сохранение','compact');b.type='button';b.disabled=busy;b.onclick=async()=>{if(!window.confirm('Завершить сохранение ранее подтверждённой выдачи «'+itemName(p.item)+'» игроку '+p.nickname+' ('+money(p.cost)+')? Предмет повторно не выдавайте.'))return;await mutate('guildDirectAwardRetry',{awardId:p.id,confirm:true},false)};c.append(el('p',p.paid?'DKP уже списаны, осталось подтвердить запись.':'Запрос сохранён; завершаем его без повторной выдачи.','hint'),b);pending.append(c)}
  controls();
 }
 async function load(force=false){
@@ -84,7 +84,7 @@ $('directAwardForm').onsubmit=e=>{
  if(draft){if(!window.confirm('Повторить сохранение прежней выдачи без повторной передачи предмета?'))return;mutate('guildDirectAwardCreate',{...draft,confirm:true},true);return}
  const m=member(),i=item(),cost=validCost(),countForMultiplier=$('directAwardCount').checked===true;
  if(!m||!i||cost===null||cost>m.available)return;
- if(!window.confirm('Подтвердить фактическую выдачу «'+i.name+'» игроку '+m.nickname+'?\n'+(cost===0?'Бесплатно, DKP не списываются.':'Списать ровно '+money(cost)+', без множителя.')+'\n'+(countForMultiplier?'Учитывать при повторном коэффициенте.':'Не учитывать при повторном коэффициенте.')))return;
+ if(!window.confirm('Подтвердить фактическую выдачу «'+itemName(i)+'» игроку '+m.nickname+'?\n'+(cost===0?'Бесплатно, DKP не списываются.':'Списать ровно '+money(cost)+', без множителя.')+'\n'+(countForMultiplier?'Учитывать при повторном коэффициенте.':'Не учитывать при повторном коэффициенте.')))return;
  const requestId=crypto.randomUUID?.()||'direct_'+Date.now()+'_'+Math.random().toString(36).slice(2);
  saveDraft({requestId,userId:m.userId,itemId:i.id,cost,countForMultiplier});mutate('guildDirectAwardCreate',{...draft,confirm:true},true)
 };

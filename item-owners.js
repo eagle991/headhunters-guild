@@ -13,7 +13,7 @@ function exactLists(data,item){
   if(slots.some(x=>x.status==='equipped'&&String(x.item?.id||'')===String(item.id))){have.push(p);continue}
   const choice=slot?slots.find(x=>key(x.key)===slot):null;
   if(choice?.status==='empty')other.push({...p,detail:'Пустой слот'});
-  else if(choice?.status==='equipped'&&choice.item?.id&&String(choice.item.id)!==String(item.id))other.push({...p,detail:'Другой предмет: '+(choice.item.name||'неизвестно')});
+  else if(choice?.status==='equipped'&&choice.item?.id&&String(choice.item.id)!==String(item.id))other.push({...p,detail:'Другой предмет: '+rfItemShort(choice.item,choice.upgrade,data.items)});
   else unknown.push(p);
  }
  const sort=(a,b)=>a.nickname.localeCompare(b.nickname,'ru');return {have:have.sort(sort),other:other.sort(sort),unknown:unknown.sort(sort),slot};
@@ -27,16 +27,16 @@ function render(){
  const data=activeData();if(!data){$('itemOwnersState').textContent='Загружаем подтверждённый каталог гильдии…';$('itemOwnersLists').hidden=true;return}
  // Prefer current catalogue metadata. History snapshots may describe archived items absent from public item list.
  const item=data.items.find(x=>String(x.id)===String(selected.id))||selected;
- $('itemOwnersItem').textContent=item.name||'Предмет';const lists=exactLists(data,item);
+ $('itemOwnersItem').textContent=rfItemShort(item,null,data.items);const lists=exactLists(data,item);
  $('itemOwnersState').textContent=lists.slot?'Слот: '+String(item.slot)+' · Всего участников: '+(lists.have.length+lists.other.length+lists.unknown.length):'Слот предмета не указан: определить отсутствие нельзя. Известно только точное совпадение ID.';
  drawNames('itemOwnersHave','itemOwnersHaveCount',lists.have);drawNames('itemOwnersOther','itemOwnersOtherCount',lists.other);drawNames('itemOwnersUnknown','itemOwnersUnknownCount',lists.unknown);$('itemOwnersLists').hidden=false;
 }
 function open(item){
- const n=identity();if(!n||!item?.id)return;scope=n;selected={id:String(item.id),name:String(item.name||'Предмет'),slot:String(item.slot||'')};if(!modal.open)modal.showModal();render();if(!activeData())loadCatalog();
+ const n=identity();if(!n||!item?.id)return;scope=n;selected={...item,id:String(item.id),slot:String(item.slot||'')};if(!modal.open)modal.showModal();render();if(!activeData())loadCatalog();
 }
 window.RFOpenItemOwners=open;
 window.RFItemOwnersButton=function(item,label='У кого есть'){
- if(!item?.id||!identity())return null;const n=identity(),safe={id:String(item.id),name:item.name,slot:item.slot};const b=el('button',label,'compact item-owners-link');b.type='button';b.setAttribute('aria-label','У кого есть '+String(item.name||'предмет'));b.onclick=()=>{if(same(n,identity()))open(safe)};return b
+ if(!item?.id||!identity())return null;const n=identity(),safe={...item,id:String(item.id)};const b=el('button',label,'compact item-owners-link');b.type='button';b.setAttribute('aria-label','У кого есть '+rfItemShort(item));b.onclick=()=>{if(same(n,identity()))open(safe)};return b
 };
 $('itemOwnersClose').onclick=close;modal.addEventListener('close',()=>{if(modal.open)return;selected=null;scope=null;$('itemOwnersLists').hidden=true;for(const id of ['itemOwnersHave','itemOwnersOther','itemOwnersUnknown'])$(id).replaceChildren()});
 $('itemOwnersRefresh').onclick=async()=>{if(!same(scope,identity())){close();return}$('itemOwnersState').textContent='Обновляем каталог…';await loadCatalog();if(same(scope,identity())&&selected){render();if(!activeData())$('itemOwnersState').textContent='Не удалось загрузить каталог. Повторите попытку.'}};

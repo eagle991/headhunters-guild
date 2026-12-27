@@ -14,7 +14,7 @@ function link(id){if(!identity())return;if(typeof window.RFOpenAuctionLot==='fun
 function icon(item){const result=iconTag(item.icon,'home-auction-icon')||iconTag(catalogData?.items?.find(i=>i.id===item.id)?.icon,'home-auction-icon');if(result)return result;const n=el('span','◇','home-auction-icon');n.setAttribute('aria-hidden','true');return n}
 function card(item,r,pending){
  const root=el('article',undefined,'guild-card home-auction-row'+(pending?' pending':'')),body=el('div',undefined,'home-auction-item');
- root.append(icon(item));body.append(el('strong',item.name||'Предмет'),el('span',pending?'Ожидает выдачи':'Выдан','home-auction-tag'));
+ root.append(icon(item));body.append(el('strong',rfItemShort(item)),el('span',pending?'Ожидает выдачи':'Выдан','home-auction-tag'));
  if(pending&&r.nickname)body.append(el('span','Получатель: '+r.nickname));
  const detail=(pending?'1 предмет · лот '+String(r.lotId):'Получение №'+(r.awardNumber??'—')+' · '+date(r.confirmedAt))+' · '+money(r.cost);
  body.append(el('span',detail,'hint'));const b=el('button','К лоту','compact');b.type='button';b.onclick=()=>link(r.lotId);const owners=window.RFItemOwnersButton?.(item);if(owners)body.append(owners);root.append(body,b);return root
@@ -28,7 +28,7 @@ function render(x){
  const mine=$('homeAuctionMine');mine.replaceChildren();
  for(const x of pending.filter(y=>y.record.userId===n.uid))mine.append(card(x.item,x.record,true));
  const done=history.filter(h=>h.status==='completed'&&h.userId===n.uid).sort((a,b)=>Number(b.confirmedAt)-Number(a.confirmedAt));
- for(const h of (expanded?done:done.slice(0,8))){const item=byLot.get(h.lotId)?.item||{id:h.itemId,name:h.itemName,icon:h.icon??null};mine.append(card(item,h,false))}
+ for(const h of (expanded?done:done.slice(0,8))){const item=byLot.get(h.lotId)?.item||{id:h.itemId,name:h.itemName,slot:h.slot,tier:h.tier,icon:h.icon??null};mine.append(card(item,h,false))}
  if(!mine.children.length)mine.append(el('p','Выигранных предметов пока нет.','muted'));
  $('homeAuctionMore').hidden=done.length<=8;$('homeAuctionMore').textContent=expanded?'Свернуть историю':'Показать все выдачи ('+done.length+')';
  const canManage=manager(n.role)&&manager(x.role),queue=$('homeAuctionPending');queue.replaceChildren();$('homeAuctionDelivery').hidden=!canManage;

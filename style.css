@@ -405,3 +405,8 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 @container(max-width:760px){.rf-gear-body{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:none}.rf-gear-body>.rf-gear-zone{grid-area:auto}}
 @media(max-width:560px){.rf-gear-body,.rf-gear-heroes,.rf-gear-extra .rf-gear-zone{grid-template-columns:minmax(0,1fr)}.rf-gear-tile{--rf-slot-icon:56px;padding:7px;column-gap:9px}.rf-gear-tile.rf-gear-hero{--rf-slot-icon:64px}.rf-gear-tile.rf-gear-small{--rf-slot-icon:44px}}
 @container(max-width:500px){.rf-gear-body,.rf-gear-heroes,.rf-gear-extra .rf-gear-zone{grid-template-columns:minmax(0,1fr)}.rf-gear-tile{--rf-slot-icon:56px;padding:7px;column-gap:9px}.rf-gear-tile.rf-gear-hero{--rf-slot-icon:64px}.rf-gear-tile.rf-gear-small{--rf-slot-icon:44px}}
+
+/* Use only configured slot zones; no forced gaps or fictional placeholders. */
+.rf-gear-grid>.rf-gear-heroes[hidden],.rf-gear-grid>.rf-gear-body[hidden],.rf-gear-grid>.rf-gear-extras[hidden]{display:none}
+.rf-gear-body,.rf-gear-heroes{grid-template-areas:none;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.rf-gear-body>.rf-gear-zone,.rf-gear-heroes>.rf-gear-zone{grid-area:auto;min-width:0}
