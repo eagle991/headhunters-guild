@@ -58,9 +58,22 @@ function drawTierVariants(refreshFilter=false){
  if(!visible.length)list.append(el('p','Нет сочетаний. Добавьте нужный тир и цвет.','muted'));
 }
 const RF_HEAD_CATEGORY_UI_ORDER=['Оружие','Шея','Грудь','Штаны','Колени','Венец','Серьга','Ожерелье','Браслет','Кольцо','Привод','Звездочет','Руки','Биокостюм','Ровер','Материал','Дифлектор'];
+// Presentation only: one stable order for all three HeadHunters catalog cards lists.
+// IDs and canonical full names remain unchanged; unconfigured values are not guessed.
+function headOrderedItems(items,categories){
+ const paths=new Map(categories.map(c=>[c.id,c.path]));
+ const rootRank=x=>{const path=paths.get(x.categoryId)||'',n=RF_HEAD_CATEGORY_UI_ORDER.indexOf(path.split(' / ')[0]);return n<0?RF_HEAD_CATEGORY_UI_ORDER.length:n};
+ const tierRank=x=>{const m=/^[tт](\d+)$/i.exec(String(x.tier||'').trim());const n=m?Number(m[1]):NaN;return Number.isSafeInteger(n)&&n>0?n:Number.MAX_SAFE_INTEGER};
+ const colorRank=x=>{const n=Number(x.colorRank);return Number.isFinite(n)&&n>0?n:Number.MAX_SAFE_INTEGER};
+ const orderKey=x=>[rootRank(x),tierRank(x),colorRank(x),Number(x.reference?.prime===true)];
+ const keyed=items.map(x=>({x,k:orderKey(x)}));
+ keyed.sort((a,b)=>a.k[0]-b.k[0]||a.k[1]-b.k[1]||a.k[2]-b.k[2]||a.k[3]-b.k[3]||String(a.x.id).localeCompare(String(b.x.id)));
+ return keyed.map(e=>e.x);
+}
+
 function draw(dataIn){itemCards.clear();data=dataIn;const colorHint=$('headColorAutoHint');if(colorHint)colorHint.hidden=!rfHeadSectionsUi_();let categories=data.categories||[];if(rfHeadSectionsUi_()){
  const rank=c=>{const n=RF_HEAD_CATEGORY_UI_ORDER.indexOf(c.path.split(' / ')[0]);return n<0?999:n};
- categories=categories.slice().sort((a,b)=>Number(a.effectiveStatus!=='active')-Number(b.effectiveStatus!=='active')||rank(a)-rank(b)||a.path.localeCompare(b.path,'ru'));data={...data,categories};
+ categories=categories.slice().sort((a,b)=>Number(a.effectiveStatus!=='active')-Number(b.effectiveStatus!=='active')||rank(a)-rank(b)||a.path.localeCompare(b.path,'ru'));data={...data,categories,items:headOrderedItems(data.items||[],categories)};
  }for(const [id,,manage] of filters){const sel=$(id),value=sel.value,count=branch=>matchingItems(branch,manage).length;fill(sel,[['all','Все разделы ('+count('all')+')'],['none','Без раздела ('+count('none')+')']],rfHeadSectionsUi_()?categories.filter(c=>c.effectiveStatus==='active'):categories,value||'all',count)}
  itemSelect($('guildItemCategory').value);colorSelect('guildItemColor',$('guildItemColor').value,'По умолчанию для тира');colorSelect('tierColorValue',$('tierColorValue').value,'Выберите цвет');categoryParents($('categoryTreeParent').value);$('categoryTreeManager').hidden=data.role!=='leader';const list=$('categoryTreeRows');list.replaceChildren();
  if(data.role==='leader'){const colors=$('tierColorRows'),dict=$('guildColorRows');colors.replaceChildren();dict.replaceChildren();
