@@ -27,9 +27,9 @@ function matchingItems(choice,manage){return (data.items||[]).filter(x=>(manage|
 const itemCards=new Map();
 function listVisible(fid){
  if(!current||current.role==='guest'||$('dashboard').hidden||data?.guildId!==catalogGuildId)return false;
- if(fid==='guildCategoryFilter')return !$('homePanel').hidden&&!$('guildGearOverview').hidden&&$('guildGearCatalogDetails').open;
- if(fid==='auctionCategoryFilter')return !$('auctionsPanel').hidden;
- return fid==='manageCategoryFilter'&&data.role==='leader'&&!$('managePanel').hidden&&!$('guildCatalogManager').hidden;
+ if(fid==='guildCategoryFilter')return !$('itemsPanel').hidden&&!$('guildGearOverview').hidden&&$('guildGearCatalogDetails').open;
+ if(fid==='auctionCategoryFilter')return !$('auctionsPanel').hidden&&$('auctionCatalogDetails').open;
+ return fid==='manageCategoryFilter'&&data.role==='leader'&&!$('managePanel').hidden&&!$('manageCatalogPane').hidden&&!$('guildCatalogManager').hidden;
 }
 function drawItems(only){
  if(!data||catalogBusy)return;
@@ -82,7 +82,7 @@ $('guildColorReset').onclick=colorReset;
 $('tierColorForm').onsubmit=async e=>{e.preventDefault();if(!$('tierColorValue').value){$('categoryTreeState').textContent='Выберите цвет.';return}if(await catalogMutate('guildTierVariantSave',{tier:$('tierColorTier').value,colorId:$('tierColorValue').value,makeDefault:$('tierColorDefault').checked},'Сочетание тир–цвет сохранено.'))resetTierVariant()};
 $('tierColorFilter').onchange=()=>drawTierVariants();
 $('categoryTreeReset').onclick=reset;for(const [id] of filters)$(id).onchange=()=>drawItems(id);
-$('guildGearCatalogDetails').ontoggle=()=>drawItems('guildCategoryFilter');
+$('guildGearCatalogDetails').ontoggle=()=>drawItems('guildCategoryFilter');$('auctionCatalogDetails').ontoggle=()=>drawItems('auctionCategoryFilter');window.RFCatalogNavChanged=()=>drawItems();
 const prevListSwitch=switchDashboardTab;switchDashboardTab=function(...args){const result=prevListSwitch(...args);drawItems();return result};
 Object.assign(catalogMessages,{INVALID_CATEGORY:'Проверьте название раздела.',CATEGORY_NOT_FOUND:'Раздел не найден.',CATEGORY_NOT_EMPTY:'Раздел нельзя удалить: сначала перенесите все предметы (включая архивные) и дочерние ветки.',CATEGORY_EXISTS:'Такое название уже есть в этой ветке.',CATEGORY_TREE:'Раздел не может быть собственным потомком.',CATEGORY_DEPTH:'Допускается до пяти уровней разделов.',CATEGORY_ARCHIVED:'Сначала восстановите родительский раздел.',CATEGORY_LIMIT:'Достигнут лимит разделов.',INVALID_COLOR:'Проверьте тир, цвет и целое число силы 1–1000.',COLOR_EXISTS:'Такое название или сила уже используются.',COLOR_NOT_FOUND:'Цвет не найден или в архиве.',COLOR_LIMIT:'Достигнут лимит цветов.'});
 const prevClear=catalogClear;catalogClear=function(...args){clear();return prevClear(...args)};

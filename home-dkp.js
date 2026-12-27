@@ -3,7 +3,7 @@
 let scope=null,view=null,revision=0,loading=false,lastPoll=0,dirty=true,latestAuctionAt=0,expanded=new Set(),limits=new Map();
 const identity=()=>{const m=myGuild();return current?.userId&&m?{who:current,gid:m.guildId,uid:current.userId}:null};
 const same=(a,b)=>a&&b&&a.who===b.who&&a.gid===b.gid;
-const visible=()=>!$('dashboard').hidden&&!$('homePanel').hidden&&!document.hidden;
+const visible=()=>!$('dashboard').hidden&&(!$('homePanel').hidden||!$('dkpPanel').hidden)&&!document.hidden;
 const money=x=>typeof x==='number'&&Number.isFinite(x)?x.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP':'—';
 const date=t=>{const d=new Date(t||'');return Number.isFinite(d.getTime())?d.toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК':'Дата не указана'};
 function info(s){$('homeDkpState').textContent=s;$('homeDkpGuildState').textContent=s}
@@ -42,7 +42,7 @@ window.RFHomeDkpAuction=x=>{const n=sync();if(!n||x.guildId!==n.gid)return;const
 window.RFHomeDkpChanged=()=>{const n=sync();if(!n)return;dirty=true;revision++;loading=false;$('homeDkpRefresh').disabled=false;$('homeDkpGuildRefresh').disabled=false;if(visible())load(true)};
 const prevClear=clearHome;clearHome=function(...a){clear();return prevClear(...a)};
 const prevHome=showHomeIdentity;showHomeIdentity=function(...a){const r=prevHome(...a);const n=sync(),bundle=guildData?.dkpSummary;if(guildData&&Object.prototype.hasOwnProperty.call(guildData,'dkpSummary'))delete guildData.dkpSummary;if(n&&bundle?.guildId===n.gid&&Array.isArray(bundle.rows)&&Number(bundle.serverTime||0)>=latestAuctionAt&&(!view||Number(bundle.serverTime||0)>=Number(view.serverTime||0))){revision++;loading=false;$('homeDkpRefresh').disabled=false;$('homeDkpGuildRefresh').disabled=false;render(bundle)}if(visible())load(false);return r};
-const prevSwitch=switchDashboardTab;switchDashboardTab=function(...a){const r=prevSwitch(...a);if(a[0]==='home'){sync();load(true)}return r};
+const prevSwitch=switchDashboardTab;switchDashboardTab=function(...a){const r=prevSwitch(...a);if(['home','dkp'].includes(a[0])){sync();load(true)}return r};
 setInterval(()=>{if(visible()&&Date.now()-lastPoll>=60000)load()},30000);
 document.addEventListener('visibilitychange',()=>{if(visible())load(false)});
 sync();if(visible())load(false);

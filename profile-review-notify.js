@@ -29,7 +29,7 @@ async function load(force=false){
 }
 $('homeReviewRefresh').onclick=()=>load(true);
 $('homeReviewOpen').onclick=async()=>{
- if(!eligible())return;const n=identity();switchDashboardTab('character');
+ if(!eligible())return;const n=identity();switchDashboardTab('manage');selectManagementSection('people',false);
  if(!manager(profileData?.guildRole))await loadProfile();else await loadReviews();
  if(!same(n,identity()))return;
  const section=$('profileReviews');if(!section.hidden){section.scrollIntoView?.({behavior:'smooth',block:'start'});section.focus?.()}

@@ -1,10 +1,10 @@
 (function(){
 'use strict';
 let scope=null,view=null,revision=0,loading=false,busy=false,lastPoll=0,draft=null;
-const panelIds=['directAwardHome','directAwardOwn','directAwardManage','directAwardHistory'];
-const stateIds=['directAwardHomeState','directAwardOwnState','directAwardManageState','directAwardHistoryState'];
-const listIds=['directAwardHomeList','directAwardOwnList','directAwardHistoryList','directAwardPending'];
-const refreshIds=['directAwardHomeRefresh','directAwardOwnRefresh','directAwardManageRefresh','directAwardHistoryRefresh'];
+const panelIds=['directAwardOwn','directAwardManage','directAwardHistory'];
+const stateIds=['directAwardOwnState','directAwardManageState','directAwardHistoryState'];
+const listIds=['directAwardOwnList','directAwardHistoryList','directAwardPending'];
+const refreshIds=['directAwardOwnRefresh','directAwardManageRefresh','directAwardHistoryRefresh'];
 const knownErrors={FORBIDDEN:'Недостаточно полномочий.',NO_GUILD:'Нет доступа к гильдии.',INVALID_CATALOG:'Предмет больше не доступен в каталоге.',INVALID_RECIPIENT:'Игрок больше не активный участник гильдии.',INVALID_DIRECT_AWARD:'Проверьте сумму, предмет и получателя.',INSUFFICIENT_DKP:'Недостаточно свободных DKP с учётом аукционных резервов.',SAME_ITEM_PENDING:'У получателя есть незавершённая ставка на этот предмет. Дождитесь окончания выдачи или снимите галочку учёта коэффициента.',DIRECT_SETTLEMENT_PENDING:'Сохранение началось, но сумма пока недоступна. Повторите сохранение после проверки баланса.',DIRECT_REQUEST_CONFLICT:'Номер запроса уже связан с другой выдачей. Обновите список.',DIRECT_SETTLEMENT_CONFLICT:'Обнаружено расхождение в записи DKP. Не выдавайте предмет повторно.',PREVIEW_READONLY:'Это демонстрация. Реальные выдачи отключены.'};
 const clearDraftErrors=new Set(['INVALID_CATALOG','INVALID_RECIPIENT','INVALID_DIRECT_AWARD','INSUFFICIENT_DKP','SAME_ITEM_PENDING','PREVIEW_READONLY']);
 const money=n=>Number.isFinite(Number(n))?Number(n).toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP':'—';
@@ -48,7 +48,7 @@ function drawRow(x,own=false){
 function drawHistory(){
  const n=scope;if(!n||!view)return;
  const all=view.history||[],mine=all.filter(x=>x.source==='direct'&&x.userId===n.uid);
- for(const id of ['directAwardHomeList','directAwardOwnList']){const list=$(id);list.replaceChildren();for(const x of mine)list.append(drawRow(x,true));if(!mine.length)list.append(el('p','Ручных выдач пока нет.','hint'))}
+ for(const id of ['directAwardOwnList']){const list=$(id);list.replaceChildren();for(const x of mine)list.append(drawRow(x,true));if(!mine.length)list.append(el('p','Ручных выдач пока нет.','hint'))}
  const type=$('directAwardSource').value,q=$('directAwardSearch').value.trim().toLowerCase(),rows=all.filter(x=>(!type||x.source===type)&&(!q||[x.nickname,x.item?.name,itemName(x.item),x.item?.categoryPath].some(v=>String(v||'').toLowerCase().includes(q))));
  const history=$('directAwardHistoryList');history.replaceChildren();for(const x of rows)history.append(drawRow(x));if(!rows.length)history.append(el('p','Выдач по выбранному фильтру нет.','hint'));
 }
@@ -91,11 +91,11 @@ $('directAwardForm').onsubmit=e=>{
 for(const id of ['directAwardMember','directAwardItem','directAwardCount'])$(id).onchange=controls;$('directAwardItem').onchange=()=>{if(!draft&&!busy)window.RFBasePriceDirect?.(item());controls()};$('directAwardCost').oninput=controls;
 $('directAwardSearch').oninput=drawHistory;$('directAwardSource').onchange=drawHistory;
 for(const id of refreshIds)$(id).onclick=()=>load(true);
-$('directAwardHistoryOpen').onclick=()=>{$('auctionsTab').onclick();$('directAwardHistory').scrollIntoView?.({behavior:'smooth'})};
+$('directAwardHistoryOpen').onclick=()=>{$('awardsTab').onclick();$('directAwardHistory').scrollIntoView?.({behavior:'smooth'})};
 window.RFDirectProfile=uid=>{if(!view||!scope)return null;const rows=(view.history||[]).filter(x=>x.userId===uid),panel=el('details',undefined,'guild-card');panel.append(el('summary','Полученные предметы ('+rows.length+')'));for(const x of rows)panel.append(drawRow(x,true));if(!rows.length)panel.append(el('p','Выдач пока нет.','hint'));return panel};
 const prevAuth=showAuth;showAuth=function(...a){clear();return prevAuth(...a)};
 const prevRender=renderGuilds;renderGuilds=function(...a){const out=prevRender(...a),old=scope;sync();if(scope&&(!old||!same(old,scope)||!view))load(true);return out};
-const prevSwitch=switchDashboardTab;switchDashboardTab=function(...a){const out=prevSwitch(...a);if(['home','character','manage','auctions'].includes(a[0])&&identity())load(false);return out};
+const prevSwitch=switchDashboardTab;switchDashboardTab=function(...a){const out=prevSwitch(...a);if(['home','character','guild','manage','auctions','awards'].includes(a[0])&&identity())load(false);return out};
 const prevLoad=loadGuilds;loadGuilds=async function(...a){const who=current;for(const id of panelIds)$(id).hidden=true;const out=await prevLoad(...a);if(who===current){if(!identity())clear();else if(view)render(view)}return out};
 const rfIconsPriorCatalog=renderCatalog;renderCatalog=function(...a){const result=rfIconsPriorCatalog(...a);if(view&&same(scope,identity())){drawHistory();if(manager(scope.role))controls()}return result};
 if(identity()){sync();load(true)}else clear();

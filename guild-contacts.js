@@ -35,6 +35,6 @@ $('guildContactsForm').onsubmit=async e=>{e.preventDefault();const n=scope;if(!n
 const prevAuth=showAuth;showAuth=function(...a){clear();return prevAuth(...a)};
 const prevLoad=loadGuilds;loadGuilds=async function(...a){const who=current;$('guildContactsHome').hidden=true;$('guildContactsManage').hidden=true;const r=await prevLoad(...a);if(who===current&&!identity())clear();return r};
 const prevRender=renderGuilds;renderGuilds=function(...a){const r=prevRender(...a),n=sync();if(n){if(view)render(view);else load(true)}return r};
-const prevSwitch=switchDashboardTab;switchDashboardTab=function(...a){const r=prevSwitch(...a);if(['home','manage'].includes(a[0])&&identity())load(false);return r};
+const prevSwitch=switchDashboardTab;switchDashboardTab=function(...a){const r=prevSwitch(...a);if(['contacts','manage'].includes(a[0])&&identity())load(false);return r};
 if(identity()){sync();load(true)}else clear();
 })();

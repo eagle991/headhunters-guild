@@ -48,6 +48,6 @@ $('guildAbsenceSettingsForm').onsubmit=e=>{e.preventDefault();if(!manager(member
 const oldAuth=showAuth;showAuth=function(...a){clear();return oldAuth(...a)};
 const oldLoad=loadGuilds;loadGuilds=async function(...a){const who=current;$('guildAbsenceHome').hidden=true;$('guildAbsenceManage').hidden=true;const out=await oldLoad(...a);if(who===current&&!membership())clear();return out};
 const oldRender=renderGuilds;renderGuilds=function(...a){const out=oldRender(...a),k=context();if(k!==key){clear();if(k)load(true)}else if(k)load(false);return out};
-const oldSwitch=switchDashboardTab;switchDashboardTab=function(...a){const out=oldSwitch(...a);if((a[0]==='home'||a[0]==='manage')&&membership())load(false);return out};
+const oldSwitch=switchDashboardTab;switchDashboardTab=function(...a){const out=oldSwitch(...a);if((a[0]==='raids'||a[0]==='manage')&&membership())load(false);return out};
 if(membership())load(true);else clear();
 })();
