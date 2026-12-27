@@ -877,6 +877,36 @@ function rfItemHasLabel(title,label){const hay=rfItemLabelTokens(title),needle=r
 function rfItemUniqueLabels(title,labels){let shown=String(title||'');const out=[];for(const label of labels){if(!label||rfItemHasLabel(shown,label))continue;out.push(label);shown+=' · '+label}return out}
 function rfItemFull(item,records){const x=rfItemDisplayData(item,records),name=x.name||rfItemType(x);return [name,...rfItemUniqueLabels(name,[x.slot,x.tier,rfItemColor(x),...rfItemVariant(x,records).split(' · ')])].join(' · ')}
 
+// Real table semantics; confined to guild catalog manager lists.
+function rfAdminTable(title,headers){
+ const wrap=el('div',undefined,'rf-catalog-admin-scroll'),table=el('table',undefined,'rf-catalog-admin-table'),head=el('thead'),row=el('tr'),body=el('tbody');
+ wrap.setAttribute('role','region');wrap.setAttribute('aria-label',title);wrap.setAttribute('tabindex','0');table.setAttribute('aria-label',title);
+ for(const label of headers){const th=el('th',label);th.setAttribute('scope','col');row.append(th)}head.append(row);table.append(head,body);wrap.append(table);
+ return {wrap,body,columns:headers.length}
+}
+function rfAdminCell(row,...content){const cell=el('td');for(const x of content)if(x!==null&&x!==undefined)cell.append(typeof x==='string'||typeof x==='number'?el('span',String(x)):x);row.append(cell);return cell}
+function rfAdminEmpty(table,text){const row=el('tr'),cell=rfAdminCell(row,text);cell.setAttribute('colspan',String(table.columns));cell.className='muted';table.body.append(row)}
+function rfAdminColor(label,hex){const box=el('span',undefined,'rf-admin-color');if(/^#[0-9a-f]{6}$/i.test(hex||'')){const sw=el('span',undefined,'game-ref-swatch');sw.style.backgroundColor=hex;sw.setAttribute('aria-hidden','true');box.append(sw)}box.append(el('span',label||'Не указан'));return box}
+function rfAdminCatalogRow(kind,x){
+ const item=kind==='item',row=el('tr');if(x.status==='archived')row.className='rf-admin-archived';
+ // Reuse every existing management callback and any extension controls. No duplicate mutations.
+ const card=catalogLine(kind,x,true),children=[...card.children],isClass=(n,k)=>String(n.className||'').split(/\s+/).includes(k),action=children.find(n=>isClass(n,'guild-actions'));
+ const title=rfEntityTitle(x.name||rfItemShort(x),x,kind);title.setAttribute('title',x.name||'');rfAdminCell(row,title);
+ if(item){
+  rfAdminCell(row,x.categoryPath||'Без раздела');rfAdminCell(row,rfHeadSlotLabel_(x.slot)||'—');rfAdminCell(row,x.tier||'—');
+  const r=x.reference||{},color=r.colorLabel||r.colorHex||x.colorLabel||x.colorHex||'',hex=r.colorLabel||r.colorHex?r.colorHex:x.colorHex;
+  rfAdminCell(row,rfAdminColor(color,hex));rfAdminCell(row,typeof x.baseDkp==='number'?x.baseDkp.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP':'—');
+ }else rfAdminCell(row,catalogType(x.type));
+ rfAdminCell(row,x.status==='archived'?'Архив':'Активен');
+ const extras=children.filter((n,i)=>i>0&&n!==action&&!isClass(n,'catalog-item-meta')&&!isClass(n,'catalog-item-color')&&!isClass(n,'item-base-price')&&!isClass(n,'guild-description'));
+ const actions=el('div',undefined,'rf-admin-actions');if(action)actions.append(...[...action.children]);if(extras.length)actions.append(...extras);rfAdminCell(row,actions);
+ return row
+}
+function rfAdminCatalogTable(kind,rows){
+ const item=kind==='item',table=rfAdminTable(item?'Предметы':'Навыки',item?['Предмет','Раздел','Слот','Тир','Цвет','Цена','Статус','Действия']:['Навык','Тип','Статус','Действия']);
+ if(rows.length)table.body.append(...rows);else rfAdminEmpty(table,item?'В выбранном разделе нет предметов.':'Нет навыков.');return table.wrap
+}
+
 function catalogLine(kind,x,manager=false,auctionFull=false){
  const item=kind==='item',c=el('article',undefined,'guild-card'+(item?' catalog-item-compact':'')),meta=item?(auctionFull?rfItemUniqueLabels(x.name,[rfHeadSlotLabel_(x.slot),x.tier,rfItemVariant(x)]).join(' · '):''):catalogType(x.type);
  c.append(rfEntityTitle((item&&!auctionFull?rfItemShort(x):x.name)+(x.status==='archived'?' · архив':''),x,kind));
@@ -949,8 +979,8 @@ function renderCatalog(data){
   }
  }
  if(data.role==='leader'){
-  if(!window.RFCatalogTreeOwnsLists){for(const x of data.items)itemList.append(catalogLine('item',x,true));if(!data.items.length)itemList.append(el('p','Нет предметов.','muted'))}
-  for(const x of data.skills)skillList.append(catalogLine('skill',x,true));if(!data.skills.length)skillList.append(el('p','Нет навыков.','muted'));
+  if(!window.RFCatalogTreeOwnsLists)itemList.append(rfAdminCatalogTable('item',data.items.map(x=>rfAdminCatalogRow('item',x))));
+  skillList.append(rfAdminCatalogTable('skill',data.skills.map(x=>rfAdminCatalogRow('skill',x))));
  }
 }
 async function loadCatalog(force=true){
@@ -1128,6 +1158,10 @@ function gearGridRender(list,data,own,editable=false){
   const info=el('span',undefined,'rf-gear-text');info.append(el('strong',item?[item.tier||'Без тира',rfItemColor(item)||'Цвет не указан'].join(' · '):value==='empty'?'Пустой слот':value==='unknown'?'Не указано':'Предмет недоступен','rf-gear-item-name'));tile.append(square,info);
   const extra=[item&&upgrade!==''&&upgrade!=null?'+'+upgrade:'',item?rfItemVariant(item,data.items):''].filter(Boolean).join(' · ');
   if(extra)info.append(el('span',extra,'rf-gear-meta'));
+  // Full accessible text remains available when the equal-height visual card clamps a long label.
+  const accessibleSlot=[rfHeadSlotLabel_(slot.label||slot.key),item?rfItemShort(item,upgrade,data.items):value==='empty'?'Пустой слот':value==='unknown'?'Не указано':'Предмет недоступен',queued==='error'?'Не сохранено':queued==='invalid'?'Ошибка заточки':queued==='saving'?'Сохраняем…':queued?'Ожидает сохранения':''].filter(Boolean).join(' · ');
+  tile.setAttribute('title',accessibleSlot);if(editable)tile.setAttribute('aria-label',accessibleSlot);
+
   const hex=item?.reference?.colorHex||item?.colorHex;if(/^#[0-9a-f]{6}$/i.test(hex||''))square.style.borderColor=hex;
   tile.classList.toggle('is-empty',value==='empty');tile.classList.toggle('is-unknown',value==='unknown');
   if(queued)tile.append(el('span',queued==='error'?'Не сохранено':queued==='invalid'?'Ошибка заточки':queued==='saving'?'Сохраняем…':'Ожидает сохранения','rf-gear-queue '+(['error','invalid'].includes(queued)?'is-error':'')));
