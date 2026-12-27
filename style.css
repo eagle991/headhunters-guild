@@ -385,3 +385,23 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 .raid-completed-credit{font-variant-numeric:tabular-nums;color:var(--positive)}
 #raidCompletedPanel .guild-card{min-width:0}
 @media(max-width:600px){.raid-completed-roster{grid-template-columns:minmax(0,1fr)}}
+
+/* Horizontal inventory cards: preserve the game slot grid on wide screens,
+   and give item names the full remaining width on a phone. */
+.rf-gear-grid{max-width:1040px;gap:12px;container-type:inline-size}
+.rf-gear-tile{--rf-slot-icon:64px;display:grid;grid-template-columns:var(--rf-slot-icon) minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;row-gap:3px;justify-items:stretch;align-content:center;align-items:start;text-align:left;padding:8px;min-width:0}
+.rf-gear-tile.rf-gear-hero{--rf-slot-icon:78px}
+.rf-gear-tile.rf-gear-small{--rf-slot-icon:48px}
+.rf-gear-tile>.rf-gear-icon-square{grid-area:1/1;align-self:start;justify-self:center;width:100%;max-width:var(--rf-slot-icon);aspect-ratio:1;padding:3px}
+.rf-gear-tile>.rf-gear-slot-name{grid-area:2/1;text-align:center;align-self:start;justify-self:stretch;font-size:11px;line-height:1.2;overflow-wrap:anywhere}
+.rf-gear-tile>.rf-gear-text{grid-area:1/2/3/3;align-self:center;display:grid;gap:4px;min-width:0}
+.rf-gear-text>.rf-gear-item-name{min-width:0;font-size:clamp(13px,1.3vw,16px);line-height:1.3;overflow-wrap:anywhere}
+.rf-gear-text>.rf-gear-meta{min-width:0;font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+.rf-gear-tile>.rf-gear-queue{grid-column:2;min-width:0}
+.rf-gear-tile>.item-owners-link{grid-column:2;justify-self:start;max-width:100%;min-width:0;white-space:normal;margin:3px 0 0}
+.rf-gear-placeholder{font-size:10px;line-height:1.1;text-align:center;overflow-wrap:anywhere}
+.rf-gear-extra .rf-gear-zone{grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr))}
+@media(max-width:850px){.rf-gear-body{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:none}.rf-gear-body>.rf-gear-zone{grid-area:auto}}
+@container(max-width:760px){.rf-gear-body{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:none}.rf-gear-body>.rf-gear-zone{grid-area:auto}}
+@media(max-width:560px){.rf-gear-body,.rf-gear-heroes,.rf-gear-extra .rf-gear-zone{grid-template-columns:minmax(0,1fr)}.rf-gear-tile{--rf-slot-icon:56px;padding:7px;column-gap:9px}.rf-gear-tile.rf-gear-hero{--rf-slot-icon:64px}.rf-gear-tile.rf-gear-small{--rf-slot-icon:44px}}
+@container(max-width:500px){.rf-gear-body,.rf-gear-heroes,.rf-gear-extra .rf-gear-zone{grid-template-columns:minmax(0,1fr)}.rf-gear-tile{--rf-slot-icon:56px;padding:7px;column-gap:9px}.rf-gear-tile.rf-gear-hero{--rf-slot-icon:64px}.rf-gear-tile.rf-gear-small{--rf-slot-icon:44px}}

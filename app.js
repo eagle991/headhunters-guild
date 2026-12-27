@@ -893,14 +893,14 @@ function gearGridRender(list,data,own,editable=false){
   const item=getItem(value)||(pick?.item?.id===value?pick.item:null),icon=item?iconTag(item.icon,'rf-gear-item-icon'):null;
   tile.replaceChildren();tile.append(el('span',slot.label||slot.key,'rf-gear-slot-name'));
   const square=el('span',undefined,'rf-gear-icon-square');if(icon)square.append(icon);else square.append(el('span',item?'Нет иконки':value==='empty'?'Пусто':'—','rf-gear-placeholder'));
-  tile.append(square,el('strong',item?item.name:value==='empty'?'Пустой слот':value==='unknown'?'Не указано':'Предмет недоступен','rf-gear-item-name'));
-  const extra=[item?.tier, item&&upgrade!==''&&upgrade!=null?'+'+upgrade:'',item?.reference?.colorLabel||item?.colorLabel].filter(Boolean).join(' · ');
-  if(extra)tile.append(el('span',extra,'rf-gear-meta'));
+  const info=el('span',undefined,'rf-gear-text');info.append(el('strong',item?item.name:value==='empty'?'Пустой слот':value==='unknown'?'Не указано':'Предмет недоступен','rf-gear-item-name'));tile.append(square,info);
+  const extra=[item?.tier, item&&upgrade!==''&&upgrade!=null?'+'+upgrade:'',item?.reference?.colorLabel||item?.colorLabel,item?.reference?.rarity].filter(Boolean).join(' · ');
+  if(extra)info.append(el('span',extra,'rf-gear-meta'));
   const hex=item?.reference?.colorHex||item?.colorHex;if(/^#[0-9a-f]{6}$/i.test(hex||''))square.style.borderColor=hex;
   tile.classList.toggle('is-empty',value==='empty');tile.classList.toggle('is-unknown',value==='unknown');
   if(queued)tile.append(el('span',queued==='error'?'Не сохранено':queued==='invalid'?'Ошибка заточки':queued==='saving'?'Сохраняем…':'Ожидает сохранения','rf-gear-queue '+(['error','invalid'].includes(queued)?'is-error':'')));
  }
- function missing(label,hero=false){const tile=el('div',undefined,'rf-gear-tile rf-gear-disabled'+(hero?' rf-gear-hero':''));tile.append(el('span',label,'rf-gear-slot-name'),el('span','—','rf-gear-icon-square'),el('strong','Нет слота в каталоге','rf-gear-item-name'));return tile}
+ function missing(label,hero=false){const tile=el('div',undefined,'rf-gear-tile rf-gear-disabled'+(hero?' rf-gear-hero':''));const info=el('span',undefined,'rf-gear-text');info.append(el('strong','Нет слота в каталоге','rf-gear-item-name'));tile.append(el('span',label,'rf-gear-slot-name'),el('span','—','rf-gear-icon-square'),info);return tile}
  function show(key){
   gearGridOpenKey=key;for(const [k,p] of panels){p.hidden=k!==key;const t=tiles.get(k);t.setAttribute('aria-expanded',String(k===key))}
  }
