@@ -645,7 +645,7 @@ function renderAuctionRules(data){
  $('auctionSettingsForm').hidden=!['leader','officer'].includes(data.role);$('auctionMode').value=s.mode;$('auctionPeriod').value=s.period;$('auctionMinimum').value=s.minimum;$('auctionFrom').value=s.from||'';$('auctionTo').value=s.to||'';auctionFields();
  $('auctionEligibilitySummary').textContent=(s.mode==='everyone'?'Допуск: все участники':'Допуск: не менее '+s.minimum+'%')+' · '+elig.from+' — '+elig.to+' · подтверждённых рейдов: '+elig.events;
  const list=$('auctionEligibilityRows');list.replaceChildren();
- for(const x of elig.rows){const c=el('article',undefined,'guild-card'),status=x.eligible===true?'Допущен':x.eligible===false?'Не допущен':'Недостаточно данных';
+ for(const x of elig.rows){const c=el('article',undefined,'guild-card'),status=x.eligible===true?'Условие посещаемости выполнено':x.eligible===false?'Условие посещаемости не выполнено':'Недостаточно данных';
   c.append(el('strong',x.nickname+' · '+(x.percent===null?'—':x.percent+'%')+' · '+status),el('p','Присутствовал: '+x.present+' · пропустил: '+x.absent+' · неизвестно: '+x.unknown+' · вне состава: '+x.notInRoster,'muted'));list.append(c)}
 }
 function renderCatalog(data){
