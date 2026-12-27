@@ -438,3 +438,13 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 @media(max-width:740px){
  :is(#guildContactsList,#guildContactsEditRows,#guildGearCatalog,#catalogAuctionItems,#guildItemManagerList,#guildSkillManagerList,#guildWishlistRows,#ownWishlistRows,#guildSkillsList,#ownSkillsList,#guildGearReport,#equipmentReportRows,#auctionEligibilityRows,#memberDirectory,#guildList,#raidCatalog,#professionList,#guildColorRows,#tierColorRows,#homeAuctionMine,#homeAuctionPending,#directAwardHomeList,#directAwardOwnList,#aucHistory,#directAwardHistoryList,#raidLedger,#guildAbsenceOwn,#guildAbsenceNotices){grid-template-columns:minmax(0,1fr)}
 }
+/* A wide table must never set the minimum width of the entire shell. */
+.shell{grid-template-columns:minmax(0,1fr)}
+.shell>.hero,.shell>.panel{min-width:0;max-width:100%}
+#homePanel,#characterPanel,#guildPanel,#raidsPanel,#managePanel,#auctionsPanel,#adminPanel{min-width:0;max-width:100%}
+@media(max-width:600px){
+ #dashboard .dashboard-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #dashboard .dashboard-tabs button{min-width:0;padding:9px 5px}
+ #dashboard .profile-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #dashboard .home-dkp-numbers{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
