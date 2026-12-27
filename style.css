@@ -448,3 +448,16 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
  #dashboard .profile-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
  #dashboard .home-dkp-numbers{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Dice rolls */
+.dice-form-grid,.dice-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+.dice-form-grid label{min-width:0}.dice-card{display:grid;gap:8px;min-width:0}.dice-card p,.dice-card .guild-title{margin:0}.dice-card .guild-title{align-items:flex-start}
+.dice-tag{border:1px solid var(--line);padding:.3rem .6rem;color:var(--accent);font-weight:700;overflow-wrap:anywhere}
+.dice-timer{font-size:clamp(18px,3vw,26px);color:var(--accent);font-variant-numeric:tabular-nums}
+.dice-result{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--line);padding:5px 8px;min-width:0}
+.dice-result .member-link{max-width:80%;min-width:0;white-space:normal;overflow-wrap:anywhere}.dice-result strong{font-size:20px;font-variant-numeric:tabular-nums}
+.dice-mine,.dice-winner{color:var(--positive,var(--accent))}.dice-round-history{min-width:0}.dice-card .primary{max-width:100%}
+#dicePanel #diceItem{width:100%;min-width:0;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:10px}
+#diceHistory{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:740px){#diceHistory,.dice-results{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.dice-form-grid{grid-template-columns:minmax(0,1fr)}}

@@ -28,7 +28,7 @@ function setMode(mode){
  message('');
 }
 function showAuth(){guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=true;$('portalTitle').textContent='ГИЛЬДЕЙСКИЙ ПОРТАЛ';$('portalSubtitle').textContent='Твоя гильдия. Твой путь.';clearProfileFiles();setManagementRole(null);clearAdmin();clearRaid();current=null;$('sessionLoading').hidden=true;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
-const dashboardSections={home:['homeTab','homePanel'],character:['characterTab','characterPanel'],guild:['guildTab','guildPanel'],raids:['raidsTab','raidsPanel'],auctions:['auctionsTab','auctionsPanel'],manage:['manageTab','managePanel'],admin:['adminTab','adminPanel']};
+const dashboardSections={home:['homeTab','homePanel'],character:['characterTab','characterPanel'],guild:['guildTab','guildPanel'],raids:['raidsTab','raidsPanel'],auctions:['auctionsTab','auctionsPanel'],dice:['diceTab','dicePanel'],manage:['manageTab','managePanel'],admin:['adminTab','adminPanel']};
 let managementRole=null,navRevision=0;
 function setManagementRole(role){
  managementRole=['leader','officer'].includes(role)?role:null;
@@ -344,7 +344,7 @@ function showDashboard(user,restore=false){guildData=null;clearHome();showGuildI
  message('',false,'dashboardMessage');
  const guildLoad=loadGuilds();
  $('homeTab').hidden=guest;$('characterTab').hidden=guest;$('raidsTab').hidden=guest;$('homeNickname').textContent=user.nickname||'—';clearProfileFiles();
- const selected=guest?'guild':requested==='home'||requested==='character'||requested==='guild'||requested==='raids'||requested==='auctions'||(requested==='admin'&&user.role==='admin')?requested:'home';
+ const selected=guest?'guild':requested==='home'||requested==='character'||requested==='guild'||requested==='raids'||requested==='auctions'||requested==='dice'||(requested==='admin'&&user.role==='admin')?requested:'home';
  switchDashboardTab(selected);const navAtRestore=navRevision;
  if(!guest){loadProfile();if(selected==='raids')loadRaids();if(selected==='admin')loadAdmin();if(requested==='manage')guildLoad.then(()=>{if(current===user&&managementRole&&navRevision===navAtRestore){switchDashboardTab('manage');loadKicks()}})}
 
