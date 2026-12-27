@@ -573,3 +573,12 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
  [data-portal-theme="win98-lite"] .theme-options{grid-template-columns:repeat(2,minmax(0,1fr))}
  [data-portal-theme="win98-lite"] .theme-choice{min-width:0;overflow-wrap:anywhere}
 }
+/* Compact management rows: keep controls readable without turning every color into a full-width panel. */
+#guildColorRows,#tierColorRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:start}
+#guildColorRows>.guild-card,#tierColorRows>.guild-card{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:7px 8px;min-width:0;margin:0}
+#guildColorRows>.guild-card>.tier-color-badge,#tierColorRows>.guild-card>.tier-color-badge{flex:1 1 100%;min-width:0;overflow-wrap:anywhere;margin:0}
+#guildColorRows>.guild-card>button,#tierColorRows>.guild-card>button{padding:5px 8px;min-height:32px;min-width:0;flex:0 1 auto;font-size:.85rem}
+#guildColorForm,#tierColorForm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:5px 9px;align-items:center;margin-block:0}
+#guildColorForm :is(label,input),#tierColorForm :is(label,input,select){margin:0;min-width:0}
+#guildColorForm>.guild-actions,#tierColorForm>button{grid-column:1/-1;margin:0}
+@media(max-width:720px){#guildColorRows,#tierColorRows,#guildColorForm,#tierColorForm{grid-template-columns:minmax(0,1fr)}}
