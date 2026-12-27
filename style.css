@@ -1494,3 +1494,11 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 img:is(.catalog-icon,.hero-guild-icon,.guild-icon,.rf-gear-item-icon,.gear-inventory-portrait-icon,.home-auction-icon,.direct-award-icon,.raid-loot-icon,.dice-icon,.notify-prize-icon,.roster-profession-icon){object-fit:cover!important;object-position:center}
 .rf-gear-icon-square:has(>img.rf-gear-item-icon){padding:0!important;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .rf-gear-icon-square>img.rf-gear-item-icon{width:100%;height:100%;min-width:0;min-height:0;display:block}
+
+/* Bulk operations use the existing row permissions; compact selection controls. */
+#dashboard .rf-bulk-toolbar,.rf-bulk-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 0;margin:0 0 6px;max-width:100%}
+#dashboard .rf-bulk-toolbar button,.rf-bulk-toolbar button{width:auto!important;min-width:0!important;min-height:32px!important;padding:5px 8px!important;flex:none!important;margin:0!important}
+#dashboard .rf-bulk-check,input.rf-bulk-check{appearance:auto!important;width:18px!important;height:18px!important;min-width:18px!important;max-width:18px!important;flex:none!important;vertical-align:middle;margin:2px 6px 2px 0!important;cursor:pointer;accent-color:var(--accent,#c69243)}
+.rf-bulk-danger{color:var(--danger,#d65050)!important}
+.rf-bulk-toolbar .hint{white-space:normal;margin:0;align-self:center}
+@media(max-width:600px){#dashboard .rf-bulk-toolbar button,.rf-bulk-toolbar button{min-height:40px!important}}

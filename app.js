@@ -5,6 +5,50 @@ const SESSION_KEY='rfnext.v2.session', NICK_KEY='rfnext.v2.nickname', GUEST_KEY=
 const errors={INVALID:'Проверьте введённые данные.',AUTH:'Неверный позывной или пароль.',RECOVERY:'Неверный позывной или секретная фраза.',TAKEN:'Этот позывной уже занят.',RATE:'Слишком много попыток. Попробуйте позже.',SERVER_BUSY:'Сервер занят. Повторите обновление через минуту.',EXPIRED:'Сессия истекла. Войдите снова.',NOT_READY:'Сервер ещё не подключён.',SERVER:'Сервис временно недоступен. Повторите позже.',NETWORK:'Нет связи с сервером. Проверьте подключение и повторите.',INVALID_SECRET:'Пароль должен содержать не менее 10 символов, секретная фраза — не менее 16.'};
 let busy=false, current=null;
 const iconEdits=new Map();
+// One confirmation for a snapshot of eligible visible rows, never for a hidden or protected row.
+// Every operation still uses its existing server permission and record validation.
+const rfBulkRunning=new Map(),rfBulkSelection=new Map();
+function rfBulkButton(label,fn){const b=el('button',label,'compact');b.type='button';b.onclick=fn;return b}
+function rfBulkMount(host,key,entries,options){
+ if(!entries.length){rfBulkSelection.delete(key);return}const who=current,gid=myGuild()?.guildId,role=myGuild()?.role;
+ const valid=()=>who===current&&(options.site?current?.role==='admin':myGuild()?.guildId===gid&&myGuild()?.role===role)&&options.allowed();
+ const bar=el('div',undefined,'rf-bulk-toolbar'),count=el('span','Выбрано: 0','hint');count.setAttribute('role','status');
+ const ids=entries.map(e=>e.id??e.row??(e.payload?JSON.stringify(e.payload):e.name)),present=new Set(ids);
+ let saved=rfBulkSelection.get(key);if(!saved||saved.who!==who||saved.gid!==gid||saved.role!==role){saved={who,gid,role,ids:new Set()};rfBulkSelection.set(key,saved)}
+ for(const id of saved.ids)if(!present.has(id))saved.ids.delete(id);
+ function sync(){checkboxes.forEach((box,i)=>{box.checked=saved.ids.has(ids[i])})}
+ const checkboxes=entries.map(e=>{const box=el('input');box.type='checkbox';box.className='rf-bulk-check';box.setAttribute('aria-label','Выбрать: '+e.name);(e.cell||e.node).prepend(box);return box});
+ const selected=()=>entries.filter((_,i)=>saved.ids.has(ids[i]));
+ const all=rfBulkButton('Выбрать всё',()=>{if(!valid()||rfBulkRunning.size)return;ids.forEach(id=>saved.ids.add(id));sync();paint()});
+ const none=rfBulkButton('Снять выбор',()=>{saved.ids.clear();sync();paint()});
+ const remove=rfBulkButton(options.label||'Удалить выбранное',async()=>{
+  if(!valid()||rfBulkRunning.size)return;const list=selected();if(!list.length)return;
+  const names=list.map(e=>'• '+e.name).join('\n');let reason='';
+  if(options.reason){const answer=window.prompt('Причина для выбранных записей (2–500 символов):');if(!answer||answer.trim().length<2||answer.trim().length>500)return;reason=answer.trim()}
+  const text=(options.label||'Удалить выбранное')+' ('+list.length+')?\n'+names+'\n\n'+options.warning;
+  if(options.typed){const phrase='УДАЛИТЬ '+list.length;if(window.prompt(text+'\nДля подтверждения введите: '+phrase)!==phrase)return}else if(!window.confirm(text))return;
+  if(!valid()||rfBulkRunning.size)return;
+  let completed=0,stopped=false,detail='';rfBulkRunning.set(key,true);for(const b of document.querySelectorAll('.rf-bulk-toolbar'))b.dispatchEvent(new Event('rf-bulk-finish'));paint();
+  try{
+   if(options.batch){completed=await options.batch(list,reason,valid,(n,why)=>{completed=n;if(why)detail=why;count.textContent='Обработано: '+n+' из '+list.length});stopped=completed!==list.length}
+   else for(const entry of list){if(!valid()||!await entry.run(reason)){stopped=true;break}completed++;count.textContent='Обработано: '+completed+' из '+list.length}
+  }catch{stopped=true}
+  finally{rfBulkRunning.delete(key);saved.ids.clear();if(valid()){const summary='Подтверждено: '+completed+' из '+list.length+(stopped?' • остановлено; обновите список и проверьте оставшиеся записи.':' • готово.')+(detail?' '+detail:'');options.report(summary,stopped)}for(const b of document.querySelectorAll('.rf-bulk-toolbar'))b.dispatchEvent(new Event('rf-bulk-finish'))}
+ });
+ remove.classList.add('rf-bulk-danger');bar.append(all,none,remove,count);host.prepend(bar);
+ function paint(){const locked=rfBulkRunning.size>0,n=selected().length;all.disabled=locked;none.disabled=locked||!n;remove.disabled=locked||!n;for(const cb of checkboxes)cb.disabled=locked;count.textContent=locked?'Выполняется массовая операция…':'Выбрано: '+n+' из '+entries.length}
+ checkboxes.forEach((cb,i)=>cb.onchange=()=>{if(rfBulkRunning.size){sync();return}if(cb.checked)saved.ids.add(ids[i]);else saved.ids.delete(ids[i]);paint()});bar.addEventListener('rf-bulk-finish',()=>{sync();paint()});sync();paint();
+}
+async function rfCatalogBulkDelete(list,reason,valid,progress){
+ if(catalogBusy||!valid())return 0;const who=current,id=catalogGuildId,target=catalogStatusTarget(),rev=++catalogRevision;
+ let done=0,last=null;catalogBusy=true;
+ try{for(const entry of list){if(!valid()||who!==current||id!==catalogGuildId||rev!==catalogRevision)break;const x=await api(entry.action,{...entry.payload,token:token(),guildId:id,compactReports:1});if(!valid()||who!==current||id!==catalogGuildId||rev!==catalogRevision)break;last=x;done++;progress(done)}}
+ catch(e){if(who===current&&id===catalogGuildId&&rev===catalogRevision){const why=catalogMessages[e?.code]||failure(e);progress(done,why);catalogStatus(why,true,target);if(['NO_GUILD','FORBIDDEN'].includes(e?.code))catalogClear()}}
+ finally{if(who===current&&id===catalogGuildId&&rev===catalogRevision){catalogBusy=false;if(last){renderCatalog(last);for(const entry of list.slice(0,done))entry.after?.()}}}
+ return done;
+}
+function rfCatalogBulkOptions(warning){return {allowed:()=>catalogData?.role==='leader'&&!!catalogGuildId,warning,typed:true,batch:rfCatalogBulkDelete,report:(s,e)=>catalogStatus(s,e,'catalogManagerState')};}
+
 const iconValid=x=>typeof x==='string'&&x.length<=24576&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(x);
 // Fit uploaded icons to the square, removing transparent margins only.
 const rfIconDisplayCache=new Map();
@@ -84,7 +128,7 @@ function setMode(mode){
  $('panelsub').textContent=mode==='login'?'Введите позывной и пароль для доступа к своему аккаунту.':mode==='register'?'Создайте игровой профиль. Сохраните секретную фразу.':'Введите секретную фразу, заданную при регистрации.';
  message('');
 }
-function showAuth(){taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';characterChoice='overview';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=true;$('portalTitle').textContent='ГИЛЬДЕЙСКИЙ ПОРТАЛ';$('portalSubtitle').textContent='Твоя гильдия. Твой путь.';clearProfileFiles();setManagementRole(null);clearAdmin();clearRaid();current=null;$('sessionLoading').hidden=true;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
+function showAuth(){rfBulkSelection.clear();taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';characterChoice='overview';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=true;$('portalTitle').textContent='ГИЛЬДЕЙСКИЙ ПОРТАЛ';$('portalSubtitle').textContent='Твоя гильдия. Твой путь.';clearProfileFiles();setManagementRole(null);clearAdmin();clearRaid();current=null;$('sessionLoading').hidden=true;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
 const dashboardSections={home:['homeTab','homePanel'],character:['characterTab','characterPanel'],guild:['guildTab','guildPanel'],raids:['raidsTab','raidsPanel'],dkp:['dkpTab','dkpPanel'],items:['itemsTab','itemsPanel'],loot:['lootTab','lootPanel'],contacts:['contactsTab','contactsPanel'],auctions:['auctionsTab','auctionsPanel'],dice:['diceTab','dicePanel'],awards:['awardsTab','awardsPanel'],manage:['manageTab','managePanel'],admin:['adminTab','adminPanel']};
 const lootPages=new Set(['auctions','dice','awards']),guildTaskPages=new Set(['raids','dkp','items','loot','contacts',...lootPages]);
 const managementSections={people:['managePeopleTab','managePeoplePane'],raids:['manageRaidsTab','manageRaidsPane'],catalog:['manageCatalogTab','manageCatalogPane'],loot:['manageLootTab','manageLootPane'],settings:['manageSettingsTab','manageSettingsPane']};
@@ -262,7 +306,7 @@ function adminCompactCell(value,cls=''){return el('td',value,cls)}
 function adminCompactEmpty(body,columns,text){const row=el('tr'),cell=adminCompactCell(text,'muted');cell.setAttribute('colspan',String(columns));row.append(cell);body.append(row)}
 function renderAdmin(){
  if(!adminData||current?.role!=='admin')return;
- const term=String($('adminSearch').value||'').trim().toLowerCase(),users=adminCompactTable($('adminUsers'),['Позывной','Гильдия','Статус','Действия']);let userCount=0;
+ const term=String($('adminSearch').value||'').trim().toLowerCase(),users=adminCompactTable($('adminUsers'),['Позывной','Гильдия','Статус','Действия']);let userCount=0;const bulkUsers=[];
  for(const u of adminData.users||[]){
   if(term&&!String(u.nickname).toLowerCase().includes(term))continue;
   const c=el('tr'),controls=el('div',undefined,'guild-actions admin-compact-actions'),nick=adminCompactCell(undefined,'admin-compact-name'),statusCell=adminCompactCell(adminLabels[u.status]||u.status,'admin-compact-status');
@@ -270,10 +314,12 @@ function renderAdmin(){
   if(u.role!=='admin'){
    const actions=u.status==='active'?[['Блокировать','blocked'],['Удалить в архив','deleted']]:[['Восстановить','active'],...(u.status==='blocked'?[['Удалить в архив','deleted']]:[])];
    for(const [label,status] of actions)controls.append(adminButton(label,()=>{const p=adminConfirm(u.nickname,label+' аккаунт '+u.nickname+'?');if(p)adminAction('adminUserStatus',{userId:u.userId,status,...p})},label+' · '+u.nickname));
+   if(['active','blocked'].includes(u.status))bulkUsers.push({id:u.userId,node:c,cell:nick,name:u.nickname,run:reason=>{const live=adminData?.users?.find(y=>y.userId===u.userId);return live&&live.role!=='admin'&&['active','blocked'].includes(live.status)&&live.nickname===u.nickname?adminAction('adminUserStatus',{userId:u.userId,status:'deleted',reason,confirm:u.nickname}):false}});
   }else controls.append(el('span','Защищённый аккаунт','hint'));
   const actions=adminCompactCell(undefined,'admin-compact-actions-cell');actions.append(controls);c.append(actions);users.append(c);
  }
  if(!userCount)adminCompactEmpty(users,4,'Нет пользователей по запросу.');
+ rfBulkMount($('adminUsers'),'admin-users',bulkUsers,{site:true,allowed:()=>current?.role==='admin',typed:true,reason:true,label:'Удалить выбранных в архив',warning:'Аккаунты будут перемещены в архив. Администраторы исключены из выбора; история сохраняется.',report:s=>{$('adminState').textContent=s}});
  const guilds=adminCompactTable($('adminGuilds'),['Гильдия','Глава','Состав','Статус','Описание','Действия']);let guildCount=0;
  for(const g of adminData.guilds||[]){
   const c=el('tr'),controls=el('div',undefined,'guild-actions admin-compact-actions'),name=adminCompactCell(undefined,'admin-compact-name');name.append(el('strong',g.name));c.append(name,adminCompactCell(g.leader||'—'),adminCompactCell(String(g.members.length),'admin-compact-number'),adminCompactCell(g.status==='active'?'Активна':adminLabels[g.status]||g.status,'admin-compact-status'),adminCompactCell(g.description||'—','admin-compact-description'));guildCount++;
@@ -398,7 +444,7 @@ $('raidCompletedMore').onclick=()=>{raidCompletedLimit+=30;drawCompletedRaids()}
 
 function renderRaids(x){
  raidData=x;raidCacheAt=Date.now();$('raidContent').hidden=false;$('dkpLedgerPanel').hidden=false;$('raidBalance').textContent=Number(x.balance||0).toLocaleString('ru-RU');
- const selectedType=$('raidSelect').value;$('raidSelect').replaceChildren();const catalog=$('raidCatalog'),readOnly=$('raidCatalogReadRows');catalog.replaceChildren();readOnly.replaceChildren();const canReview=['leader','officer'].includes(x.role);$('raidCatalogManage').hidden=!canReview;
+ const selectedType=$('raidSelect').value;$('raidSelect').replaceChildren();const catalog=$('raidCatalog'),readOnly=$('raidCatalogReadRows');catalog.replaceChildren();readOnly.replaceChildren();const canReview=['leader','officer'].includes(x.role),bulkRaids=[];$('raidCatalogManage').hidden=!canReview;
  for(const t of x.types||[]){
   if(t.status==='active'){const o=el('option',t.name+' · '+t.dkp+' DKP'+(t.bmBonus?' + БМ-бонус':''));o.value=t.id;$('raidSelect').append(o);const card=el('article',undefined,'guild-card raid-catalog-compact');card.append(iconTitle(t.name,t.icon),el('strong',Number(t.dkp).toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP','raid-catalog-cost'));if(t.bmBonus)card.append(el('small','+ БМ-бонус','hint'));readOnly.append(card)}
   const c=el('article',undefined,'guild-card'),actions=el('div',undefined,'guild-actions');c.append(iconTitle(t.name+' · '+t.dkp+' DKP'+(t.bmBonus?' + БМ-бонус':'')+(t.status==='archived'?' · архив':'') ,t.icon));
@@ -406,10 +452,12 @@ function renderRaids(x){
   if(x.role==='leader'){const label=t.status==='active'?'Архивировать':'Восстановить';actions.append(rfCatalogActionIcon(raidButton(label,()=>raidMutation('raidTypeStatus',{id:t.id,status:t.status==='active'?'archived':'active'},'Каталог обновлён.')),label,label+' «'+t.name+'»'));}
   if(x.role==='leader'&&typeof t.canDelete==='boolean'){
    const remove=raidButton('Удалить',()=>{if(raidBusy||raidData?.role!=='leader'||!t.canDelete)return;const confirm=window.prompt('Удалить шаблон из каталога? Все прежние заявки, рейды и начисленные DKP сохранятся; ожидающие проверки заявки можно обработать. Восстановить шаблон нельзя. Введите точное название: '+t.name);if(confirm!==t.name)return;raidMutation('raidTypeDelete',{id:t.id,confirm},'Шаблон рейда удалён.',()=>{if(raidEditing===t.id)resetRaidCatalog()})});remove.disabled=!t.canDelete;actions.append(rfCatalogActionIcon(remove,'Удалить','Удалить шаблон «'+t.name+'» (история и DKP сохранятся)'));
+   if(t.canDelete)bulkRaids.push({id:t.id,node:c,name:t.name,run:()=>{const live=raidData?.types?.find(y=>y.id===t.id);return live?.canDelete&&live.name===t.name?raidMutation('raidTypeDelete',{id:t.id,confirm:t.name},'Шаблон рейда удалён.',()=>{if(raidEditing===t.id)resetRaidCatalog()}):false}});
    if(t.hasHistory)c.append(el('p','История рейда и начислений сохранится при удалении шаблона.'+(t.pendingCount?' Ожидают проверки: '+t.pendingCount+'.':''),'hint'));
   }
   c.append(actions);catalog.append(c);
  }
+ rfBulkMount(catalog,'raid-catalog',bulkRaids,{allowed:()=>raidData?.role==='leader',typed:true,warning:'Шаблоны удалить необратимо. История заявок, рейдов и начислений DKP останется.',report:(s)=>{$('manageRaidState').textContent=s}});
  if(!(x.types||[]).some(t=>t.status==='active'))readOnly.append(el('p','Активных рейдов пока нет.','hint'));if(!(x.types||[]).length)catalog.append(el('p','Каталог пока пуст. Глава или офицер могут создать рейд.','muted'));
  if((x.types||[]).some(t=>t.id===selectedType&&t.status==='active'))$('raidSelect').value=selectedType;drawRaidIcon();
  $('raidCatalogForm').hidden=!canReview;if(!canReview)raidEditing=null;
@@ -943,7 +991,7 @@ function rfAdminCatalogRow(kind,x){
  const item=kind==='item',row=el('tr');if(x.status==='archived')row.className='rf-admin-archived';
  // Reuse every existing management callback and any extension controls. No duplicate mutations.
  const card=catalogLine(kind,x,true),children=[...card.children],isClass=(n,k)=>String(n.className||'').split(/\s+/).includes(k),action=children.find(n=>isClass(n,'guild-actions'));
- const title=rfEntityTitle(x.name||rfItemShort(x),x,kind);title.setAttribute('title',x.name||'');rfAdminCell(row,title);
+ const title=rfEntityTitle(x.name||rfItemShort(x),x,kind);title.setAttribute('title',x.name||'');const nameCell=rfAdminCell(row,title);if(!item)row.rfBulkEntry={node:row,cell:nameCell,name:x.name,action:'guildSkillDelete',payload:{id:x.id,confirm:true},after:()=>{if(catalogSkillEdit===x.id)catalogResetForm('skill')}};
  if(item){
   rfAdminCell(row,x.categoryPath||'Без раздела');rfAdminCell(row,rfHeadSlotLabel_(x.slot)||'—');rfAdminCell(row,x.tier||'—');
   const r=x.reference||{},color=r.colorLabel||r.colorHex||x.colorLabel||x.colorHex||'',hex=r.colorLabel||r.colorHex?r.colorHex:x.colorHex;
@@ -956,7 +1004,7 @@ function rfAdminCatalogRow(kind,x){
 }
 function rfAdminCatalogTable(kind,rows){
  const item=kind==='item',table=rfAdminTable(item?'Предметы':'Навыки',item?['Предмет','Раздел','Слот','Тир','Цвет','Цена','Статус','Действия']:['Навык','Тип','Статус','Действия']);
- if(rows.length)table.body.append(...rows);else rfAdminEmpty(table,item?'В выбранном разделе нет предметов.':'Нет навыков.');return table.wrap
+ if(rows.length)table.body.append(...rows);else rfAdminEmpty(table,item?'В выбранном разделе нет предметов.':'Нет навыков.');if(!item)rfBulkMount(table.wrap,'skills',rows.map(r=>r.rfBulkEntry).filter(Boolean),rfCatalogBulkOptions('Навыки исчезнут из каталога и отметок участников; история сохранится. Восстановить через архив нельзя.'));return table.wrap
 }
 
 // Public catalog rows reuse existing wish and owner actions, not duplicate mutation handlers.

@@ -17,7 +17,7 @@ function renderHome(x){const list=$('guildContactsList');list.replaceChildren();
 }
 function controls(){$('guildContactsSave').disabled=busy||!dirty||!view?.canEdit;$('guildContactsAdd').disabled=busy||editRows.length>=20;$('guildContactsRefresh').disabled=busy;$('guildContactsManageRefresh').disabled=busy;for(const row of editRows)for(const e of row.controls||[])e.disabled=busy}
 function dirtyNow(){dirty=true;controls()}
-function drawEditor(){const list=$('guildContactsEditRows');list.replaceChildren();let index=0;for(const row of editRows){
+function drawEditor(){const list=$('guildContactsEditRows');list.replaceChildren();let index=0;const bulkContacts=[];for(const row of editRows){
  const card=el('article',undefined,'guild-card guild-contact-edit'),kind=el('select'),label=el('input'),address=el('input'),remove=el('button','Удалить контакт','compact');
  for(const [k,v] of Object.entries(labels)){if(k==='custom')continue;const o=el('option',v);o.value=k;kind.append(o)}
  const suggestions=[...new Set([...customContactSuggestions,...editRows.filter(x=>x.kind==='custom'&&x.typeName).map(x=>x.typeName)])];
@@ -31,8 +31,8 @@ function drawEditor(){const list=$('guildContactsEditRows');list.replaceChildren
  label.value=row.label;label.maxLength=80;label.required=true;label.placeholder='Например, Основной сервер';address.value=row.address;address.maxLength=300;address.required=true;address.placeholder='Адрес или HTTPS-ссылка';
  kind.setAttribute('aria-label','Тип контакта');label.setAttribute('aria-label','Название контакта');address.setAttribute('aria-label','Адрес контакта');remove.type='button';
  kind.onchange=()=>{const v=kind.value;row.kind=v.startsWith('custom:')?'custom':v;if(v.startsWith('custom:')){row.typeName=v.slice(7);customName.value=row.typeName}customControl();dirtyNow()};customName.oninput=()=>{row.typeName=customName.value;kind.value='custom';dirtyNow()};label.oninput=()=>{row.label=label.value;dirtyNow()};address.oninput=()=>{row.address=address.value;dirtyNow()};remove.onclick=()=>{editRows=editRows.filter(x=>x!==row);dirty=true;drawEditor()};
- row.controls=[kind,label,address,customName,remove];card.append(kind,label,address,customName,datalist,remove);list.append(card)
- }controls()}
+ row.controls=[kind,label,address,customName,remove];card.append(kind,label,address,customName,datalist,remove);list.append(card);bulkContacts.push({node:card,name:row.label||'Контакт '+index,row})
+ }rfBulkMount(list,'guild-contacts',bulkContacts,{allowed:()=>!busy&&same(scope,identity())&&!!view?.canEdit&&scope.role==='leader',warning:'Выбранные строки будут удалены из редактора. Изменения вступят в силу только после сохранения контактов.',batch:async entries=>{const selected=new Set(entries.map(e=>e.row));editRows=editRows.filter(r=>!selected.has(r));dirty=true;drawEditor();return entries.length},report:s=>msg(s+' Нажмите «Сохранить».')});controls()}
 function render(x,reset=false){const n=scope;if(!n||x.guildId!==n.gid)return;view=x;$('guildContactsHome').hidden=false;$('guildContactsManage').hidden=!(n.role==='leader'&&x.canEdit);renderHome(x);if(x.canEdit&&n.role==='leader'&&(!dirty||reset)){editRevision=x.updatedAt??null;editRows=(x.contacts||[]).map(r=>({...r}));dirty=false;drawEditor()}}
 async function load(force=false,reset=false){const n=sync();if(!n||busy||(!force&&view))return;const rev=++revision;msg('Загрузка…',false,'guildContactsHomeState');try{const x=await api('guildContactList',{token:token(),guildId:n.gid});if(rev===revision&&same(n,identity())){render(x,reset);msg('',false,'guildContactsHomeState')}}catch(e){if(rev===revision&&same(n,identity())){if(['FORBIDDEN','NO_GUILD','EXPIRED'].includes(e?.code)){clear();return}msg('Не удалось загрузить контакты.',true,'guildContactsHomeState')}}}
 $('guildContactsRefresh').onclick=()=>load(true);
