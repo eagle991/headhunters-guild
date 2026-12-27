@@ -27,20 +27,20 @@ function setMode(mode){
  $('panelsub').textContent=mode==='login'?'Введите позывной и пароль для доступа к своему аккаунту.':mode==='register'?'Создайте игровой профиль. Сохраните секретную фразу.':'Введите секретную фразу, заданную при регистрации.';
  message('');
 }
-function showAuth(){showGuildIcon(null);catalogClear();$('auctionsTab').hidden=true;$('portalTitle').textContent='ГИЛЬДЕЙСКИЙ ПОРТАЛ';$('portalSubtitle').textContent='Твоя гильдия. Твой путь.';clearProfileFiles();setManagementRole(null);clearAdmin();clearRaid();current=null;$('sessionLoading').hidden=true;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
-const dashboardSections={character:['characterTab','characterPanel'],guild:['guildTab','guildPanel'],raids:['raidsTab','raidsPanel'],auctions:['auctionsTab','auctionsPanel'],manage:['manageTab','managePanel'],admin:['adminTab','adminPanel']};
+function showAuth(){guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=true;$('portalTitle').textContent='ГИЛЬДЕЙСКИЙ ПОРТАЛ';$('portalSubtitle').textContent='Твоя гильдия. Твой путь.';clearProfileFiles();setManagementRole(null);clearAdmin();clearRaid();current=null;$('sessionLoading').hidden=true;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
+const dashboardSections={home:['homeTab','homePanel'],character:['characterTab','characterPanel'],guild:['guildTab','guildPanel'],raids:['raidsTab','raidsPanel'],auctions:['auctionsTab','auctionsPanel'],manage:['manageTab','managePanel'],admin:['adminTab','adminPanel']};
 let managementRole=null,navRevision=0;
 function setManagementRole(role){
  managementRole=['leader','officer'].includes(role)?role:null;
  $('manageTab').hidden=!managementRole;
  $('managementRoleLabel').textContent=managementRole==='leader'?'Доступ: глава гильдии':managementRole==='officer'?'Доступ: офицер гильдии':'';
- if(!managementRole){kickRevision++;$('kickRequests').replaceChildren();$('kickTarget').replaceChildren();rankingRevision++;rankingRows=[];$('rankingRows').replaceChildren();if(!$('managePanel').hidden)switchDashboardTab('guild')}
+ if(!managementRole){kickRevision++;$('kickRequests').replaceChildren();$('kickTarget').replaceChildren();if(!$('managePanel').hidden)switchDashboardTab('home')}
 }
 function switchDashboardTab(name){
  if(!Object.hasOwn(dashboardSections,name)||!current||(current.role==='guest'&&name!=='guild')||(name==='manage'&&!managementRole)||(name==='admin'&&current.role!=='admin'))return;
  for(const [key,[button,section]] of Object.entries(dashboardSections)){
   const active=key===name;$(section).hidden=!active;$(button).classList.toggle('active',active);$(button).setAttribute('aria-pressed',String(active));
- } navRevision++;putStorage(sessionStorage,DASH_TAB_KEY,name);
+ } navRevision++;putStorage(sessionStorage,DASH_TAB_KEY,name);if(name==='home')loadRanking();
 }
 for(const [name,[button]] of Object.entries(dashboardSections))$(button).onclick=async()=>{
  if(name==='admin'){if(current?.role==='admin'){switchDashboardTab(name);loadAdmin()}return}
@@ -48,10 +48,15 @@ for(const [name,[button]] of Object.entries(dashboardSections))$(button).onclick
  if(name==='auctions'){switchDashboardTab(name);loadCatalog();return}
  if(name!=='manage'){switchDashboardTab(name);return}
  const who=current;if(!managementRole||!who||who.role==='guest')return;
- try{const x=await api('guildList',{token:token()});if(who!==current)return;renderGuilds(x);if(managementRole){switchDashboardTab(name);loadRanking();loadKicks()}}catch{if(who===current)setManagementRole(null)}
+ try{const x=await api('guildList',{token:token()});if(who!==current)return;renderGuilds(x);if(managementRole){switchDashboardTab(name);loadKicks()}}catch{if(who===current)setManagementRole(null)}
 };
 let rankingRows=[],rankingRevision=0,rankingSort='combatPower',rankingDirection=-1;
 const rankFields=[['combatPower','sortPower','БМ'],['level','sortLevel','Уровень'],['attack','sortAttack','Атака'],['defense','sortDefense','Защита'],['accuracy','sortAccuracy','Меткость'],['evasion','sortEvasion','Уклонение']];
+function myGuild(){const m=guildData?.membership;return current&&current.role!=='guest'&&m?.guildId&&m.status!=='suspended'?m:null}
+function clearHome(){rankingRevision++;rankingRows=[];$('rankingRows').replaceChildren();$('homeRanking').hidden=true;$('rankingState').textContent='';$('rankingRefresh').disabled=false;$('homeGuildIcon').hidden=true;$('homeGuildIcon').removeAttribute('src');$('homeGuildName').textContent='Загрузка гильдии…';$('homeGuildRole').textContent='';$('homeNoGuild').hidden=true;}
+function showHomeIdentity(m,mine){$('homeNickname').textContent=current?.nickname||'—';$('homeGuildName').textContent=m?'Гильдия: '+m.name:'Вы не состоите в гильдии';$('homeGuildRole').textContent=m?(m.status==='suspended'?'Гильдия приостановлена':({leader:'Глава гильдии',officer:'Офицер',member:'Участник'}[m.role]||'Участник')):'';const img=$('homeGuildIcon'),icon=m?.icon||mine?.icon;img.hidden=!iconValid(icon);if(iconValid(icon))img.src=icon;else img.removeAttribute('src');$('homeNoGuild').hidden=!!m;$('homeRanking').hidden=!myGuild();if(!myGuild()){rankingRevision++;rankingRows=[];$('rankingRows').replaceChildren()}else if(!$('homePanel').hidden)loadRanking()}
+function memberLink(nickname,id){const b=el('button',nickname,'compact member-link');b.type='button';b.setAttribute('aria-label','Профиль '+nickname);b.onclick=()=>window.RFOpenMember?.(id,nickname);return b}
+function memberListLinks(prefix,members,cls='muted'){const node=el('p',prefix,cls);if(!members.length)node.append(el('span','—'));for(const [i,m] of members.entries()){if(i)node.append(el('span',', '));node.append(memberLink(m.nickname,m.userId))}return node}
 function renderRanking(){
  const rows=rankingRows.slice().sort((a,b)=>{
   if(!!a.stats!==!!b.stats)return a.stats?-1:1;
@@ -61,7 +66,7 @@ function renderRanking(){
  const body=$('rankingRows');body.replaceChildren();
  let rank=0;
  for(const r of rows){
-  const tr=el('tr');tr.append(el('td',r.stats?String(++rank):'—'),el('th',r.nickname));
+  const tr=el('tr'),nick=el('th');nick.append(memberLink(r.nickname,r.userId));tr.append(el('td',r.stats?String(++rank):'—'),nick);
   for(const [key] of rankFields)tr.append(el('td',r.stats?Number(r.stats[key]).toLocaleString('ru-RU'):'—'));
   if(!r.stats)tr.classList.add('unconfirmed');
   body.append(tr);
@@ -69,10 +74,10 @@ function renderRanking(){
  $('rankingState').textContent=rows.length+' участников · подтверждено: '+rows.filter(r=>r.stats).length;
 }
 async function loadRanking(){
- if(!managementRole||!current)return;
- const who=current,rev=++rankingRevision;$('rankingRefresh').disabled=true;$('rankingState').textContent='Загрузка рейтинга…';
- try{const x=await api('guildRanking',{token:token()});if(who!==current||rev!==rankingRevision||!managementRole)return;rankingRows=x.rows||[];renderRanking()}
- catch(e){if(who!==current||rev!==rankingRevision)return;rankingRows=[];$('rankingRows').replaceChildren();$('rankingState').textContent=e?.code==='FORBIDDEN'?'Нет доступа к рейтингу.':'Не удалось загрузить рейтинг. Попробуйте обновить.';if(e?.code==='FORBIDDEN')setManagementRole(null)}
+ const m=myGuild();if(!m)return;
+ const who=current,gid=m.guildId,rev=++rankingRevision;$('rankingRefresh').disabled=true;$('rankingState').textContent='Загрузка рейтинга…';
+ try{const x=await api('memberDirectory',{token:token()});if(who!==current||rev!==rankingRevision||myGuild()?.guildId!==gid)return;rankingRows=(x.members||[]).map(r=>({userId:r.userId,nickname:r.nickname,stats:r.current||null}));renderRanking()}
+ catch(e){if(who!==current||rev!==rankingRevision)return;rankingRows=[];$('rankingRows').replaceChildren();$('rankingState').textContent=e?.code==='FORBIDDEN'?'Нет доступа к рейтингу.':'Не удалось загрузить рейтинг. Попробуйте обновить.'}
  finally{if(who===current&&rev===rankingRevision)$('rankingRefresh').disabled=false}
 }
 for(const [key,button] of rankFields)$(button).onclick=()=>{rankingDirection=rankingSort===key?-rankingDirection:-1;rankingSort=key;renderRanking()};
@@ -243,7 +248,7 @@ function renderRaids(x){
   c.append(iconTitle(r.name+' · '+r.dkp+' DKP'+(r.bmBonus?' + БМ-бонус':'')+' · '+status,x.types?.find(t=>t.id===r.raidTypeId)?.icon),el('p','Отправил(а): '+r.submittedBy+' · '+raidDate(r.submittedAt)+' МСК','muted'));
   if(r.reviewedBy)c.append(el('p','Проверил(а): '+r.reviewedBy+' · '+raidDate(r.reviewedAt)+' МСК','hint'));
   const listed=['approved','processing'].includes(r.status)?r.approved:r.members;
-  c.append(el('p','Состав ('+listed.length+'): '+listed.map(m=>m.nickname).join(', '),'guild-description'));
+  c.append(memberListLinks('Состав ('+listed.length+'): ',listed,'guild-description'));
   if(r.bmBonus){const amounts=new Map((r.awards||[]).map(a=>[a.userId,a.amount]));c.append(el('p','DKP по БМ на момент отправки: '+listed.map(m=>m.nickname+' '+Number(amounts.get(m.userId)??r.dkp).toLocaleString('ru-RU',{maximumFractionDigits:2})).join(' · '),'hint'))}const actions=el('div',undefined,'guild-actions'),photos=el('div',undefined,'raid-previews');
   const self=r.submittedById===current?.userId;
   let approve=null,reject=null;
@@ -297,7 +302,7 @@ $('raidForm').onsubmit=async e=>{
  finally{raidBusy=false;if(who===current)$('raidSubmit').disabled=raidOCRBusy}
 };
 
-function showDashboard(user,restore=false){showGuildIcon(null);catalogClear();$('auctionsTab').hidden=user.role==='guest';
+function showDashboard(user,restore=false){guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=user.role==='guest';
  const requested=restore?getStorage(sessionStorage,DASH_TAB_KEY):null;
  current=user;$('sessionLoading').hidden=true;$('auth').hidden=true;$('dashboard').hidden=false;
  const guest=user.role==='guest';$('portalTitle').textContent='ГИЛЬДЕЙСКИЙ ПОРТАЛ';$('portalSubtitle').textContent='Твоя гильдия. Твой путь.';setManagementRole(null);clearAdmin();clearRaid();$('adminTab').hidden=user.role!=='admin';
@@ -307,10 +312,10 @@ function showDashboard(user,restore=false){showGuildIcon(null);catalogClear();$(
  $('logout').textContent=guest?'Вернуться ко входу':'Выйти из аккаунта';
  message('',false,'dashboardMessage');
  const guildLoad=loadGuilds();
- $('characterTab').hidden=guest;$('raidsTab').hidden=guest;clearProfileFiles();
- const selected=guest?'guild':requested==='guild'||requested==='raids'||requested==='auctions'||(requested==='admin'&&user.role==='admin')?requested:'character';
+ $('homeTab').hidden=guest;$('characterTab').hidden=guest;$('raidsTab').hidden=guest;$('homeNickname').textContent=user.nickname||'—';clearProfileFiles();
+ const selected=guest?'guild':requested==='home'||requested==='character'||requested==='guild'||requested==='raids'||requested==='auctions'||(requested==='admin'&&user.role==='admin')?requested:'home';
  switchDashboardTab(selected);const navAtRestore=navRevision;
- if(!guest){loadProfile();if(selected==='raids')loadRaids();if(selected==='admin')loadAdmin();if(requested==='manage')guildLoad.then(()=>{if(current===user&&managementRole&&navRevision===navAtRestore){switchDashboardTab('manage');loadRanking();loadKicks()}})}
+ if(!guest){loadProfile();if(selected==='raids')loadRaids();if(selected==='admin')loadAdmin();if(requested==='manage')guildLoad.then(()=>{if(current===user&&managementRole&&navRevision===navAtRestore){switchDashboardTab('manage');loadKicks()}})}
 
 }
 function setBusy(form,value){busy=value;for(const b of form.querySelectorAll('button[type="submit"]'))b.disabled=value}
@@ -378,25 +383,25 @@ $('sessionBack').onclick=()=>{clearLocal();showAuth()};
 // Updating the old worker removes only its own prefixed caches; no new PWA is installed.
 if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>{const scope=new URL('./',location.href).href;for(const r of rs)if(r.scope===scope&&[r.active,r.waiting,r.installing].some(w=>w&&new URL(w.scriptURL).pathname.endsWith('/sw.js')))r.update().catch(()=>{})}).catch(()=>{})}
 // Stage 2: authenticated guild actions. All authorization stays on the server.
-const guildErrors={INVALID_GUILD:'Проверьте название (2–40 символов) и описание (до 500 символов).',GUILD_TAKEN:'Гильдия с таким названием уже существует.',IN_GUILD:'Игрок уже состоит в гильдии.',PENDING_GUILD:'Сначала отзовите текущую заявку.',GUILD_NOT_FOUND:'Гильдия больше недоступна.',NO_APPLICATION:'Заявка уже обработана. Обновите список.',FORBIDDEN:'Только глава этой гильдии может рассматривать заявки.'};
+const guildErrors={INVALID_TRANSFER:'Передача не выполнена: проверьте точный позывной и принадлежность игрока к гильдии.',INVALID_GUILD:'Проверьте название (2–40 символов) и описание (до 500 символов).',GUILD_TAKEN:'Гильдия с таким названием уже существует.',IN_GUILD:'Игрок уже состоит в гильдии.',PENDING_GUILD:'Сначала отзовите текущую заявку.',GUILD_NOT_FOUND:'Гильдия больше недоступна.',NO_APPLICATION:'Заявка уже обработана. Обновите список.',FORBIDDEN:'Только глава этой гильдии может рассматривать заявки.'};
 let guildBusy=false,guildRevision=0,guildData=null;
 const el=(tag,txt,cls)=>{const x=document.createElement(tag);if(txt!==undefined)x.textContent=txt;if(cls)x.className=cls;return x};
 function guildBtn(label,handler){const b=el('button',label,'compact');b.type='button';b.disabled=guildBusy;b.onclick=handler;return b}
 function guildError(e){return guildErrors[e?.code]||failure(e)}
-function guildDisable(on){guildBusy=on;for(const b of $('guildPanel').querySelectorAll('button'))b.disabled=on}
+function guildDisable(on){guildBusy=on;for(const id of ['guildPanel','guildRoster'])for(const b of $(id).querySelectorAll('button'))b.disabled=on}
 function renderGuilds(data){catalogGuildSync(data);
  guildData=data;
  const guest=current?.role==='guest',m=data.membership,p=data.pending,mine=data.guilds.find(g=>g.id===m?.guildId);showGuildIcon(!guest&&m?(m.icon||mine?.icon):null);$('guildIconPanel').hidden=!(m?.role==='leader'&&m.status!=='suspended');if(!$('guildIconPanel').hidden)iconReset('guildIcon',m.icon||mine?.icon);else iconReset('guildIcon',null,false);
  $('portalTitle').textContent=!guest&&m?m.name:'ГИЛЬДЕЙСКИЙ ПОРТАЛ';$('portalSubtitle').textContent=!guest&&m?'Личный кабинет гильдии · RF Online Next':'Твоя гильдия. Твой путь.';
- setManagementRole(guest||m?.status==='suspended'?null:m?.role);
+ setManagementRole(guest||m?.status==='suspended'?null:m?.role);showHomeIdentity(guest?null:m,mine);
  $('guildState').textContent=guest?'Гостевой режим: доступен только просмотр.':m?.status==='suspended'?'Гильдия '+m.name+' временно приостановлена администратором.':m?'Моя гильдия: '+m.name+' · '+(m.role==='leader'?'Глава гильдии':m.role==='officer'?'Офицер':'Участник'):p?'Заявка в '+p.name+' ожидает решения главы.':'Вы ещё не состоите в гильдии.';
  $('guildCreateBox').hidden=!!(guest||m||p);
  if(m||p||guest)$('guildCreateForm').hidden=true;
  $('guildApplications').hidden=!(m&&m.role==='leader');
- const roster=$('guildRosterList');roster.replaceChildren();$('guildRoster').hidden=m?.role!=='leader';
- if(m?.role==='leader')for(const member of data.roster||[]){
-  const row=el('div',undefined,'application');row.append(el('strong',member.nickname+' · '+(member.role==='leader'?'Глава':member.role==='officer'?'Офицер':'Участник')));
-  if(member.role!=='leader')row.append(guildBtn(member.role==='officer'?'Снять с должности':'Назначить офицером',()=>guildAction('guildOfficer',{guildId:m.guildId,userId:member.userId,role:member.role==='officer'?'member':'officer'},'Роль обновлена.')));
+ const roster=$('guildRosterList');roster.replaceChildren();$('guildRoster').hidden=m?.role!=='leader'||m.status==='suspended';
+ if(!$('guildRoster').hidden)for(const member of data.roster||[]){
+  const row=el('div',undefined,'application');row.append(memberLink(member.nickname,member.userId),el('span',member.role==='leader'?'Глава':member.role==='officer'?'Офицер':'Участник','hint'));
+  if(member.role!=='leader'){const controls=el('div',undefined,'guild-actions');controls.append(guildBtn(member.role==='officer'?'Снять с должности':'Назначить офицером',()=>guildAction('guildOfficer',{guildId:m.guildId,userId:member.userId,role:member.role==='officer'?'member':'officer'},'Роль обновлена.')));controls.append(guildBtn('Передать главенство',()=>{if(current?.role==='guest'||guildData?.membership?.role!=='leader')return;const confirmation=window.prompt('Передача главенства: '+member.nickname+' станет главой, а вы останетесь обычным участником. Права администратора сайта не меняются. Для подтверждения введите точно позывной нового главы: '+member.nickname);if(confirmation===member.nickname)guildAction('guildTransferLeadership',{guildId:m.guildId,userId:member.userId,confirm:confirmation},'Главенство передано '+member.nickname+'. Вы остались участником гильдии.') }));row.append(controls)}
   roster.append(row);
  }
  const applicants=$('guildApplicants');applicants.replaceChildren();
@@ -422,17 +427,18 @@ function renderGuilds(data){catalogGuildSync(data);
  }
 }
 async function loadGuilds(){
- const revision=++guildRevision,who=current;guildData=null;guildBusy=false;
+ const revision=++guildRevision,who=current;guildData=null;guildBusy=false;clearHome();
  $('guildCreateForm').hidden=true;$('guildCreateBox').hidden=true;$('guildApplications').hidden=true;$('guildRoster').hidden=true;$('guildIconPanel').hidden=true;
  $('guildState').textContent='Загрузка каталога…';$('guildList').replaceChildren();message('',false,'guildMessage');
  try{const data=await api('guildList',who?.role==='guest'?{}:{token:token()});if(revision===guildRevision&&current===who)renderGuilds(data)}
- catch(e){if(revision===guildRevision&&current===who){setManagementRole(null);$('guildState').textContent='Не удалось загрузить каталог.';message(guildError(e),true,'guildMessage')}}
+ catch(e){if(revision===guildRevision&&current===who){setManagementRole(null);$('homeGuildName').textContent='Не удалось загрузить гильдию';$('guildState').textContent='Не удалось загрузить каталог.';message(guildError(e),true,'guildMessage')}}
 }
+function guildActionMessage(text,error,action){message(text,error,'guildMessage');if(['guildOfficer','guildTransferLeadership'].includes(action))message(text,error,'guildManagementMessage')}
 async function guildAction(action,payload,success){
  if(guildBusy||!current||current.role==='guest')return;
- const who=current,revision=++guildRevision;guildDisable(true);message('Выполняем…',false,'guildMessage');
- try{const data=await api(action,{...payload,token:token()});if(revision!==guildRevision||current!==who)return;guildBusy=false;renderGuilds(data);message(success,false,'guildMessage');if(action==='guildCreate'){$('guildCreateForm').reset();loadProfile()}}
- catch(e){if(revision===guildRevision&&current===who)message(guildError(e),true,'guildMessage')}
+ const who=current,revision=++guildRevision;guildDisable(true);guildActionMessage('Выполняем…',false,action);
+ try{const data=await api(action,{...payload,token:token()});if(revision!==guildRevision||current!==who)return;guildBusy=false;renderGuilds(data);guildActionMessage(success,false,action);if(action==='guildCreate'){$('guildCreateForm').reset();loadProfile()}if(action==='guildTransferLeadership'){clearRaid();loadProfile();message(success,false,'dashboardMessage')}}
+ catch(e){if(revision===guildRevision&&current===who)guildActionMessage(guildError(e),true,action)}
  finally{if(revision===guildRevision&&current===who)guildDisable(false)}
 }
 $('guildRefresh').onclick=()=>{if(!guildBusy)loadGuilds()};
@@ -646,7 +652,7 @@ function renderAuctionRules(data){
  $('auctionEligibilitySummary').textContent=(s.mode==='everyone'?'Допуск: все участники':'Допуск: не менее '+s.minimum+'%')+' · '+elig.from+' — '+elig.to+' · подтверждённых рейдов: '+elig.events;
  const list=$('auctionEligibilityRows');list.replaceChildren();
  for(const x of elig.rows){const c=el('article',undefined,'guild-card'),status=x.eligible===true?'Условие посещаемости выполнено':x.eligible===false?'Условие посещаемости не выполнено':'Недостаточно данных';
-  c.append(el('strong',x.nickname+' · '+(x.percent===null?'—':x.percent+'%')+' · '+status),el('p','Присутствовал: '+x.present+' · пропустил: '+x.absent+' · неизвестно: '+x.unknown+' · вне состава: '+x.notInRoster,'muted'));list.append(c)}
+  c.append(memberLink(x.nickname,x.userId),el('strong',(x.percent===null?'—':x.percent+'%')+' · '+status),el('p','Присутствовал: '+x.present+' · пропустил: '+x.absent+' · неизвестно: '+x.unknown+' · вне состава: '+x.notInRoster,'muted'));list.append(c)}
 }
 function renderCatalog(data){
  catalogData=data;renderAuctionRules(data);eqRender(data);$('ownSkillsPanel').hidden=false;$('guildSkillsOverview').hidden=false;$('guildCatalogManager').hidden=data.role!=='leader';
@@ -661,8 +667,8 @@ function renderCatalog(data){
    const label=el('label',undefined,'catalog-skill-check'),box=el('input');box.type='checkbox';box.checked=my.has(s.id);box.disabled=catalogBusy;
    box.onchange=async()=>{const expected=box.checked;if(!await catalogMutate('guildSkillMark',{id:s.id,have:expected},'Навык сохранён.'))box.checked=!expected};
    label.append(box);const icon=iconTag(s.icon);if(icon)label.append(icon);label.append(el('span',s.name));if(s.description)label.append(el('small',s.description,'hint'));own.append(label);
-   const yes=data.members.filter(m=>m.have.includes(s.id)).map(m=>m.nickname),no=data.members.filter(m=>!m.have.includes(s.id)).map(m=>m.nickname);
-   const c=el('article',undefined,'guild-card');c.append(iconTitle(s.name+' · '+yes.length+' из '+data.members.length,s.icon),el('p','Есть: '+(yes.join(', ')||'—'),'muted'),el('p','Нет: '+(no.join(', ')||'—'),'muted'));overview.append(c);
+   const yes=data.members.filter(m=>m.have.includes(s.id)),no=data.members.filter(m=>!m.have.includes(s.id));
+   const c=el('article',undefined,'guild-card');c.append(iconTitle(s.name+' · '+yes.length+' из '+data.members.length,s.icon),memberListLinks('Есть: ',yes),memberListLinks('Нет: ',no));overview.append(c);
   }
  }
  if(data.role==='leader'){
@@ -698,7 +704,7 @@ function eqRenderReport(){
  const data=eqCurrent;if(!data)return;const target=$('equipmentTarget').value,report=data.equipment.reports.find(x=>x.itemId===target),list=$('equipmentReportRows');list.replaceChildren();eqTarget=target;
  $('equipmentPrioritySave').hidden=!(report&&data.role==='leader');if(!report){$('equipmentReportSummary').textContent='Добавьте в каталог предмет с тиром и слотом.';return}
  $('equipmentReportSummary').textContent='Тот же тир: '+report.rows.filter(x=>x.status==='same').length+' · другой тир или пустой слот: '+report.rows.filter(x=>['different','missing'].includes(x.status)).length+' · неизвестно: '+report.rows.filter(x=>x.status==='unknown').length;
- for(const r of report.rows){const card=el('article',undefined,'guild-card'),selected=report.priority.includes(r.userId);card.append(el('strong',r.nickname+' · '+eqLabel(r)));
+ for(const r of report.rows){const card=el('article',undefined,'guild-card'),selected=report.priority.includes(r.userId);card.append(memberLink(r.nickname,r.userId),el('span',' · '+eqLabel(r),'hint'));
  if(r.item)card.append(el('p',r.item.name+' · '+r.item.tier+(r.upgrade===null?'':' · +'+r.upgrade),'muted'));
  const rule=data.equipment.controls;
  card.append(el('p',(rule.excludeSame&&r.status==='same'?'Фильтр владения: не допущен · ':'')+(rule.priorityEnabled&&selected?'Приоритет · ':'')+'Следующий коэффициент: ×'+r.nextMultiplier+' · завершённых выдач: '+r.completedAwards,'hint'));
@@ -731,10 +737,10 @@ function renderGuildGear(data){
  const active=data.items.filter(x=>x.status==='active');for(const x of active)catalog.append(catalogLine('item',x));if(!active.length)catalog.append(el('p','Каталог предметов пока пуст.','hint'));
  for(const report of data.equipment.reports){const x=active.find(y=>y.id===report.itemId);if(x)target.append(eqOption(x.id,x.name+' · '+x.slot+' · '+x.tier))}
  if(data.equipment.reports.some(x=>x.itemId===prev))target.value=prev;
- for(const r of data.equipment.rows){const box=el('details',undefined,'guild-card');box.append(el('summary',r.nickname));for(const x of r.slots){let text=x.label+': ';if(x.item)text+=x.item.name+(x.item.tier?' · '+x.item.tier:'')+(x.upgrade==null?'':' · +'+x.upgrade);else text+=x.status==='empty'?'Пустой слот':'Не указано';box.append(el('p',text,'hint'))}if(!r.slots.length)box.append(el('p','В каталоге пока нет слотов.','hint'));memberList.append(box)}
+ for(const r of data.equipment.rows){const box=el('details',undefined,'guild-card');const title=el('summary','Экипировка: '+r.nickname);box.append(title,memberLink(r.nickname,r.userId));for(const x of r.slots){let text=x.label+': ';if(x.item)text+=x.item.name+(x.item.tier?' · '+x.item.tier:'')+(x.upgrade==null?'':' · +'+x.upgrade);else text+=x.status==='empty'?'Пустой слот':'Не указано';box.append(el('p',text,'hint'))}if(!r.slots.length)box.append(el('p','В каталоге пока нет слотов.','hint'));memberList.append(box)}
  renderGuildGearReport();
 }
-function renderGuildGearReport(){const list=$('guildGearReport'),summary=$('guildGearSummary');list.replaceChildren();const report=eqCurrent?.equipment?.reports.find(x=>x.itemId===$('guildGearTarget').value);if(!report){summary.textContent='Для сравнения нужен предмет с указанным слотом и тиром.';return}const rows=report.rows;summary.textContent='Есть этот слот и тир: '+rows.filter(r=>r.status==='same').length+' · Нет этого тира: '+rows.filter(r=>['different','missing'].includes(r.status)).length+' · Не указано: '+rows.filter(r=>r.status==='unknown').length;for(const r of rows){const box=el('article',undefined,'guild-card');box.append(el('strong',r.nickname),el('p',r.status==='same'?'Есть этот слот и тир':r.status==='different'?'Другой тир':r.status==='missing'?'Пустой слот':'Не указано','gear-status '+(r.status==='same'?'is-present':r.status==='unknown'?'is-unknown':'is-missing')));if(r.item)box.append(el('p',r.item.name+' · '+r.item.tier+(r.upgrade==null?'':' · +'+r.upgrade),'hint'));list.append(box)}}
+function renderGuildGearReport(){const list=$('guildGearReport'),summary=$('guildGearSummary');list.replaceChildren();const report=eqCurrent?.equipment?.reports.find(x=>x.itemId===$('guildGearTarget').value);if(!report){summary.textContent='Для сравнения нужен предмет с указанным слотом и тиром.';return}const rows=report.rows;summary.textContent='Есть этот слот и тир: '+rows.filter(r=>r.status==='same').length+' · Нет этого тира: '+rows.filter(r=>['different','missing'].includes(r.status)).length+' · Не указано: '+rows.filter(r=>r.status==='unknown').length;for(const r of rows){const box=el('article',undefined,'guild-card');box.append(memberLink(r.nickname,r.userId),el('p',r.status==='same'?'Есть этот слот и тир':r.status==='different'?'Другой тир':r.status==='missing'?'Пустой слот':'Не указано','gear-status '+(r.status==='same'?'is-present':r.status==='unknown'?'is-unknown':'is-missing')));if(r.item)box.append(el('p',r.item.name+' · '+r.item.tier+(r.upgrade==null?'':' · +'+r.upgrade),'hint'));list.append(box)}}
 $('guildGearRefresh').onclick=()=>loadCatalog();$('guildGearTarget').onchange=renderGuildGearReport;
 for(const prefix of ['raidIcon','itemIcon','skillIcon','guildIcon'])bindIconEditor(prefix);$('guildIconForm').onsubmit=e=>{e.preventDefault();const ic=iconPayload('guildIcon');if(!ic||!Object.hasOwn(ic,'icon'))return;guildAction('guildIconSave',ic,'Герб гильдии сохранён.')};
 $('equipmentRefresh').onclick=()=>loadCatalog();$('equipmentTarget').onchange=eqRenderReport;
