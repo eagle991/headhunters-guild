@@ -32,6 +32,18 @@ const catalog={guildId:g.id,role,categories:[{id:'demo-cat-armor',name:'Брон
 // DEMO ONLY: illustrative scale and rows; real guilds begin disabled.
 catalog.equipmentRating={config:{enabled:true,tierPoints:Object.fromEntries(Array.from({length:15},(_,i)=>['T'+(i+1),i===3?100:null])),upgradePoints:2,colorEnabled:false,colorPoints:{}},rows:catalog.equipment.rows.map(r=>{const s=r.slots[0],n=s.status==='equipped'?100+2*s.upgrade:0;return {userId:r.userId,nickname:r.nickname,complete:true,score:n,knownSubtotal:n,rank:n?1:3,unknownSlots:0,slotCount:1,details:[{...s,tierPoints:s.item?100:null,upgradePoints:s.item?2*s.upgrade:null,colorPoints:null,color:null,points:n,knownSubtotal:n,complete:true,missing:[]}]}}).sort((a,b)=>b.score-a.score)};
 
+// DEMO ONLY: sample skills across two distinct classes and explicit unknown.
+const demoOtherProfession={id:'demo-profession-other',name:'ДЕМО · другой класс',status:'active'};
+catalog.professions.push(demoOtherProfession);
+skill.scope={mode:'common',professionIds:[],sourceHint:''};
+const demoClassSkill={id:'demo-class-skill',name:'ДЕМО · навык вашего класса',type:'active',status:'active',scope:{mode:'professions',professionIds:[profession.id],sourceHint:''}};
+const demoOtherSkill={id:'demo-other-skill',name:'ДЕМО · навык другого класса',type:'passive',status:'active',scope:{mode:'professions',professionIds:[demoOtherProfession.id],sourceHint:''}};
+const demoUnknownSkill={id:'demo-unknown-skill',name:'ДЕМО · неизвестный класс',type:'passive',status:'active',scope:{mode:'unconfigured',professionIds:[],sourceHint:'Не проверено'}};
+catalog.skills.push(demoClassSkill,demoOtherSkill,demoUnknownSkill);
+catalog.ownApplicableSkills=[skill.id,demoClassSkill.id];
+catalog.ownUnconfiguredSkills=[demoUnknownSkill.id];
+catalog.members.forEach((m,i)=>{m.profession=i%2?demoOtherProfession:profession;m.applicableSkills=[skill.id,i%2?demoOtherSkill.id:demoClassSkill.id]});
+
 const raidType={id:'demo-raid',name:'Демо-рейд',dkp:20,status:'active',bmBonus:true};
 const sampleBid={id:'demo-bid',userId:roster[0].userId,nickname:roster[0].nickname,amount:20,cost:20,multiplier:1,priority:false,balance:150,currentBalance:150,balanceAtBid:150,balanceNow:150,at:at()};
 const end=Date.now()+2*3600000;
@@ -53,6 +65,7 @@ const responses={
  guildAbsenceList:()=>{const today=new Date(Date.now()+3*3600000).toISOString().slice(0,10),tomorrow=new Date(Date.now()+3*3600000+86400000).toISOString().slice(0,10),own={id:'demo-absence',userId:meId,nickname:me.nickname,from:today,to:tomorrow,createdAt:at(),cancelledAt:null,canCancel:true};return {guildId:g.id,role,enabled:true,today,own:[own],notices:manager?[own,{...own,id:'demo-absence-other',userId:roster[3].userId,nickname:roster[3].nickname,canCancel:false}]:[]}},
  guildDirectAwardList:()=>({guildId:g.id,role,history:[{id:'demo-direct',source:'direct',status:'completed',userId:meId,nickname:me.nickname,item,cost:0,countForMultiplier:false,confirmedAt:Date.now()-60000,actorName:'ДЕМО · Командир'},{id:'demo-direct-auction',source:'auction',status:'completed',userId:roster[3].userId,nickname:roster[3].nickname,item,cost:20,amount:20,multiplier:1,confirmedAt:Date.now()-120000}],members:manager?roster.map(m=>({userId:m.userId,nickname:m.nickname,balance:150,reserved:25,available:125})):[],items:manager?[{...item,suggestion:{samples:2,median:20,min:10,max:30,medianPaid:25}}]:[],pending:[],receipts:[]}),
  gameReferenceList:()=>({admin:false,canCopy:role==='leader',guildId:g.id,entries:[{id:'demo-ref',name:'ДЕМО · Броня',kind:'armor',slot:'Торс',tier:'T4',rarity:'Редкий',prime:true,colorLabel:'Синий',colorHex:'#38BDF8',skillType:'',source:'Демонстрационные данные',description:'Образец справочника',status:'active'}]}),
+ guildContactList:()=>({guildId:g.id,role,canEdit:role==='leader',contacts:[{id:'demo-ts',kind:'teamspeak',label:'ДЕМО · Вход 1',address:'demo.example.invalid:9987'}],updatedAt:null}),
  guildElectionList:()=>({serverTime:Date.now(),role,canOpen:role==='officer',activity:{leaderId:roster[0].userId,leaderName:roster[0].nickname,lastSeenAt:Date.now()-35*86400000,inactiveSince:Date.now()-35*86400000,eligible:role==='officer'},candidates:roster,history:[]}),
  auctionList:()=>({serverTime:Date.now(),guildId:g.id,role,balance:150,reserved:0,availableBalance:150,lots:[{id:'demo-lot',status:'open',item,minBid:10,intervalMinutes:10,endsAt:end,nextAllowedAt:0,access:{allowed:true,priority:false,multiplier:1.5},availableBalance:150,bids:[sampleBid],canCancel:manager,minNextBid:20.01},{id:'demo-finished-lot',status:'awaiting_settlement',item,minBid:10,intervalMinutes:10,endsAt:Date.now()-60000,nextAllowedAt:0,access:{allowed:false,priority:false,multiplier:1},availableBalance:150,bids:[],settlement:{userId:meId,nickname:me.nickname,amount:20,cost:20,multiplier:1,remaining:130,awardNumber:1,canConfirm:manager},canCancel:manager,minNextBid:20.01}],history:[{status:'completed',lotId:'demo-older-lot',itemId:item.id,userId:meId,itemName:'Демо-броня',nickname:me.nickname,awardNumber:1,confirmedAt:Date.now()-86400000,cost:12}]}),
  logout:()=>({}),guildElectionSeen:()=>({})

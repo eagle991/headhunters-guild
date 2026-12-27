@@ -193,3 +193,9 @@ html{background:var(--bg)}body{background:radial-gradient(ellipse at 70% 0,#2949
  #ownEquipmentRows .gear-inventory-center{padding:8px}
  #ownEquipmentRows .gear-inventory-portraits{grid-template-columns:minmax(0,1fr)}
 }
+
+/* skill class filter */
+.skill-scope-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:7px;margin:8px 0}.skill-scope-options label{display:flex;align-items:center;gap:7px;padding:8px;margin:0;border:1px solid var(--line);overflow-wrap:anywhere}.skill-scope-options input[type=checkbox]{width:auto;margin:0;accent-color:var(--accent);flex:none}.skill-scope-heading{margin-top:12px}.skill-scope-unknown{color:var(--muted);font-size:.9em;margin:8px 0}.skill-scope-unknown summary{cursor:pointer}.skill-scope-tag{font-size:.82em;color:var(--cyan);font-weight:700}
+
+/* guild contacts */
+.guild-contacts-panel{margin-block:14px;min-width:0}.guild-contact-edit{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}.guild-contact-edit>select,.guild-contact-edit>input,.guild-contacts-panel input{box-sizing:border-box;min-width:0;max-width:100%;width:100%;margin:0}.guild-contacts-panel .guild-actions a{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;white-space:normal}.guild-contacts-panel .guild-card{min-width:0}
