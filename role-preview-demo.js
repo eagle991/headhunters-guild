@@ -55,7 +55,7 @@ const responses={
  guildList:()=>({guilds:[g,{id:'demo-other',name:'ДЕМО ДРУГАЯ ГИЛЬДИЯ',description:'Пример записи в каталоге.',leader:'ДЕМО · Капитан',memberCount:2,status:'active'}],membership:isGuest?null:{guildId:g.id,name:g.name,role,status:'active'},pending:null,applications:role==='leader'?[{userId:'demo-applicant',nickname:'ДЕМО · Новобранец'}]:[],roster:role==='leader'?roster:[]}),
  guildRanking:()=>({guildName:g.name,rows:ranked}),
  profileGet:()=>({guildRole:role,guildName:g.name,profile:own,latest:null}),
- profileReviewList:()=>({reviews:manager?[{...stats(3),id:'demo-review',nickname:'ДЕМО · Разведчик',own:false}]:[]}),
+ profileReviewList:()=>({reviews:manager?[{...stats(3),id:'demo-review',nickname:'ДЕМО · Разведчик',own:false,evidence:'manual',hasScreenshots:false}]:[]}),
  guildCatalog:()=>catalog,
  memberDirectory:()=>({members:profiles}),
  memberHistory:p=>({members:profiles.filter(x=>p.memberIds?.includes(x.userId)).map(m=>{const before=new Date(Date.now()-86400000*10).toISOString(),point={...m.current,combatPower:m.current.combatPower-10000,attack:m.current.attack-200,at:before};const from=p.from?Date.parse(p.from+'T00:00:00+03:00'):-Infinity,to=p.to?Date.parse(p.to+'T23:59:59+03:00'):Infinity,all=[point,m.current],t=x=>Date.parse(x.at);return {...m,baseline:all.filter(x=>t(x)<from).at(-1)||null,history:all.filter(x=>t(x)>=from&&t(x)<=to),attendance:[{id:'demo-attendance',at:at(),name:raidType.name,status:'present'}].filter(x=>t(x)>=from&&t(x)<=to)}})}),

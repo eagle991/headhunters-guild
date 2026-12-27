@@ -472,7 +472,7 @@ function clearProfileFiles(){
  $('reviewList').replaceChildren();$('profileReviews').hidden=true;
 }
 function profileError(e){
- return ({GUILD_SUSPENDED:'Гильдия временно приостановлена.',INVALID_STATS:'Проверьте все шесть чисел.',INVALID_IMAGE:'Загрузите два разных полных скриншота.',PROFILE_PENDING:'Уже есть заявка на проверку. Дождитесь решения или отзовите её.',SELF_REVIEW:'Свои данные может подтверждать только глава. Попросите другого проверяющего.',NO_REVIEW:'Заявка уже обработана.',FORBIDDEN:'Недостаточно прав для этого действия.',NOT_FOUND:'Данные или изображение не найдены.'})[e?.code]||guildError(e);
+ return ({GUILD_SUSPENDED:'Гильдия временно приостановлена.',INVALID_STATS:'Проверьте все шесть чисел.',INVALID_IMAGE:'Для отправки со снимками нужны два разных полных скриншота. Для ручной заявки уберите оба снимка.',PROFILE_PENDING:'Уже есть заявка на проверку. Дождитесь решения или отзовите её.',SELF_REVIEW:'Свои данные может подтверждать только глава. Попросите другого проверяющего.',NO_REVIEW:'Заявка уже обработана.',FORBIDDEN:'Недостаточно прав для этого действия.',NOT_FOUND:'Данные или изображение не найдены.'})[e?.code]||guildError(e);
 }
 function profileGrid(target,data){
  target.replaceChildren();
@@ -488,12 +488,12 @@ function renderProfile(data){
  $('profileState').textContent=data.guildRole?'Гильдия: '+data.guildName+'. Новые данные проходят проверку.':'Вы без гильдии. Подтверждённые вами данные сохраняются сразу.';
  profileGrid($('profileConfirmed'),data.profile);
  $('profilePending').hidden=!p||p.status==='approved';
- if(p&&p.status!=='approved'){$('profilePendingValues').replaceChildren(el('p',({pending:'Ожидает проверки',rejected:'Отклонено',withdrawn:'Отозвано'})[p.status]||p.status,'guild-tag'));const grid=el('div',undefined,'profile-summary');profileGrid(grid,p);$('profilePendingValues').append(grid);}
+ if(p&&p.status!=='approved'){$('profilePendingValues').replaceChildren(el('p',({pending:'Ожидает проверки',rejected:'Отклонено',withdrawn:'Отозвано'})[p.status]||p.status,'guild-tag'));const grid=el('div',undefined,'profile-summary');profileGrid(grid,p);$('profilePendingValues').append(grid);if(p.evidence==='manual')$('profilePendingValues').append(el('p','Ручной ввод · без скриншотов','hint'));if(p.status==='rejected')$('profilePendingValues').append(el('p','Исправьте сведения и отправьте повторно, при необходимости со скриншотами.','hint'));}
  $('profileWithdraw').hidden=p?.status!=='pending';
  $('profileEditToggle').hidden=p?.status==='pending';
  if(p?.status==='pending')$('profileForm').hidden=true;
  $('profileSave').textContent=data.guildRole?'Отправить на проверку →':'Сохранить →';
- for(const [key,field] of PROFILE_FIELDS)$(field).value=data.profile?.[key]??'';
+ for(const [key,field] of PROFILE_FIELDS)$(field).value=(p?.status==='rejected'?p:data.profile)?.[key]??'';
  $('profileReviews').hidden=!['leader','officer'].includes(data.guildRole);
  if(!$('profileReviews').hidden)loadReviews();
 }
@@ -564,13 +564,20 @@ async function selectScreenshot(kind){
   await tryAlternateStats();
  }catch(e){if(who===current&&gen===fileGeneration[kind]){recognized[kind]={};$(kind+'Status').textContent='Распознавание недоступно. Введите цифры вручную по скриншоту.';await tryAlternateStats().catch(()=>{})}}
 }
+function discardProfileEvidence(){
+ if(profileBusy)return;
+ recognized={stats:null,hud:null};correctedOrder=false;
+ for(const kind of ['stats','hud']){fileGeneration[kind]++;if(previewUrls[kind])URL.revokeObjectURL(previewUrls[kind]);previewUrls[kind]=null;files[kind]=null;$(kind+'File').value='';$(kind+'Preview').removeAttribute('src');$(kind+'Preview').hidden=true;$(kind+'Crop').removeAttribute('src');$(kind+'Crop').hidden=true;$(kind+'Zoom').hidden=true;$(kind+'Status').textContent=''}
+ message('Скриншоты убраны. Введённые числа сохранены в форме.',false,'profileMessage');
+}
+$('profileDiscardEvidence').onclick=discardProfileEvidence;
 async function submitProfile(e){
- e.preventDefault();if(profileBusy||!current||!files.stats||!files.hud)return;
+ e.preventDefault();if(profileBusy||!current||!profileData||profileData.latest?.status==='pending')return;const manual=!files.stats&&!files.hud;if(profileData.guildRole&&!manual&&(!files.stats||!files.hud)){message(profileError(err('INVALID_IMAGE')),true,'profileMessage');return;}
  const who=current,rev=++profileRevision;profileSetBusy(true);message('Сохраняем характеристики…',false,'profileMessage');
  try{
   const payload={token:token()};
   for(const [key,field] of PROFILE_FIELDS){const val=$(field).value;if(val===''||!Number.isSafeInteger(Number(val)))throw err('INVALID_STATS');payload[key]=Number(val)}
-  if(profileData.guildRole){
+  if(manual){payload.manualEntry=true;}else if(profileData.guildRole){
    payload.statsImage=await window.RFOCR.compress(files[correctedOrder?'hud':'stats']);
    payload.hudImage=await window.RFOCR.compress(files[correctedOrder?'stats':'hud']);
   }
@@ -578,7 +585,7 @@ async function submitProfile(e){
   const r=await api('profileSubmit',payload);
   if(who!==current||rev!==profileRevision)return;
   // Both uploads are temporary; only reviewer retains images until approval.
-  clearProfileFiles();renderProfile({...r,guildRole:profileData.guildRole,guildName:profileData.guildName});message(r.latest.status==='pending'?'Отправлено на проверку.':'Характеристики сохранены; скриншоты удалены.',false,'profileMessage');
+  clearProfileFiles();renderProfile({...r,guildRole:profileData.guildRole,guildName:profileData.guildName});message(r.latest.status==='pending'?'Отправлено на проверку.':manual?'Характеристики сохранены.':'Характеристики сохранены; скриншоты удалены.',false,'profileMessage');
  }catch(e){if(who===current&&rev===profileRevision)message(profileError(e),true,'profileMessage')}
  finally{profileSetBusy(false)}
 }
@@ -590,12 +597,11 @@ async function loadReviews(){
   for(const a of r.reviews){
    const card=el('article',undefined,'guild-card'),grid=el('div',undefined,'profile-summary');
    card.append(el('strong',a.nickname),grid);profileGrid(grid,a);const pics=el('div',undefined,'review-images');const actions=el('div',undefined,'guild-actions');
-   const approve=guildBtn('Подтвердить',()=>decideProfile(a.id,'approve',card));const reject=guildBtn('Отклонить',()=>decideProfile(a.id,'reject',card));
+   const manual=a.evidence==='manual',partial=a.evidence==='partial';const approve=guildBtn('Подтвердить',()=>{if(manual&&!window.confirm('Подтвердить характеристики '+a.nickname+' без скриншотов? Цифры введены вручную.'))return;return decideProfile(a.id,'approve',card)});const reject=guildBtn('Отклонить',()=>decideProfile(a.id,'reject',card));
    const selfBlocked=a.own&&profileData.guildRole!=='leader';
    const ownLeader=a.own&&profileData.guildRole==='leader';
-   approve.disabled=selfBlocked||!ownLeader;reject.disabled=selfBlocked;
-   if(ownLeader)card.append(el('p','Ты глава гильдии: можешь подтвердить или отклонить свои данные сразу. Скриншоты можно открыть для сверки.','hint'));
-   else if(!selfBlocked)card.append(el('p','Для подтверждения открой оба снимка. Отклонить заявку можно сразу.','hint'));
+   approve.disabled=selfBlocked||partial||(!manual&&!ownLeader);reject.disabled=selfBlocked;
+   if(manual)card.append(el('p','Ручной ввод · без скриншотов. Проверьте цифры; можно отклонить и попросить повторную заявку со снимками.','hint'));else if(partial)card.append(el('p','К заявке приложены не все снимки. Отклоните и попросите повторную отправку.','hint'));else if(ownLeader)card.append(el('p','Ты глава гильдии: можешь подтвердить или отклонить свои данные сразу. Скриншоты можно открыть для сверки.','hint'));else if(!selfBlocked)card.append(el('p','Для подтверждения открой оба снимка. Отклонить заявку можно сразу.','hint'));
    const open=guildBtn('Посмотреть оба скриншота',async()=>{
     open.disabled=true;pics.replaceChildren(el('p','Загрузка…','muted'));
     try{
@@ -606,14 +612,14 @@ async function loadReviews(){
      if(!selfBlocked){approve.disabled=false;reject.disabled=false}
     }catch(e){if(who===current&&rev===reviewRevision){pics.replaceChildren(el('p','Снимки не загрузились: '+profileError(e)+' Нажмите повторно для просмотра.','message error'));open.disabled=false}}
    });
-   actions.append(open,approve,reject);if(selfBlocked)card.append(el('p','Свою заявку офицер передаёт другому проверяющему.','hint'));
+   if(!manual&&!partial)actions.append(open);actions.append(approve,reject);if(selfBlocked)card.append(el('p','Свою заявку офицер передаёт другому проверяющему.','hint'));
    card.append(pics,actions);list.append(card);
   }
  }catch(e){if(who===current&&rev===reviewRevision)list.replaceChildren(el('p',profileError(e),'message error'))}
 }
 async function decideProfile(id,decision,card){
  const who=current;const prev=[...card.querySelectorAll('button')].map(b=>[b,b.disabled]);for(const [b] of prev)b.disabled=true;message('Сохраняем решение…',false,'reviewMessage');
- try{const r=await api('profileDecide',{token:token(),reviewId:id,decision});if(who!==current)return;await loadProfile();message(r.cleanupPending?'Подтверждено. Очистка снимков повторится.':decision==='approve'?'Данные подтверждены. Скриншоты удалены.':'Заявка отклонена. Подтверждённые данные не изменились.',false,'reviewMessage')}
+ try{const r=await api('profileDecide',{token:token(),reviewId:id,decision});if(who!==current)return;await loadProfile();message(r.cleanupPending?'Подтверждено. Очистка снимков повторится.':decision==='approve'?'Данные подтверждены.':'Заявка отклонена. Подтверждённые данные не изменились.',false,'reviewMessage')}
  catch(e){if(who===current){message('Решение не сохранено: '+profileError(e),true,'reviewMessage');for(const [b,wasDisabled] of prev)b.disabled=wasDisabled}}
 }
 $('profileEditToggle').onclick=profileEditing;
