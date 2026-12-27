@@ -5,7 +5,7 @@ const query=new URLSearchParams(location.search);
 const labels={guest:'Гость',player:'Игрок',officer:'Офицер / модератор',leader:'Глава гильдии'};
 const selected=Object.hasOwn(labels,query.get('role'))?query.get('role'):'guest';
 const role=selected==='guest'?null:selected==='player'?'member':selected;
-const themeChoices=['comic-blue','comic-bright','comic-dark','rf-tech','retro-90','retro-60'];
+const themeChoices=['comic-blue','comic-bright','comic-dark','rf-tech','retro-90','retro-60','win98-lite'];
 const theme=themeChoices.includes(query.get('theme'))?query.get('theme'):'comic-blue';
 const isGuest=!role,meId='demo-'+selected,me={nickname:'ДЕМО · '+labels[selected],role:isGuest?'guest':'player',userId:meId};
 const makeStorage=()=>{const map=new Map();return {getItem:k=>map.get(String(k))??null,setItem:(k,v)=>map.set(String(k),String(v)),removeItem:k=>map.delete(String(k)),clear:()=>map.clear(),key:i=>[...map.keys()][i]??null,get length(){return map.size}}};
