@@ -43,7 +43,7 @@ function drawRow(x,own=false){
  body.append(el('p',(x.source==='auction'?'Аукцион':'Ручная выдача')+' · '+date(x.completedAt??x.confirmedAt)+' · '+(Number(x.cost)===0?'Бесплатно':money(x.cost)),'muted'));
  if(x.source==='direct'){body.append(el('p','Коэффициент повторных покупок: '+(x.countForMultiplier?'учитывается':'не учитывается'),'hint'));if(x.actorName)body.append(el('p','Выдал(а): '+x.actorName,'hint'))}
  else if(x.amount!=null)body.append(el('p','Ставка '+money(x.amount)+' · коэффициент ×'+String(x.multiplier??1),'hint'));
- row.append(body);return row;
+ const owners=window.RFItemOwnersButton?.(i);if(owners)body.append(owners);row.append(body);return row;
 }
 function drawHistory(){
  const n=scope;if(!n||!view)return;

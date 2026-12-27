@@ -5,7 +5,7 @@ const query=new URLSearchParams(location.search);
 const labels={guest:'Гость',player:'Игрок',officer:'Офицер / модератор',leader:'Глава гильдии'};
 const selected=Object.hasOwn(labels,query.get('role'))?query.get('role'):'guest';
 const role=selected==='guest'?null:selected==='player'?'member':selected;
-const themeChoices=['comic-blue','comic-bright','comic-dark','rf-tech','retro-90'];
+const themeChoices=['comic-blue','comic-bright','comic-dark','rf-tech','retro-90','retro-60'];
 const theme=themeChoices.includes(query.get('theme'))?query.get('theme'):'comic-blue';
 const isGuest=!role,meId='demo-'+selected,me={nickname:'ДЕМО · '+labels[selected],role:isGuest?'guest':'player',userId:meId};
 const makeStorage=()=>{const map=new Map();return {getItem:k=>map.get(String(k))??null,setItem:(k,v)=>map.set(String(k),String(v)),removeItem:k=>map.delete(String(k)),clear:()=>map.clear(),key:i=>[...map.keys()][i]??null,get length(){return map.size}}};
@@ -31,6 +31,18 @@ const catalog={guildId:g.id,role,categories:[{id:'demo-cat-armor',name:'Брон
  equipment:{slots:[{key:'торс',label:'Торс'}],rows:roster.map((m,i)=>({...m,slots:[{key:'торс',label:'Торс',status:i%2?'empty':'equipped',item:i%2?null:item,upgrade:i%2?null:7}]})),controls:{excludeSame:false,priorityEnabled:false,multiplierEnabled:true},reports:[{itemId:item.id,priority:[],rows:roster.map((m,i)=>({...m,status:i%2?'missing':'same',item:i%2?null:item,upgrade:i%2?null:7,tierRelation:i%2?'unknown':'equal',strengthRelation:'unknown',categoryPath:i%2?'':'Броня / Торс',nextMultiplier:1,completedAwards:0}))}]}};
 // DEMO ONLY: illustrative scale and rows; real guilds begin disabled.
 catalog.equipmentRating={config:{enabled:true,tierPoints:Object.fromEntries(Array.from({length:15},(_,i)=>['T'+(i+1),i===3?100:null])),upgradePoints:2,colorEnabled:false,colorPoints:{}},rows:catalog.equipment.rows.map(r=>{const s=r.slots[0],n=s.status==='equipped'?100+2*s.upgrade:0;return {userId:r.userId,nickname:r.nickname,complete:true,score:n,knownSubtotal:n,rank:n?1:3,unknownSlots:0,slotCount:1,details:[{...s,tierPoints:s.item?100:null,upgradePoints:s.item?2*s.upgrade:null,colorPoints:null,color:null,points:n,knownSubtotal:n,complete:true,missing:[]}]}}).sort((a,b)=>b.score-a.score)};
+
+// Optional synthetic inventory example: no real players, equipment, or game images.
+if(query.get('inventory')==='full'){
+ const examples=[['head','Голова','ДЕМО · Шлем','Броня / Голова'],['hands','Руки','ДЕМО · Наручи','Броня / Руки'],['legs','Ноги','ДЕМО · Поножи','Броня / Ноги'],['feet','Ботинки','ДЕМО · Сапоги','Броня / Ботинки'],['neck','Шея','ДЕМО · Шейная защита','Броня / Шея'],['weapon','Оружие','ДЕМО · Винтовка','Оружие'],['shield','Щит','ДЕМО · Щит','Оружие'],['bio','Биокостюм','ДЕМО · Биокостюм','Биокостюмы'],['rover','Ровер','ДЕМО · Ровер','Роверы'],['ring','Кольцо','ДЕМО · Кольцо','Бижутерия / Кольцо'],['ear','Серьги','ДЕМО · Серьги','Бижутерия / Серьги'],['module','Модуль','ДЕМО · Модуль','Модули']];
+ for(const [id,slot,name,categoryPath] of examples){
+  const key=slot.toLowerCase(),i={id:'demo-gear-'+id,name,slot,categoryPath,tier:'T4',status:'active',reference:{colorLabel:'Синий',colorHex:'#3498DB',rarity:'Редкое'},interested:[]};
+  catalog.items.push(i);catalog.equipment.slots.push({key,label:slot});
+  catalog.equipment.rows.forEach((m,index)=>{const equipped=index===0||index===2;m.slots.push({key,label:slot,status:equipped?'equipped':index===1?'empty':'unknown',item:equipped?i:null,upgrade:equipped?5:null})});
+  catalog.equipment.reports.push({itemId:i.id,priority:[],rows:catalog.equipment.rows.map(m=>{const p=m.slots.find(s=>s.key===key);return {...m,slots:undefined,item:p.item,upgrade:p.upgrade,status:p.status==='equipped'?'same':p.status==='empty'?'missing':'unknown',tierRelation:p.item?'equal':'unknown',strengthRelation:'unknown',categoryPath:i.categoryPath,nextMultiplier:1,completedAwards:0}})});
+ }
+ catalog.equipmentRating={config:catalog.equipmentRating.config,rows:catalog.equipment.rows.map(m=>{const details=m.slots.map(p=>{const known=p.status!=='unknown',n=p.status==='equipped'?100+2*p.upgrade:0;return {...p,tierPoints:p.item?100:null,upgradePoints:p.item?2*p.upgrade:null,colorPoints:null,color:null,points:known?n:null,knownSubtotal:n,complete:known,missing:known?[]:['slot']}}),complete=details.every(x=>x.complete),knownSubtotal=details.reduce((n,x)=>n+x.knownSubtotal,0);return {userId:m.userId,nickname:m.nickname,complete,score:complete?knownSubtotal:null,knownSubtotal,rank:complete?(knownSubtotal?1:3):null,unknownSlots:details.filter(x=>!x.complete).length,slotCount:details.length,details}}).sort((a,b)=>Number(b.complete)-Number(a.complete)||(b.score||0)-(a.score||0))};
+}
 
 // DEMO ONLY: sample skills across two distinct classes and explicit unknown.
 const demoOtherProfession={id:'demo-profession-other',name:'ДЕМО · другой класс',status:'active'};

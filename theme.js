@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const choices=['comic-blue','comic-bright','comic-dark','rf-tech','retro-90'];const names={'comic-blue':'Синий комикс','comic-bright':'Яркий комикс','comic-dark':'Графичный комикс','rf-tech':'RF — боевой интерфейс','retro-90':'90-е — ретро-игры'};const colors={'comic-blue':'#0b1220','comic-bright':'#d71930','comic-dark':'#17171b','rf-tech':'#07151e','retro-90':'#080d16'};const storageKey='rfnext.site.theme';
+const choices=['comic-blue','comic-bright','comic-dark','rf-tech','retro-90','retro-60'];const names={'comic-blue':'Синий комикс','comic-bright':'Яркий комикс','comic-dark':'Графичный комикс','rf-tech':'RF — боевой интерфейс','retro-90':'90-е — ретро-игры','retro-60':'60-е — поп-арт'};const colors={'comic-blue':'#0b1220','comic-bright':'#d71930','comic-dark':'#17171b','rf-tech':'#07151e','retro-90':'#080d16','retro-60':'#176866'};const storageKey='rfnext.site.theme';
 let published=getStorage(localStorage,storageKey);if(!choices.includes(published))published='comic-blue';let preview=null,saving=false,revision=0,loaded=false;
 let personal=null,draft=undefined,personalReady=false,personalSaving=false,personalRev=0,personalUser=null;
 const root=document.documentElement;const personalKey=u=>'rfnext.user.theme.'+u.userId;const signed=()=>!!current&&current.role!=='guest'&&!!current.userId;const name=t=>t?names[t]:'Как на сайте';

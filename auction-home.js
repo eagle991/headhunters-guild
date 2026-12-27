@@ -17,7 +17,7 @@ function card(item,r,pending){
  root.append(icon(item));body.append(el('strong',item.name||'Предмет'),el('span',pending?'Ожидает выдачи':'Выдан','home-auction-tag'));
  if(pending&&r.nickname)body.append(el('span','Получатель: '+r.nickname));
  const detail=(pending?'1 предмет · лот '+String(r.lotId):'Получение №'+(r.awardNumber??'—')+' · '+date(r.confirmedAt))+' · '+money(r.cost);
- body.append(el('span',detail,'hint'));const b=el('button','К лоту','compact');b.type='button';b.onclick=()=>link(r.lotId);root.append(body,b);return root
+ body.append(el('span',detail,'hint'));const b=el('button','К лоту','compact');b.type='button';b.onclick=()=>link(r.lotId);const owners=window.RFItemOwnersButton?.(item);if(owners)body.append(owners);root.append(body,b);return root
 }
 function render(x){
  const n=sync();if(!n||!x||x.guildId!==n.gid)return;
