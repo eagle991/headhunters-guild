@@ -645,12 +645,26 @@ function profileGrid(target,data){
   target.append(cell);
  }
 }
+
+// Compact read-only table for own confirmed/pending values; upload/edit and review stay unchanged.
+function profileTable(target,data,label){
+ target.replaceChildren();
+ if(!data){target.append(el('p','Характеристики ещё не сохранены.','muted'));return}
+ const table=el('table',undefined,'profile-value-table');
+ table.setAttribute('aria-label',label);
+ const head=el('thead'),headers=el('tr');for(const text of ['Показатель','Значение']){const th=el('th',text);th.setAttribute('scope','col');headers.append(th)}head.append(headers);table.append(head);
+ const body=el('tbody');for(const [key,,name] of PROFILE_FIELDS){
+  const row=el('tr'),th=el('th',name),raw=data[key],available=raw!==null&&raw!==undefined&&raw!==''&&Number.isFinite(Number(raw));
+  th.setAttribute('scope','row');row.append(th,el('td',available?Number(raw).toLocaleString('ru-RU'):'—'));body.append(row);
+ }
+ table.append(body);target.append(table);
+}
 function renderProfile(data){
  profileData=data;const p=data.latest;
  $('profileState').textContent=data.guildRole?'Гильдия: '+data.guildName+'. Новые данные проходят проверку.':'Вы без гильдии. Подтверждённые вами данные сохраняются сразу.';
- profileGrid($('profileConfirmed'),data.profile);
+ profileTable($('profileConfirmed'),data.profile,'Подтверждённые характеристики персонажа');
  $('profilePending').hidden=!p||p.status==='approved';
- if(p&&p.status!=='approved'){$('profilePendingValues').replaceChildren(el('p',({pending:'Ожидает проверки',rejected:'Отклонено',withdrawn:'Отозвано'})[p.status]||p.status,'guild-tag'));const grid=el('div',undefined,'profile-summary');profileGrid(grid,p);$('profilePendingValues').append(grid);if(p.evidence==='manual')$('profilePendingValues').append(el('p','Ручной ввод · без скриншотов','hint'));if(p.status==='rejected')$('profilePendingValues').append(el('p','Исправьте сведения и отправьте повторно, при необходимости со скриншотами.','hint'));}
+ if(p&&p.status!=='approved'){$('profilePendingValues').replaceChildren(el('p',({pending:'Ожидает проверки',rejected:'Отклонено',withdrawn:'Отозвано'})[p.status]||p.status,'guild-tag'));const grid=el('div',undefined,'profile-summary');profileTable(grid,p,'Характеристики последней заявки');$('profilePendingValues').append(grid);if(p.evidence==='manual')$('profilePendingValues').append(el('p','Ручной ввод · без скриншотов','hint'));if(p.status==='rejected')$('profilePendingValues').append(el('p','Исправьте сведения и отправьте повторно, при необходимости со скриншотами.','hint'));}
  $('profileWithdraw').hidden=p?.status!=='pending';
  $('profileEditToggle').hidden=p?.status==='pending';
  if(p?.status==='pending')$('profileForm').hidden=true;
