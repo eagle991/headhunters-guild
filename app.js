@@ -53,11 +53,20 @@ function setMode(mode){
  $('panelsub').textContent=mode==='login'?'Введите позывной и пароль для доступа к своему аккаунту.':mode==='register'?'Создайте игровой профиль. Сохраните секретную фразу.':'Введите секретную фразу, заданную при регистрации.';
  message('');
 }
-function showAuth(){taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=true;$('portalTitle').textContent='ГИЛЬДЕЙСКИЙ ПОРТАЛ';$('portalSubtitle').textContent='Твоя гильдия. Твой путь.';clearProfileFiles();setManagementRole(null);clearAdmin();clearRaid();current=null;$('sessionLoading').hidden=true;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
+function showAuth(){taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';characterChoice='overview';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=true;$('portalTitle').textContent='ГИЛЬДЕЙСКИЙ ПОРТАЛ';$('portalSubtitle').textContent='Твоя гильдия. Твой путь.';clearProfileFiles();setManagementRole(null);clearAdmin();clearRaid();current=null;$('sessionLoading').hidden=true;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
 const dashboardSections={home:['homeTab','homePanel'],character:['characterTab','characterPanel'],guild:['guildTab','guildPanel'],raids:['raidsTab','raidsPanel'],dkp:['dkpTab','dkpPanel'],items:['itemsTab','itemsPanel'],loot:['lootTab','lootPanel'],contacts:['contactsTab','contactsPanel'],auctions:['auctionsTab','auctionsPanel'],dice:['diceTab','dicePanel'],awards:['awardsTab','awardsPanel'],manage:['manageTab','managePanel'],admin:['adminTab','adminPanel']};
 const lootPages=new Set(['auctions','dice','awards']),guildTaskPages=new Set(['raids','dkp','items','loot','contacts',...lootPages]);
 const managementSections={people:['managePeopleTab','managePeoplePane'],raids:['manageRaidsTab','manageRaidsPane'],catalog:['manageCatalogTab','manageCatalogPane'],loot:['manageLootTab','manageLootPane'],settings:['manageSettingsTab','manageSettingsPane']};
 let managementRole=null,navRevision=0,activeDashboardTab=null,lootChoice='auctions',manageChoice='people',taskGuildKey=null,taskGuildReady=false;
+const characterSections={overview:['characterOverviewTab','characterOverviewPane'],equipment:['characterEquipmentTab','characterEquipmentPane'],skills:['characterSkillsTab','characterSkillsPane'],design:['characterDesignTab','characterDesignPane']};
+let characterChoice='overview';
+function selectCharacterSection(key){
+ const activeGuild=!!myGuild();const allowed=k=>activeGuild||k==='overview'||k==='design';
+ if(!Object.hasOwn(characterSections,key)||!allowed(key))key='overview';characterChoice=key;
+ for(const [k,[bid,pid]] of Object.entries(characterSections)){const ok=allowed(k),selected=ok&&k===key;$(bid).hidden=!ok;$(pid).hidden=!selected;$(bid).classList.toggle('active',selected);$(bid).setAttribute('aria-pressed',String(selected))}
+}
+for(const [key,[button]] of Object.entries(characterSections))$(button).onclick=()=>selectCharacterSection(key);
+
 const managementAllowed=key=>!!managementRole&&(!['catalog','settings'].includes(key)||managementRole==='leader');
 function selectManagementSection(key,load=true){
  if(!managementRole)return;if(!Object.hasOwn(managementSections,key)||!managementAllowed(key))key='people';manageChoice=key;
@@ -76,7 +85,7 @@ function syncTaskNavigation(m){
  if(changed&&taskGuildKey!==null)clearRaid();if(changed||!taskGuildReady)$('guildDiscovery').open=!active;taskGuildKey=key;taskGuildReady=true;
  $('guildTab').textContent=active?'Состав гильдии':'Гильдии';$('guildHeading').textContent=active?'Состав гильдии':'Гильдии';
  for(const id of ['raidsTab','dkpTab','itemsTab','lootTab','contactsTab','auctionsTab','diceTab','awardsTab'])$(id).hidden=!active;
- $('ownDescriptionPanel').hidden=!active;$('raidAttendancePanel').hidden=!active;
+ $('ownDescriptionPanel').hidden=!active;$('raidAttendancePanel').hidden=!active;selectCharacterSection(characterChoice);
  if(!active&&guildTaskPages.has(activeDashboardTab)){lootChoice='auctions';switchDashboardTab(current?.role==='guest'?'guild':'home')}
  if(changed&&active&&(['raids','dkp'].includes(activeDashboardTab)||activeDashboardTab==='manage'&&manageChoice==='raids'))loadRaids();
 }
@@ -88,7 +97,7 @@ function switchDashboardTab(name){
   const active=key===name||(key==='loot'&&isLoot);$(section).hidden=!active;$(button).classList.toggle('active',active);$(button).setAttribute('aria-pressed',String(active));
  }
  activeDashboardTab=name;navRevision++;putStorage(sessionStorage,DASH_TAB_KEY,name);
- if(name==='guild')loadRanking();if(name==='items')$('guildGearCatalogDetails').open=true;if(name==='manage')selectManagementSection(manageChoice);
+ if(name==='character')selectCharacterSection(characterChoice);if(name==='guild')loadRanking();if(name==='items')$('guildGearCatalogDetails').open=true;if(name==='manage')selectManagementSection(manageChoice);
 }
 for(const [name,[button]] of Object.entries(dashboardSections))$(button).onclick=async()=>{
  if(name==='admin'){if(current?.role==='admin'){switchDashboardTab(name);loadAdmin()}return}
@@ -387,7 +396,7 @@ $('raidForm').onsubmit=async e=>{
  finally{raidBusy=false;if(who===current)$('raidSubmit').disabled=raidOCRBusy}
 };
 
-function showDashboard(user,restore=false){taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=user.role==='guest';
+function showDashboard(user,restore=false){taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';characterChoice='overview';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=user.role==='guest';
  const requested=restore?getStorage(sessionStorage,DASH_TAB_KEY):null;
  current=user;$('sessionLoading').hidden=true;$('auth').hidden=true;$('dashboard').hidden=false;
  const guest=user.role==='guest';$('portalTitle').textContent='ГИЛЬДЕЙСКИЙ ПОРТАЛ';$('portalSubtitle').textContent='Твоя гильдия. Твой путь.';setManagementRole(null);clearAdmin();clearRaid();$('adminTab').hidden=user.role!=='admin';

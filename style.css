@@ -978,3 +978,61 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 #lootPanel>.guild-panel{margin-top:0;padding-top:0}#lootPanel>.guild-panel[hidden]{display:none!important}
 @media(max-width:900px){#dashboard>.task-tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 @media(max-width:600px){#dashboard>.task-tabs,#dashboard .task-subnav{grid-template-columns:repeat(2,minmax(0,1fr))!important}#dashboard>.task-tabs>button,#dashboard .task-subnav>button{min-height:40px;padding:8px 5px}#dashboard .task-inline-fields{grid-template-columns:minmax(0,1fr)}}
+
+/* Dense item catalog only: keep the same controls, metadata and saved wishes. */
+#dashboard :is(#guildGearCatalog,#catalogAuctionItems,#guildItemManagerList,#ownWishlistRows){
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:6px;align-items:start;
+}
+/* Prevent one or two filtered entries from growing into full-width cards. */
+#dashboard :is(#guildGearCatalog,#catalogAuctionItems,#guildItemManagerList,#ownWishlistRows){
+ grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));
+}
+#dashboard :is(#guildGearCatalog,#catalogAuctionItems,#guildItemManagerList,#ownWishlistRows)>.catalog-item-compact{
+ display:flex;flex-wrap:wrap;align-items:center;align-content:start;gap:4px 7px;
+ padding:7px;margin:0;min-width:0;max-width:100%;line-height:1.3;box-sizing:border-box;
+}
+#dashboard :is(#guildGearCatalog,#catalogAuctionItems,#guildItemManagerList,#ownWishlistRows)>.catalog-item-compact>.rf-entity-title{
+ flex:1 0 100%;min-width:0;gap:6px;margin:0;font-size:13px;line-height:1.3;
+}
+#dashboard .catalog-item-compact>.rf-entity-title>.catalog-icon{width:28px;height:28px;min-width:28px;flex:0 0 28px;object-fit:contain}
+#dashboard .catalog-item-compact>.rf-entity-title>span:last-child{min-width:0;overflow-wrap:anywhere}
+#dashboard .catalog-item-compact>:is(.catalog-item-meta,.catalog-item-color,.item-base-price){
+ flex:0 1 auto;min-width:0;max-width:100%;margin:0!important;font-size:12px;line-height:1.3;overflow-wrap:anywhere;
+}
+#dashboard .catalog-item-compact>.catalog-item-color{gap:4px}
+#dashboard .catalog-item-compact>.catalog-item-color .game-ref-swatch{width:10px;height:10px;min-width:10px;flex:0 0 10px}
+#dashboard .catalog-item-compact>div:has(>.wish-check){flex:1 0 100%;min-width:0;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;margin:0}
+#dashboard .catalog-item-compact .wish-check{flex:0 0 auto;min-height:24px;margin:0!important;padding:0;gap:4px;line-height:1.25;font-size:12px;font-weight:600}
+#dashboard .catalog-item-compact .wish-check input{width:16px;height:16px;min-width:16px;margin:0;flex:0 0 16px}
+#dashboard .catalog-item-compact .wish-interested,#dashboard .catalog-item-compact .wish-people{font-size:12px;line-height:1.35;margin:0;min-width:0}
+#dashboard .catalog-item-compact .wish-people summary{min-height:24px;line-height:1.35;padding:4px 0}
+#dashboard .catalog-item-compact .wish-people[open]{flex:1 0 100%}
+#dashboard .catalog-item-compact>.item-owners-link{
+ flex:0 0 auto;min-height:30px;width:auto;max-width:100%;padding:4px 8px;font-size:12px;line-height:1.25;margin:0!important;white-space:normal;
+}
+#dashboard .catalog-item-compact>.item-base-price{flex:1 1 84px;color:var(--muted)}
+#dashboard .catalog-item-compact>.guild-actions{flex:1 0 100%;gap:4px;margin:0}
+#dashboard .catalog-item-compact>.guild-actions>.compact{flex:0 1 auto;width:auto;min-height:30px;padding:4px 8px;font-size:12px;line-height:1.25;margin:0}
+@media(max-width:600px){
+ #dashboard :is(#guildGearCatalog,#catalogAuctionItems,#guildItemManagerList,#ownWishlistRows){grid-template-columns:repeat(auto-fill,minmax(min(100%,176px),1fr));gap:5px}
+ #dashboard .catalog-item-compact>.item-owners-link,#dashboard .catalog-item-compact>.guild-actions>.compact{min-height:34px}
+}
+
+/* Personal cabinet: choose one task at a time, with characteristics first. */
+#characterPanel .character-subnav{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));margin-bottom:12px}
+#characterPanel .character-pane{min-width:0;max-width:100%;padding:0}
+#characterPanel .character-info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px;align-items:start;margin-top:12px}
+#characterPanel .character-info-grid>.guild-card{padding:10px;margin:0;min-width:0}
+#characterPanel .character-info-grid h4{margin:0 0 6px}
+#characterPanel .character-info-grid>.guild-card>label{margin:4px 0;font-size:13px}
+#characterPanel .character-info-grid textarea{min-height:60px;height:auto;max-width:100%;resize:vertical}
+#characterPanel #profileConfirmed,#characterPanel #profilePendingValues{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 10px}
+#characterPanel .profile-stat{padding:8px;gap:3px;min-width:0}
+#characterPanel .profile-stat strong{font-size:clamp(16px,2.3vw,21px);line-height:1.15}
+#characterPanel #profileEditToggle{width:auto;min-height:36px;margin:6px 0;font-size:13px;padding:8px 14px}
+#characterPanel #profilePending{margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:4px}
+#characterPanel #profilePending h4{margin:0 0 4px}
+#characterPanel #gearRatingOwn,#characterPanel #ownEquipmentPanel,#characterPanel #ownSkillsPanel,#characterPanel #personalThemePanel{margin:6px 0;padding:10px}
+#characterPanel #ownSkillsList .catalog-skill-check{padding:6px;gap:6px;margin:0;font-size:13px}
+#characterPanel #ownSkillsList .catalog-skill-check input[type=checkbox]{width:17px;height:17px}
+@media(max-width:600px){#characterPanel .character-subnav{grid-template-columns:repeat(2,minmax(0,1fr))}#characterPanel #profileConfirmed,#characterPanel #profilePendingValues{grid-template-columns:repeat(2,minmax(0,1fr))}#characterPanel .character-info-grid{grid-template-columns:minmax(0,1fr)}}
