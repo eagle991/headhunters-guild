@@ -109,38 +109,57 @@ for(const [name,[button]] of Object.entries(dashboardSections))$(button).onclick
  const who=current;if(!managementRole||!who||who.role==='guest')return;
  switchDashboardTab(name);const visit=navRevision;try{const x=await api('guildList',{token:token()});if(who!==current)return;renderGuilds(x);if(managementRole&&visit===navRevision)loadKicks()}catch(e){if(who===current&&['FORBIDDEN','EXPIRED','NO_GUILD'].includes(e?.code))setManagementRole(null);else if(who===current&&visit===navRevision)message('Не удалось обновить полномочия. Повторите проверку позже.',true,'guildManagementMessage')}
 };
-let rankingRows=[],rankingRevision=0,rankingSort='combatPower',rankingDirection=-1;
-const rankFields=[['combatPower','sortPower','БМ'],['level','sortLevel','Уровень'],['attack','sortAttack','Атака'],['defense','sortDefense','Защита'],['accuracy','sortAccuracy','Меткость'],['evasion','sortEvasion','Уклонение']];
+let rankingRows=[],rankingRevision=0,rankingSort='combatPower',rankingDirection=-1,rankingGuildId=null,rankingOwner=null;
+const rankFields=[['combatPower','sortPower','БМ'],['level','sortLevel','Уровень'],['attack','sortAttack','Атака'],['defense','sortDefense','Защита'],['accuracy','sortAccuracy','Меткость'],['evasion','sortEvasion','Уклонение'],['equipment','sortEquipment','Экипировка']];
 function myGuild(){const m=guildData?.membership;return current&&current.role!=='guest'&&m?.guildId&&m.status!=='suspended'?m:null}
-function clearHome(){rankingRevision++;rankingRows=[];$('rankingRows').replaceChildren();$('homeRanking').hidden=true;$('rankingState').textContent='';$('rankingRefresh').disabled=false;$('homeGuildIcon').hidden=true;$('homeGuildIcon').removeAttribute('src');$('homeGuildName').textContent='Загрузка гильдии…';$('homeGuildRole').textContent='';$('homeNoGuild').hidden=true;}
-function showHomeIdentity(m,mine){$('homeNickname').textContent=current?.nickname||'—';$('homeGuildName').textContent=m?'Гильдия: '+m.name:'Вы не состоите в гильдии';$('homeGuildRole').textContent=m?(m.status==='suspended'?'Гильдия приостановлена':({leader:'Глава гильдии',officer:'Офицер',member:'Участник'}[m.role]||'Участник')):'';const img=$('homeGuildIcon'),icon=m?.icon||mine?.icon;img.hidden=!iconValid(icon);if(iconValid(icon))img.src=icon;else img.removeAttribute('src');$('homeNoGuild').hidden=!!m;$('homeRanking').hidden=!myGuild();if(!myGuild()){rankingRevision++;rankingRows=[];$('rankingRows').replaceChildren()}else if(!$('guildPanel').hidden)loadRanking()}
+function clearHome(){rankingRevision++;rankingGuildId=null;rankingOwner=null;rankingRows=[];$('rankingRows').replaceChildren();$('homeRanking').hidden=true;$('rankingState').textContent='';$('rankingRefresh').disabled=false;$('homeGuildIcon').hidden=true;$('homeGuildIcon').removeAttribute('src');$('homeGuildName').textContent='Загрузка гильдии…';$('homeGuildRole').textContent='';$('homeNoGuild').hidden=true;}
+function showHomeIdentity(m,mine){if(rankingGuildId!==m?.guildId||rankingOwner!==current){rankingGuildId=null;rankingOwner=null;rankingRows=[];$('rankingRows').replaceChildren()}$('homeNickname').textContent=current?.nickname||'—';$('homeGuildName').textContent=m?'Гильдия: '+m.name:'Вы не состоите в гильдии';$('homeGuildRole').textContent=m?(m.status==='suspended'?'Гильдия приостановлена':({leader:'Глава гильдии',officer:'Офицер',member:'Участник'}[m.role]||'Участник')):'';const img=$('homeGuildIcon'),icon=m?.icon||mine?.icon;img.hidden=!iconValid(icon);if(iconValid(icon))img.src=icon;else img.removeAttribute('src');$('homeNoGuild').hidden=!!m;$('homeRanking').hidden=!myGuild();if(!myGuild()){rankingRevision++;rankingRows=[];$('rankingRows').replaceChildren()}else if(!$('guildPanel').hidden)loadRanking()}
 function memberLink(nickname,id){const b=el('button',nickname,'compact member-link');b.type='button';b.setAttribute('aria-label','Профиль '+nickname);b.onclick=()=>window.RFOpenMember?.(id,nickname);return b}
 function memberListLinks(prefix,members,cls='muted'){const node=el('p',prefix,cls);if(!members.length)node.append(el('span','—'));for(const [i,m] of members.entries()){if(i)node.append(el('span',', '));node.append(memberLink(m.nickname,m.userId))}return node}
+function rankingGearRows(){
+ const m=myGuild(),data=catalogData;
+ if(!m||data?.guildId!==m.guildId||catalogGuildId!==m.guildId||data.role!==m.role||data.equipmentRating?.config?.enabled!==true)return null;
+ return new Map((data.equipmentRating.rows||[]).map(r=>[r.userId,r]));
+}
 function renderRanking(){
+ const guild=myGuild();
+ if(!guild||rankingGuildId!==guild.guildId||rankingOwner!==current){$('rankingRows').replaceChildren();return}
+ const gear=rankingGearRows(),equipment=r=>gear?.get(r.userId),gearScore=r=>{const x=equipment(r);return x?.complete===true&&typeof x.score==='number'&&Number.isFinite(x.score)&&x.score>=0?x.score:null};
+ const isRanked=r=>rankingSort==='equipment'?gearScore(r)!==null:!!r.stats;
+ const rankValue=r=>rankingSort==='equipment'?gearScore(r):Number(r.stats?.[rankingSort]);
  const rows=rankingRows.slice().sort((a,b)=>{
-  if(!!a.stats!==!!b.stats)return a.stats?-1:1;
-  return (a.stats&&b.stats?rankingDirection*(Number(a.stats[rankingSort])-Number(b.stats[rankingSort])):0)||String(a.nickname).localeCompare(String(b.nickname),'ru');
+  const ar=isRanked(a),br=isRanked(b);if(ar!==br)return ar?-1:1;
+  return (ar&&br?rankingDirection*(rankValue(a)-rankValue(b)):0)||String(a.nickname).localeCompare(String(b.nickname),'ru');
  });
  for(const [key,button,label] of rankFields)$(button).textContent=label+(rankingSort===key?(rankingDirection===-1?' ↓':' ↑'):'');
  const body=$('rankingRows');body.replaceChildren();
  let rank=0;
  for(const r of rows){
-  const tr=el('tr'),nick=el('th');nick.append(memberLink(r.nickname,r.userId));tr.append(el('td',r.stats?String(++rank):'—'),nick);
-  for(const [key] of rankFields)tr.append(el('td',r.stats?Number(r.stats[key]).toLocaleString('ru-RU'):'—'));
-  if(!r.stats)tr.classList.add('unconfirmed');
+  const tr=el('tr'),nick=el('th'),position=el('td');nick.append(memberLink(r.nickname,r.userId));
+  if(isRanked(r)){rank++;if(rank<=3){const rankMark=el('span',String(rank),'ranking-place-medal');rankMark.dataset.place=String(rank);rankMark.setAttribute('aria-label',rank+' место');rankMark.title=['','Золото','Серебро','Бронза'][rank];position.append(rankMark);tr.dataset.rankPlace=String(rank)}else position.textContent=String(rank)}else position.textContent='—';
+  tr.append(position,nick);
+  for(const [key] of rankFields){
+   if(key!=='equipment'){tr.append(el('td',r.stats?Number(r.stats[key]).toLocaleString('ru-RU'):'—'));continue}
+   const x=equipment(r),score=gearScore(r),fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2}),cell=el('td',score!==null?fmt(score):'—','ranking-gear-cell');
+   if(score===null&&x?.complete===false){cell.classList.add('ranking-gear-partial');cell.title='Неполный расчёт: место не присваивается';cell.append(el('small','неполный','ranking-gear-note'))}
+   else if(score===null)cell.title=gear?'Нет рассчитанных баллов':'Рейтинг экипировки не включён или данные ещё не загружены';
+   tr.append(cell)
+  }
+  if(!isRanked(r))tr.classList.add('unconfirmed');
   body.append(tr);
  }
- $('rankingState').textContent=rows.length+' участников · подтверждено: '+rows.filter(r=>r.stats).length;
+ $('rankingState').textContent=rows.length+' участников · подтверждено: '+rows.filter(r=>r.stats).length+(gear?' · экипировка рассчитана: '+rows.filter(r=>gearScore(r)!==null).length:'');
 }
+
 async function loadRanking(){
  const m=myGuild();if(!m)return;
  const who=current,gid=m.guildId,rev=++rankingRevision;$('rankingRefresh').disabled=true;$('rankingState').textContent='Загрузка рейтинга…';
- try{const x=await api('memberDirectory',{token:token()});if(who!==current||rev!==rankingRevision||myGuild()?.guildId!==gid)return;rankingRows=(x.members||[]).map(r=>({userId:r.userId,nickname:r.nickname,stats:r.current||null}));renderRanking()}
+ try{const x=await api('memberDirectory',{token:token()});if(who!==current||rev!==rankingRevision||myGuild()?.guildId!==gid)return;rankingGuildId=gid;rankingOwner=who;rankingRows=(x.members||[]).map(r=>({userId:r.userId,nickname:r.nickname,stats:r.current||null}));renderRanking()}
  catch(e){if(who!==current||rev!==rankingRevision)return;rankingRows=[];$('rankingRows').replaceChildren();$('rankingState').textContent=e?.code==='FORBIDDEN'?'Нет доступа к рейтингу.':'Не удалось загрузить рейтинг. Попробуйте обновить.'}
  finally{if(who===current&&rev===rankingRevision)$('rankingRefresh').disabled=false}
 }
 for(const [key,button] of rankFields)$(button).onclick=()=>{rankingDirection=rankingSort===key?-rankingDirection:-1;rankingSort=key;renderRanking()};
-$('rankingRefresh').onclick=loadRanking;
+$('rankingRefresh').onclick=()=>{loadRanking();loadCatalog()};
 let kickRevision=0,kickBusy=false,adminRevision=0,adminData=null,adminBusy=false;
 const managerListReads={review:null,kick:null};
 function managerListScope(){const m=myGuild();if(!current||!m||m.role!==managementRole||!['leader','officer'].includes(m.role))return null;return {who:current,gid:m.guildId,role:m.role}}
@@ -775,7 +794,7 @@ function catalogResetForm(kind){iconReset(kind==='item'?'itemIcon':'skillIcon',n
  else{catalogSkillEdit=null;for(const id of ['guildSkillName','guildSkillDescription'])$(id).value='';$('guildSkillType').value='active';$('guildSkillSubmit').textContent='Добавить навык';$('guildSkillReset').hidden=true}
 }
 function catalogClear(){auctionManualDraft.clear();auctionManualMembers=[];$('auctionManualRows').replaceChildren();rfClearEntityPreviews();eqClear();
- catalogRevision++;catalogData=null;catalogGuildId=null;catalogBusy=false;$('ownSkillsPanel').hidden=true;$('guildSkillsOverview').hidden=true;$('guildCatalogManager').hidden=true;
+ catalogRevision++;catalogData=null;catalogGuildId=null;if(rankingGuildId)renderRanking();catalogBusy=false;$('ownSkillsPanel').hidden=true;$('guildSkillsOverview').hidden=true;$('guildCatalogManager').hidden=true;
  $('auctionSettingsForm').hidden=true;$('auctionEligibilitySummary').textContent='';for(const id of ['ownSkillsList','guildSkillsList','guildItemManagerList','guildSkillManagerList','catalogAuctionItems','auctionEligibilityRows'])$(id).replaceChildren();
  catalogResetForm('item');catalogResetForm('skill');catalogStatus('');
 }
@@ -889,7 +908,7 @@ function rfUnpackCatalogReports(data){
 function renderCatalog(data){
  rfUnpackCatalogReports(data);
  rfItemVariantCache=new WeakMap();
- catalogData=data;renderAuctionRules(data);eqRender(data);$('ownSkillsPanel').hidden=false;$('guildSkillsOverview').hidden=false;$('guildCatalogManager').hidden=data.role!=='leader';
+ catalogData=data;if(rankingGuildId)renderRanking();renderAuctionRules(data);eqRender(data);$('ownSkillsPanel').hidden=false;$('guildSkillsOverview').hidden=false;$('guildCatalogManager').hidden=data.role!=='leader';
  const items=$('catalogAuctionItems'),own=$('ownSkillsList'),overview=$('guildSkillsList'),itemList=$('guildItemManagerList'),skillList=$('guildSkillManagerList');
  for(const x of [items,own,overview,itemList,skillList])x.replaceChildren();
  const activeItems=data.items.filter(x=>x.status==='active'),activeSkills=data.skills.filter(x=>x.status==='active');

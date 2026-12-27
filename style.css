@@ -1066,3 +1066,66 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 #gearRatingOwnResult .gear-rating-own-overview p{margin:0;min-width:0;overflow-wrap:anywhere}
 #gearRatingOwnResult .gear-rating-own-details{margin-top:5px;max-width:100%;min-width:0}
 #gearRatingOwnResult .gear-rating-own-details>summary{cursor:pointer;padding:7px 0;line-height:1.35;overflow-wrap:anywhere}
+
+/* Stable roster: one fixed column layout, no content-dependent card growth. */
+#dashboard #memberDirectory{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;align-items:stretch}
+#dashboard #memberDirectory>.roster-compact-row{
+ display:grid;grid-template-columns:36px minmax(0,1.3fr) minmax(0,1fr) minmax(92px,.63fr);grid-template-areas:"compare profile profession power";align-items:center;gap:7px;min-width:0;max-width:100%;margin:0;padding:5px 8px;min-height:54px;box-sizing:border-box
+}
+#dashboard #memberDirectory .roster-compare{grid-area:compare;display:grid;place-items:center;width:34px;height:40px;margin:0;padding:0;cursor:pointer}
+#dashboard #memberDirectory .roster-compare input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+#dashboard #memberDirectory .roster-profile{grid-area:profile;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;text-align:left;gap:6px;min-width:0;width:100%;max-width:100%;height:auto;min-height:40px;margin:0;padding:4px 8px;line-height:1.2}
+#dashboard #memberDirectory .roster-person{display:grid;grid-template-rows:17px 14px;min-width:0;max-width:100%;gap:2px;align-items:center}
+#dashboard #memberDirectory :is(.roster-nick,.roster-role,.roster-profession-name,.roster-power-value){display:block;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;word-break:normal}
+#dashboard #memberDirectory .roster-nick{font-size:13px;font-weight:700;line-height:17px;color:inherit}
+#dashboard #memberDirectory .roster-role{font-size:11px;line-height:14px;color:inherit}
+#dashboard #memberDirectory .roster-profile-arrow{font-size:23px;line-height:1;align-self:center;column-gap:0;color:inherit}
+#dashboard #memberDirectory .roster-profession{grid-area:profession;display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:6px;min-width:0;height:32px;font-size:12px;line-height:1.3;color:var(--ink)}
+#dashboard #memberDirectory .roster-profession-icon{box-sizing:border-box;width:28px;height:28px;display:grid;place-items:center;object-fit:contain;min-width:28px;max-width:28px;border:1px solid var(--line);border-radius:3px}
+#dashboard #memberDirectory .roster-profession-placeholder{color:var(--muted);border-style:dashed;font-size:16px}
+#dashboard #memberDirectory .roster-power{grid-area:power;display:grid;grid-template-rows:14px 19px;gap:2px;justify-items:end;align-items:center;min-width:0;max-width:100%;font-variant-numeric:tabular-nums}
+#dashboard #memberDirectory .roster-power-label{font-size:11px;line-height:14px;color:var(--muted)}
+#dashboard #memberDirectory .roster-power-value{font-size:15px;line-height:19px;color:var(--accent)}
+#dashboard #memberDirectory .roster-profile:focus-visible,#dashboard #memberDirectory .roster-compare input:focus-visible{outline:2px solid var(--cyan,var(--accent));outline-offset:2px}
+@media(max-width:600px){
+ #dashboard #memberDirectory>.roster-compact-row{grid-template-columns:36px minmax(0,1fr) minmax(70px,.62fr);grid-template-areas:"compare profile power" "compare profession profession";gap:3px 6px;padding:5px 6px;min-height:74px}
+ #dashboard #memberDirectory .roster-compare{height:44px;width:36px}
+ #dashboard #memberDirectory .roster-profile{min-height:40px;padding:4px 6px}
+ #dashboard #memberDirectory .roster-profession{height:26px;grid-template-columns:23px minmax(0,1fr);font-size:12px}
+ #dashboard #memberDirectory .roster-profession-icon{width:23px;height:23px;min-width:23px;max-width:23px}
+ #dashboard #memberDirectory .roster-power-value{font-size:14px}
+}
+/* Plain, lightweight list rows and text-like profile links. */
+#dashboard #memberDirectory>.roster-compact-row{border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;gap:7px}
+#dashboard #memberDirectory>.roster-compact-row:hover,#dashboard #memberDirectory>.roster-compact-row:focus-within{background:color-mix(in srgb,var(--panel) 94%,var(--ink) 6%)!important}
+#dashboard #memberDirectory .roster-profile,#dashboard #rankingRows .member-link{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;color:var(--cyan,var(--ink))!important;font-weight:650;text-align:left}
+#dashboard #memberDirectory .roster-profile:hover,#dashboard #rankingRows .member-link:hover{text-decoration:underline;text-underline-offset:3px}
+#dashboard #memberDirectory .roster-profile:focus-visible,#dashboard #rankingRows .member-link:focus-visible{outline:2px solid var(--cyan,var(--accent));outline-offset:2px}
+#dashboard #rankingRows .member-link{display:inline-block;width:auto;min-width:0;max-width:100%;min-height:28px;height:auto;padding:3px 4px;margin:0;font:inherit;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:600px){#dashboard #memberDirectory>.roster-compact-row{gap:3px 6px}}
+
+/* Distinct podium numbers. Only confirmed entries, after the selected sort. */
+#rankingRows .ranking-place-medal{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:4px;padding:0 5px;box-sizing:border-box;font:800 14px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#rankingRows [data-place="1"]{background:#e6b94b;color:#281b00}
+#rankingRows [data-place="2"]{background:#d9e0e7;color:#202b36}
+#rankingRows [data-place="3"]{background:#c78c60;color:#241207}
+#rankingRows tr[data-rank-place="1"]>td:first-child{box-shadow:inset 3px 0 #e6b94b}
+#rankingRows tr[data-rank-place="2"]>td:first-child{box-shadow:inset 3px 0 #aeb9c4}
+#rankingRows tr[data-rank-place="3"]>td:first-child{box-shadow:inset 3px 0 #c78c60}
+
+/* One independent gear score column; partial values never participate in rank. */
+#dashboard .ranking-table{min-width:780px}
+#dashboard .ranking-gear-cell{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:108px}
+#dashboard .ranking-gear-note{display:block;color:var(--muted);font-size:10px;line-height:1.3}
+#dashboard .ranking-gear-partial{color:var(--muted)}
+
+
+#dashboard #guildSkillsList .member-link{display:inline-block;width:auto;min-width:0;max-width:100%;height:auto;min-height:26px;margin:0 2px;padding:3px 4px;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--cyan,var(--ink))!important;font:inherit;line-height:1.3;text-align:left;white-space:normal;overflow-wrap:anywhere}
+#dashboard #guildSkillsList .member-link:hover{text-decoration:underline;text-underline-offset:3px}
+#dashboard #guildSkillsList .member-link:focus-visible{outline:2px solid var(--cyan,var(--accent));outline-offset:2px}
+#dashboard #guildSkillsList>.guild-card>p:has(.member-link){display:block;margin:3px 0;line-height:1.5;border-top:1px solid var(--line);padding-top:4px}
+
+/* DKP directory: readable names and history disclosure, not full-width framed buttons. */
+#dashboard #homeDkpGuildRows :is(.member-link,.dkp-history-link){display:inline-block;width:auto;min-width:0;max-width:100%;height:auto;min-height:28px;padding:3px 4px;margin:0;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;color:var(--cyan,var(--ink))!important;font:inherit;line-height:1.35;text-align:left;white-space:normal;overflow-wrap:anywhere}
+#dashboard #homeDkpGuildRows :is(.member-link,.dkp-history-link):hover{text-decoration:underline;text-underline-offset:3px}
+#dashboard #homeDkpGuildRows :is(.member-link,.dkp-history-link):focus-visible{outline:2px solid var(--cyan,var(--accent));outline-offset:2px}
