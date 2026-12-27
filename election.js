@@ -40,6 +40,6 @@ const seenAttempts=new Map();
 async function markSeen(event){if(!event.isTrusted||document.visibilityState!=='visible'||!current||current.role==='guest'||$('dashboard').hidden)return;const uid=current.userId;if(!uid)return;const key='rfnext.electionSeen.'+uid,t=Date.now();let saved=0;try{saved=Number(localStorage.getItem(key))||0}catch{}if(t-saved<6*3600000||t-(seenAttempts.get(uid)||0)<60000)return;seenAttempts.set(uid,t);const who=current;try{await api('guildElectionSeen',{token:token()});try{localStorage.setItem(key,String(t))}catch{}if(who===current&&visible())load()}catch{}}
 document.addEventListener('pointerdown',markSeen,{passive:true,capture:true});
 document.addEventListener('keydown',markSeen,{passive:true,capture:true});
-setInterval(()=>{if(!visible())return;tick();if(ms()-lastPoll>=15000)load()},1000);
+setInterval(()=>{if(!visible())return;tick();if(ms()-lastPoll>=90000)load()},1000);
 if(visible())load();
 })();

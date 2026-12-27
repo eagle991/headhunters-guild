@@ -5,7 +5,7 @@ const manager=r=>r==='leader'||r==='officer';
 const identity=()=>{const m=myGuild();return current?.userId&&m?{who:current,gid:m.guildId,role:m.role,uid:current.userId}:null};
 const same=(a,b)=>a&&b&&a.who===b.who&&a.gid===b.gid&&a.role===b.role;
 const visible=()=>!$('dashboard').hidden&&!document.hidden;
-const eligible=()=>visible()&&identity()&&(!$('homePanel').hidden||manager(identity().role));
+const eligible=()=>visible()&&identity()&&!$('homePanel').hidden;
 const date=t=>{const d=new Date(t);return Number.isFinite(d.getTime())?d.toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК':'—'};
 const money=n=>Number.isFinite(Number(n))?Number(n).toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP':'—';
 function clear(){generation++;scope=null;latest=null;loading=false;expanded=false;lastPoll=0;for(const id of ['homeAuctionMine','homeAuctionPending'])$(id).replaceChildren();for(const id of ['homeAuctionWins','homeAuctionDelivery','homeAuctionBadge','homeAuctionMore'])$(id).hidden=true;$('homeAuctionState').textContent='';$('homeAuctionBadge').textContent='';$('homeAuctionPendingCount').textContent='0';$('homeAuctionRefresh').disabled=false}
@@ -36,8 +36,8 @@ function render(x){
  if(canManage){for(const x of pending)queue.append(card(x.item,x.record,true));if(!pending.length)queue.append(el('p','Нет предметов, ожидающих выдачи.','muted'))}
 }
 async function load(force=false){
- const n=sync();if(!n||!eligible()||loading||(!force&&Date.now()-lastPoll<30000))return;
- // Auction tab has its own 10s polling; the bridge below reuses those results.
+ const n=sync();if(!n||!eligible()||loading||(!force&&Date.now()-lastPoll<90000))return;
+ // Auction tab has its own polling; the bridge below reuses those results.
  if(!$('auctionsPanel').hidden&&!force)return;
  loading=true;const rev=++generation;$('homeAuctionRefresh').disabled=true;
  try{const x=await api('auctionList',{token:token(),guildId:n.gid});if(rev===generation&&same(n,identity())&&x.guildId===n.gid)render(x)}
@@ -47,10 +47,10 @@ async function load(force=false){
 $('homeAuctionRefresh').onclick=()=>load(true);$('homeAuctionOpen').onclick=()=>link(null);
 $('homeAuctionMore').onclick=()=>{expanded=!expanded;if(latest)render(latest)};
 const prevClear=clearHome;clearHome=function(...args){clear();return prevClear(...args)};
-const prevIdentity=showHomeIdentity;showHomeIdentity=function(...args){const result=prevIdentity(...args);sync();if(eligible())load(true);return result};
-const prevSwitch=switchDashboardTab;switchDashboardTab=function(...args){const result=prevSwitch(...args);if(args[0]==='home')load(true);return result};
+const prevIdentity=showHomeIdentity;showHomeIdentity=function(...args){const result=prevIdentity(...args);sync();if(eligible())load();return result};
+const prevSwitch=switchDashboardTab;switchDashboardTab=function(...args){const result=prevSwitch(...args);if(args[0]==='home')load();return result};
 window.RFAuctionHomeUpdate=x=>{const n=sync();if(!n||x.guildId!==n.gid)return;generation++;loading=false;$('homeAuctionRefresh').disabled=false;render(x)};
-setInterval(()=>{if(eligible())load()},30000);
+setInterval(()=>{if(eligible())load()},90000);
 document.addEventListener('visibilitychange',()=>{if(eligible())load()});
 const rfIconsPriorCatalog=renderCatalog;renderCatalog=function(...a){const result=rfIconsPriorCatalog(...a);if(latest&&same(scope,identity())){const last=lastPoll;render(latest);lastPoll=last}return result};
 if(eligible())load(true);

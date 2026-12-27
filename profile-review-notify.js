@@ -19,9 +19,9 @@ function render(n,raw){
  $('homeReviewHint').textContent=ownBlocked?'Из них '+ownBlocked+' — ваша заявка. Её проверит другой офицер или глава.':'Ожидают подтверждения главы или офицера.';
  return true
 }
-function error(n,e){if(!same(n,identity()))return;if(['FORBIDDEN','NO_GUILD','EXPIRED'].includes(e?.code)){clear();denied=n;return}lastPoll=Date.now();if(count)$('homeReviewHint').textContent='Не удалось обновить счётчик. Последнее известное число: '+count+'.'}
+function error(n,e){if(!same(n,identity()))return;if(['FORBIDDEN','NO_GUILD','EXPIRED'].includes(e?.code)){clear();denied=n;return}lastPoll=Date.now();if(count)$('homeReviewHint').textContent=(e?.code==='SERVER_BUSY'?'Сервер занят, обновление позже. ':'Не удалось обновить счётчик. ')+'Последнее известное число: '+count+'.'}
 async function load(force=false){
- const n=sync();if(!n||!eligible()||pending||(!force&&Date.now()-lastPoll<25000))return;
+ const n=sync();if(!n||!eligible()||pending||(!force&&(!$('homePanel').hidden?Date.now()-lastPoll<90000:true)))return;
  const mark=++generation;pending=mark;$('homeReviewRefresh').disabled=true;
  try{const x=await api('profileReviewList',{token:token(),guildId:n.gid,countOnly:true});if(mark===generation&&same(n,identity()))render(n,x)}
  catch(e){if(mark===generation)error(n,e)}
@@ -30,7 +30,7 @@ async function load(force=false){
 $('homeReviewRefresh').onclick=()=>load(true);
 $('homeReviewOpen').onclick=async()=>{
  if(!eligible())return;const n=identity();switchDashboardTab('manage');selectManagementSection('people',false);
- if(!manager(profileData?.guildRole))await loadProfile();else await loadReviews();
+ await loadReviews();
  if(!same(n,identity()))return;
  const section=$('profileReviews');if(!section.hidden){section.scrollIntoView?.({behavior:'smooth',block:'start'});section.focus?.()}
 };

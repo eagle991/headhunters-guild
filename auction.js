@@ -44,6 +44,6 @@ $('aucCreate').onsubmit=e=>{e.preventDefault();const durationHours=Number($('auc
 const previousClear=catalogClear;catalogClear=function(...a){clear();return previousClear(...a)};
 const previousCatalog=renderCatalog;renderCatalog=function(...a){const out=previousCatalog(...a);items();if(visible())load();return out};
 const previousSwitch=switchDashboardTab;switchDashboardTab=function(...a){const out=previousSwitch(...a);if(visible())load();return out};
-setInterval(()=>{if(!visible())return;cards.forEach(updateCard);if(ms()-lastPoll>=10000)load()},1000);
+setInterval(()=>{if(!visible())return;cards.forEach(updateCard);if(ms()-lastPoll>=30000)load()},1000);
 if(visible())load();
 })();

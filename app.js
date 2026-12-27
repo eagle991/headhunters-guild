@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const config=window.RF_CONFIG;
 const SESSION_KEY='rfnext.v2.session', NICK_KEY='rfnext.v2.nickname', GUEST_KEY='rfnext.v2.guest', DASH_TAB_KEY='rfnext.v2.dashboardTab';
-const errors={INVALID:'Проверьте введённые данные.',AUTH:'Неверный позывной или пароль.',RECOVERY:'Неверный позывной или секретная фраза.',TAKEN:'Этот позывной уже занят.',RATE:'Слишком много попыток. Попробуйте позже.',EXPIRED:'Сессия истекла. Войдите снова.',NOT_READY:'Сервер ещё не подключён.',SERVER:'Сервис временно недоступен. Повторите позже.',NETWORK:'Нет связи с сервером. Проверьте подключение и повторите.',INVALID_SECRET:'Пароль должен содержать не менее 10 символов, секретная фраза — не менее 16.'};
+const errors={INVALID:'Проверьте введённые данные.',AUTH:'Неверный позывной или пароль.',RECOVERY:'Неверный позывной или секретная фраза.',TAKEN:'Этот позывной уже занят.',RATE:'Слишком много попыток. Попробуйте позже.',SERVER_BUSY:'Сервер занят. Повторите обновление через минуту.',EXPIRED:'Сессия истекла. Войдите снова.',NOT_READY:'Сервер ещё не подключён.',SERVER:'Сервис временно недоступен. Повторите позже.',NETWORK:'Нет связи с сервером. Проверьте подключение и повторите.',INVALID_SECRET:'Пароль должен содержать не менее 10 символов, секретная фраза — не менее 16.'};
 let busy=false, current=null;
 const iconEdits=new Map();
 const iconValid=x=>typeof x==='string'&&x.length<=24576&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(x);
@@ -71,14 +71,14 @@ const managementAllowed=key=>!!managementRole&&(!['catalog','settings'].includes
 function selectManagementSection(key,load=true){
  if(!managementRole)return;if(!Object.hasOwn(managementSections,key)||!managementAllowed(key))key='people';manageChoice=key;
  for(const [k,[bid,pid]] of Object.entries(managementSections)){const allowed=managementAllowed(k),active=allowed&&k===key;$(bid).hidden=!allowed;$(pid).hidden=!active;$(bid).classList.toggle('active',active);$(bid).setAttribute('aria-pressed',String(active))}
- if(!$('managePanel').hidden){window.RFCatalogNavChanged?.();if(load&&key==='raids')loadRaids();if(load&&key==='people'&&['leader','officer'].includes(profileData?.guildRole))loadReviews()}
+ if(!$('managePanel').hidden){window.RFCatalogNavChanged?.();if(key==='raids')window.RFAbsenceTabChanged?.();if(load&&key==='raids')loadRaids();if(load&&key==='people'){loadReviews();loadKicks()}}
 }
 for(const [key,[button]] of Object.entries(managementSections))$(button).onclick=()=>selectManagementSection(key);
 function setManagementRole(role){
  const prior=managementRole;managementRole=['leader','officer'].includes(role)?role:null;
- $('manageTab').hidden=!managementRole;
+ $('manageTab').hidden=!managementRole;$('profileReviews').hidden=!managementRole;
  $('managementRoleLabel').textContent=managementRole==='leader'?'Доступ: глава гильдии':managementRole==='officer'?'Доступ: офицер гильдии':'';
- if(managementRole){if(prior!==managementRole)selectManagementSection(manageChoice,false)}else{manageChoice='people';for(const [bid,pid] of Object.values(managementSections)){$(bid).hidden=true;$(pid).hidden=true}kickRevision++;$('kickRequests').replaceChildren();$('kickTarget').replaceChildren();if(!$('managePanel').hidden)switchDashboardTab('home')}
+ if(managementRole){if(prior!==managementRole)selectManagementSection(manageChoice,false)}else{manageChoice='people';for(const [bid,pid] of Object.values(managementSections)){$(bid).hidden=true;$(pid).hidden=true}kickRevision++;resetManagerReads();$('kickRequests').replaceChildren();$('kickTarget').replaceChildren();if(!$('managePanel').hidden)switchDashboardTab('home')}
 }
 function syncTaskNavigation(m){
  const active=!!m&&m.status!=='suspended'&&current&&current.role!=='guest',key=active?m.guildId+'|'+m.role:null,changed=key!==taskGuildKey;
@@ -142,6 +142,20 @@ async function loadRanking(){
 for(const [key,button] of rankFields)$(button).onclick=()=>{rankingDirection=rankingSort===key?-rankingDirection:-1;rankingSort=key;renderRanking()};
 $('rankingRefresh').onclick=loadRanking;
 let kickRevision=0,kickBusy=false,adminRevision=0,adminData=null,adminBusy=false;
+const managerListReads={review:null,kick:null};
+function managerListScope(){const m=myGuild();if(!current||!m||m.role!==managementRole||!['leader','officer'].includes(m.role))return null;return {who:current,gid:m.guildId,role:m.role}}
+function resetManagerReads(kind){for(const k of kind?[kind]:['review','kick']){managerListReads[k]=null;$(k==='review'?'reviewsRefresh':'kickRefresh').disabled=false}}
+function managerListVisible(){return !$('dashboard').hidden&&!$('managePanel').hidden&&!$('managePeoplePane').hidden&&!document.hidden}
+function currentManagerRead(kind,entry){const now=managerListScope();return managerListReads[kind]===entry&&now&&entry.who===now.who&&entry.gid===now.gid&&entry.role===now.role}
+function managerListRead(kind,force,fn){
+ const n=managerListScope();if(!n||!managerListVisible())return Promise.resolve();
+ let entry=managerListReads[kind];if(!entry||entry.who!==n.who||entry.gid!==n.gid||entry.role!==n.role){entry={...n,at:0,backoff:0,flight:null};managerListReads[kind]=entry;if(kind==='review')$('reviewList').replaceChildren();else{$('kickRequests').replaceChildren();$('kickTarget').replaceChildren()}}
+ if(entry.flight)return entry.flight;
+ if(entry.backoff>Date.now()||entry.at&&Date.now()-entry.at<(force?10000:60000))return Promise.resolve();
+ const button=$(kind==='review'?'reviewsRefresh':'kickRefresh');button.disabled=true;
+ entry.flight=(async()=>{try{await fn(entry)}finally{if(currentManagerRead(kind,entry)){entry.flight=null;button.disabled=false}}})();return entry.flight;
+}
+
 const modErrors={FORBIDDEN:'Недостаточно прав или неверное подтверждение.',INVALID_REASON:'Укажите причину от 2 до 500 символов.',KICK_PENDING:'Уже есть открытая заявка на этого участника.',ALREADY_VOTED:'Вы уже проголосовали.',TRANSFER_FIRST:'Сначала передайте руководство активной гильдией.',GUILD_TAKEN:'Название гильдии уже занято.',INVALID_GUILD:'Проверьте название и описание гильдии.'};
 function modError(e){return modErrors[e?.code]||failure(e)}
 function renderKicks(x){
@@ -162,19 +176,20 @@ function renderKicks(x){
  }
  if(!(x.requests||[]).length)list.append(el('p','Заявок пока нет.','muted'));
 }
-async function loadKicks(){
+function loadKicks(force=false){if(kickBusy)return Promise.resolve();return managerListRead('kick',force===true,loadKicksFetch)}
+async function loadKicksFetch(entry){
  if(!current||!managementRole)return;const who=current,rev=++kickRevision;
  $('kickState').textContent='Загрузка…';
- try{const x=await api('kickList',{token:token()});if(who===current&&rev===kickRevision&&managementRole){renderKicks(x);$('kickState').textContent=''}}
- catch(e){if(who===current&&rev===kickRevision)$('kickState').textContent=modError(e)}
+ try{const x=await api('kickList',{token:token()});if(who===current&&rev===kickRevision&&currentManagerRead('kick',entry)){entry.at=Date.now();entry.backoff=0;renderKicks(x);$('kickState').textContent=''}}
+ catch(e){if(who===current&&rev===kickRevision&&currentManagerRead('kick',entry)){entry.backoff=Date.now()+45000;$('kickState').textContent=modError(e)}}
 }
 async function kickAction(action,payload,success){
  if(kickBusy||!current||!managementRole)return;const who=current;const rev=++kickRevision;kickBusy=true;
- try{const x=await api(action,{...payload,token:token()});if(who!==current||rev!==kickRevision||!managementRole)return;renderKicks(x);$('kickReason').value='';$('kickState').textContent=success;loadRanking();loadGuilds()}
+ try{const x=await api(action,{...payload,token:token()});if(who!==current||rev!==kickRevision||!managementRole)return;resetManagerReads('kick');$('kickRefresh').disabled=false;renderKicks(x);$('kickReason').value='';$('kickState').textContent=success;loadRanking();loadGuilds()}
  catch(e){if(who===current&&rev===kickRevision)$('kickState').textContent=modError(e)}
  finally{kickBusy=false}
 }
-$('kickRefresh').onclick=loadKicks;
+$('kickRefresh').onclick=()=>loadKicks(true);
 $('kickForm').onsubmit=e=>{e.preventDefault();const targetId=$('kickTarget').value,reason=$('kickReason').value;if(!targetId||!reason.trim())return;if(managementRole==='leader'&&!window.confirm('Исключить участника из гильдии? Его аккаунт и история сохранятся.'))return;kickAction('kickRequest',{targetId,reason},managementRole==='leader'?'Участник исключён.':'Заявка создана; ваш голос за учтён.')};
 const adminLabels={active:'Активен',blocked:'Заблокирован',deleted:'Удалён в архив',suspended:'Приостановлена'};
 function clearAdmin(){adminRevision++;adminData=null;adminBusy=false;$('adminTab').hidden=true;$('adminUsers').replaceChildren();$('adminGuilds').replaceChildren();$('adminAudit').replaceChildren();$('adminSearch').value=''}
@@ -417,11 +432,37 @@ function failure(e){return errors[e&&e.code]||errors.NETWORK}
 function err(code){const e=new Error(code);e.code=code;return e}
 // Only share concurrent, identical read requests. No completed response or token is persisted.
 const RF_READ_INFLIGHT=new Map();let rfReadEpoch=0;
-const RF_READ_ACTIONS=new Set(['health','guildList','guildCatalog','memberDirectory','memberHistory','personalThemeGet','siteThemeGet','guildRanking','guildAbsenceList','guildDirectAwardList','guildContactList','guildScheduleList']);
+const RF_READ_ACTIONS=new Set(['health','guildList','guildCatalog','memberDirectory','memberHistory','personalThemeGet','siteThemeGet','guildRanking','guildAbsenceList','guildDirectAwardList','guildContactList','guildScheduleList','profileGet','profileReviewList','profileReviewImage','kickList','raidList','raidAttendanceHistory','raidImage','raidLootList','guildDkpSummary','auctionList','diceList','guildElectionList','guildNotificationList','adminList','adminLogList','gameReferenceList']);
+// Apps Script serializes requests by a shared lock. Keep one authenticated request in flight per tab;
+// writes and interactive lists jump ahead of queued background reads. Never replay a mutation.
+const rfTransportQueue=[];let rfTransportActive=false;
+const RF_FOREGROUND_READS=new Set(['guildList','profileGet','profileReviewList','profileReviewImage','kickList','guildDkpSummary','raidImage','raidList','raidAttendanceHistory','raidLootList']);
+const RF_PAUSED_READS=new Set(['profileReviewList','kickList','guildAbsenceList','guildNotificationList','auctionList','diceList','guildElectionList','guildDkpSummary']);
+let rfPauseIdentity=null;const rfReadPause=new Map();
+function rfResetReadPause(){if(rfPauseIdentity!==current){rfPauseIdentity=current;rfReadPause.clear()}}
+function rfTransport(action,payload,read){
+ // Public health/theme, login and initial session checks do not share the authenticated dashboard queue.
+ if(!payload.token||!current||action==='session')return apiRaw(action,payload);
+ const priority=read?(RF_FOREGROUND_READS.has(action)&&!(action==='profileReviewList'&&payload.countOnly)?1:2):0;
+ return new Promise((resolve,reject)=>{rfTransportQueue.push({action,payload,read,who:current,priority,resolve,reject});rfPumpTransport()});
+}
+function rfPumpTransport(){
+ if(rfTransportActive)return;
+ while(rfTransportQueue.length){
+  let at=0;for(let i=1;i<rfTransportQueue.length;i++)if(rfTransportQueue[i].priority<rfTransportQueue[at].priority)at=i;
+  const j=rfTransportQueue.splice(at,1)[0];if(j.who!==current){j.reject(err('EXPIRED'));continue}
+  rfResetReadPause();if(j.read&&RF_PAUSED_READS.has(j.action)&&(rfReadPause.get(j.action)||0)>Date.now()){j.reject(err('SERVER_BUSY'));continue}
+  rfTransportActive=true;
+  apiRaw(j.action,j.payload).then(j.resolve,e=>{
+   if(j.read&&e?.code==='RATE'){if(j.who===current&&RF_PAUSED_READS.has(j.action))rfReadPause.set(j.action,Date.now()+45000);j.reject(err('SERVER_BUSY'))}else j.reject(e);
+  }).finally(()=>{rfTransportActive=false;rfPumpTransport()});return;
+ }
+}
+
 async function api(action,payload={}){
- if(!RF_READ_ACTIONS.has(action)){rfReadEpoch++;return apiRaw(action,payload)}
+ if(!RF_READ_ACTIONS.has(action)){rfReadEpoch++;return rfTransport(action,payload,false)}
  const key=JSON.stringify([rfReadEpoch,action,payload]);let pending=RF_READ_INFLIGHT.get(key);
- if(!pending){pending=apiRaw(action,payload);RF_READ_INFLIGHT.set(key,pending);const clear=()=>{if(RF_READ_INFLIGHT.get(key)===pending)RF_READ_INFLIGHT.delete(key)};pending.then(clear,clear)}
+ if(!pending){pending=rfTransport(action,payload,true);RF_READ_INFLIGHT.set(key,pending);const clear=()=>{if(RF_READ_INFLIGHT.get(key)===pending)RF_READ_INFLIGHT.delete(key)};pending.then(clear,clear)}
  // Independent copies preserve existing callers' object ownership.
  const data=await pending;return JSON.parse(JSON.stringify(data));
 }
@@ -556,7 +597,7 @@ let previewUrls={stats:null,hud:null};
 let recognized={stats:null,hud:null},correctedOrder=false;
 function clearProfileFiles(){
  if($('screenshotDialog').open)$('screenshotDialog').close();$('zoomImage').removeAttribute('src');
- profileRevision++;reviewRevision++;profileBusy=false;recognized={stats:null,hud:null};correctedOrder=false;
+ profileRevision++;reviewRevision++;resetManagerReads('review');$('reviewsRefresh').disabled=false;profileBusy=false;recognized={stats:null,hud:null};correctedOrder=false;
  for(const kind of ['stats','hud']){
   fileGeneration[kind]++;
   if(previewUrls[kind])URL.revokeObjectURL(previewUrls[kind]);previewUrls[kind]=null;files[kind]=null;
@@ -588,8 +629,8 @@ function renderProfile(data){
  if(p?.status==='pending')$('profileForm').hidden=true;
  $('profileSave').textContent=data.guildRole?'Отправить на проверку →':'Сохранить →';
  for(const [key,field] of PROFILE_FIELDS)$(field).value=(p?.status==='rejected'?p:data.profile)?.[key]??'';
- $('profileReviews').hidden=!['leader','officer'].includes(data.guildRole);
- if(!$('profileReviews').hidden)loadReviews();
+ $('profileReviews').hidden=!managementRole;
+ if(!$('profileReviews').hidden&&managerListVisible())loadReviews();
 }
 async function loadProfile(){
  if(!current||current.role==='guest')return;
@@ -683,17 +724,18 @@ async function submitProfile(e){
  }catch(e){if(who===current&&rev===profileRevision)message(profileError(e),true,'profileMessage')}
  finally{profileSetBusy(false)}
 }
-async function loadReviews(){
+function loadReviews(force=false){return managerListRead('review',force===true,loadReviewsFetch)}
+async function loadReviewsFetch(entry){
  const who=current,rev=++reviewRevision;const list=$('reviewList');list.replaceChildren(el('p','Загрузка заявок…','muted'));message('',false,'reviewMessage');
  try{
-  const r=await api('profileReviewList',{token:token()});if(who!==current||rev!==reviewRevision)return;
-  list.replaceChildren();if(!r.reviews.length)list.append(el('p','Нет заявок на проверку.','muted'));
+  const r=await api('profileReviewList',{token:token()});if(who!==current||rev!==reviewRevision||!currentManagerRead('review',entry))return;
+  entry.at=Date.now();entry.backoff=0;list.replaceChildren();if(!r.reviews.length)list.append(el('p','Нет заявок на проверку.','muted'));
   for(const a of r.reviews){
    const card=el('article',undefined,'guild-card'),grid=el('div',undefined,'profile-summary');
    card.append(el('strong',a.nickname),grid);profileGrid(grid,a);const pics=el('div',undefined,'review-images');const actions=el('div',undefined,'guild-actions');
    const manual=a.evidence==='manual',partial=a.evidence==='partial';const approve=guildBtn('Подтвердить',()=>{if(manual&&!window.confirm('Подтвердить характеристики '+a.nickname+' без скриншотов? Цифры введены вручную.'))return;return decideProfile(a.id,'approve',card)});const reject=guildBtn('Отклонить',()=>decideProfile(a.id,'reject',card));
-   const selfBlocked=a.own&&profileData.guildRole!=='leader';
-   const ownLeader=a.own&&profileData.guildRole==='leader';
+   const selfBlocked=a.own&&entry.role!=='leader';
+   const ownLeader=a.own&&entry.role==='leader';
    approve.disabled=selfBlocked||partial||(!manual&&!ownLeader);reject.disabled=selfBlocked;
    if(manual)card.append(el('p','Ручной ввод · без скриншотов. Проверьте цифры; можно отклонить и попросить повторную заявку со снимками.','hint'));else if(partial)card.append(el('p','К заявке приложены не все снимки. Отклоните и попросите повторную отправку.','hint'));else if(ownLeader)card.append(el('p','Ты глава гильдии: можешь подтвердить или отклонить свои данные сразу. Скриншоты можно открыть для сверки.','hint'));else if(!selfBlocked)card.append(el('p','Для подтверждения открой оба снимка. Отклонить заявку можно сразу.','hint'));
    const open=guildBtn('Посмотреть оба скриншота',async()=>{
@@ -709,23 +751,25 @@ async function loadReviews(){
    if(!manual&&!partial)actions.append(open);actions.append(approve,reject);if(selfBlocked)card.append(el('p','Свою заявку офицер передаёт другому проверяющему.','hint'));
    card.append(pics,actions);list.append(card);
   }
- }catch(e){if(who===current&&rev===reviewRevision)list.replaceChildren(el('p',profileError(e),'message error'))}
+ }catch(e){if(who===current&&rev===reviewRevision&&currentManagerRead('review',entry)){entry.backoff=Date.now()+45000;list.replaceChildren(el('p',profileError(e),'message error'))}}
 }
 async function decideProfile(id,decision,card){
  const who=current;const prev=[...card.querySelectorAll('button')].map(b=>[b,b.disabled]);for(const [b] of prev)b.disabled=true;message('Сохраняем решение…',false,'reviewMessage');
- try{const r=await api('profileDecide',{token:token(),reviewId:id,decision});if(who!==current)return;await loadProfile();message(r.cleanupPending?'Подтверждено. Очистка снимков повторится.':decision==='approve'?'Данные подтверждены.':'Заявка отклонена. Подтверждённые данные не изменились.',false,'reviewMessage')}
+ try{const r=await api('profileDecide',{token:token(),reviewId:id,decision});if(who!==current)return;resetManagerReads('review');$('reviewsRefresh').disabled=false;await loadProfile();message(r.cleanupPending?'Подтверждено. Очистка снимков повторится.':decision==='approve'?'Данные подтверждены.':'Заявка отклонена. Подтверждённые данные не изменились.',false,'reviewMessage')}
  catch(e){if(who===current){message('Решение не сохранено: '+profileError(e),true,'reviewMessage');for(const [b,wasDisabled] of prev)b.disabled=wasDisabled}}
 }
 $('profileEditToggle').onclick=profileEditing;
 $('profileRefresh').onclick=()=>{if(!profileBusy){clearProfileFiles();loadProfile()}};
 $('statsFile').onchange=()=>selectScreenshot('stats');$('hudFile').onchange=()=>selectScreenshot('hud');
 $('profileForm').onsubmit=submitProfile;
-$('reviewsRefresh').onclick=loadReviews;
-$('profileWithdraw').onclick=async()=>{if(profileBusy||!profileData?.latest)return;profileSetBusy(true);try{const r=await api('profileWithdraw',{token:token(),reviewId:profileData.latest.id});renderProfile({...r,guildRole:profileData.guildRole,guildName:profileData.guildName});message('Заявка отозвана.',false,'profileMessage')}catch(e){message(profileError(e),true,'profileMessage')}finally{profileSetBusy(false)}};
+$('reviewsRefresh').onclick=()=>loadReviews(true);
+$('profileWithdraw').onclick=async()=>{if(profileBusy||!profileData?.latest)return;profileSetBusy(true);try{const r=await api('profileWithdraw',{token:token(),reviewId:profileData.latest.id});resetManagerReads('review');renderProfile({...r,guildRole:profileData.guildRole,guildName:profileData.guildName});message('Заявка отозвана.',false,'profileMessage')}catch(e){message(profileError(e),true,'profileMessage')}finally{profileSetBusy(false)}};
 // Guild catalogs and an auction placeholder.
 let catalogData=null,catalogGuildId=null,catalogRevision=0,catalogBusy=false,catalogItemEdit=null,catalogSkillEdit=null;
 const catalogMessages={NO_GUILD:'Вступите в гильдию, чтобы пользоваться каталогами.',INVALID_ICON:'Неверная иконка. Загрузите другое изображение.',INVALID_CATALOG:'Проверьте название, тип или выбранную запись.',CATALOG_EXISTS:'Такая запись уже существует.',FORBIDDEN:'Недостаточно прав.',RATE:'Слишком много изменений, попробуйте позже.',INVALID_DATE:'Проверьте начальную и конечную дату.'};
-function catalogStatus(s,error=false){for(const id of ['catalogOwnState','catalogGuildState','catalogManagerState','catalogAuctionState','catalogItemsState','manageLootState'])message(s,error,id)}
+const RF_CATALOG_STATUS_IDS=['catalogOwnState','catalogGuildState','catalogManagerState','catalogAuctionState','catalogItemsState','manageLootState'];
+function catalogStatusTarget(){if(activeDashboardTab==='character')return 'catalogOwnState';if(activeDashboardTab==='guild')return 'catalogGuildState';if(activeDashboardTab==='items')return 'catalogItemsState';if(activeDashboardTab==='auctions')return 'catalogAuctionState';if(activeDashboardTab==='manage')return manageChoice==='catalog'?'catalogManagerState':manageChoice==='loot'?'manageLootState':null;return null}
+function catalogStatus(s,error=false,target=catalogStatusTarget()){if(!s){for(const id of RF_CATALOG_STATUS_IDS)message('',false,id);return}if(RF_CATALOG_STATUS_IDS.includes(target))message(s,error,target)}
 function catalogResetForm(kind){iconReset(kind==='item'?'itemIcon':'skillIcon',null);
  if(kind==='item'){catalogItemEdit=null;for(const id of ['guildItemName','guildItemSlot','guildItemTier','guildItemDescription'])$(id).value='';$('guildItemSubmit').textContent='Добавить предмет';$('guildItemReset').hidden=true}
  else{catalogSkillEdit=null;for(const id of ['guildSkillName','guildSkillDescription'])$(id).value='';$('guildSkillType').value='active';$('guildSkillSubmit').textContent='Добавить навык';$('guildSkillReset').hidden=true}
@@ -849,9 +893,9 @@ async function loadCatalog(){
  catch(e){if(who===current&&id===catalogGuildId&&rev===catalogRevision){if(['NO_GUILD','FORBIDDEN'].includes(e?.code))catalogClear();catalogStatus(catalogMessages[e?.code]||failure(e),true)}}
 }
 async function catalogMutate(action,payload,success,clearKind){
- if(catalogBusy||!current||!catalogGuildId)return false;const who=current,id=catalogGuildId,rev=++catalogRevision;catalogBusy=true;
- try{const x=await api(action,{...payload,token:token(),guildId:id,compactReports:1});if(who!==current||id!==catalogGuildId||rev!==catalogRevision)return false;catalogBusy=false;if(clearKind)catalogResetForm(clearKind);renderCatalog(x);catalogStatus(success);return true}
- catch(e){if(who===current&&id===catalogGuildId&&rev===catalogRevision){catalogStatus(catalogMessages[e?.code]||failure(e),true);if(['NO_GUILD','FORBIDDEN'].includes(e?.code)){catalogClear();catalogStatus(catalogMessages[e.code],true)}}return false}
+ if(catalogBusy||!current||!catalogGuildId)return false;const who=current,id=catalogGuildId,rev=++catalogRevision;catalogBusy=true;const statusTarget=catalogStatusTarget();
+ try{const x=await api(action,{...payload,token:token(),guildId:id,compactReports:1});if(who!==current||id!==catalogGuildId||rev!==catalogRevision)return false;catalogBusy=false;if(clearKind)catalogResetForm(clearKind);renderCatalog(x);catalogStatus(success,false,statusTarget);return true}
+ catch(e){if(who===current&&id===catalogGuildId&&rev===catalogRevision){catalogStatus(catalogMessages[e?.code]||failure(e),true,statusTarget);if(['NO_GUILD','FORBIDDEN'].includes(e?.code)){catalogClear();catalogStatus(catalogMessages[e.code],true,statusTarget)}}return false}
  finally{if(who===current&&id===catalogGuildId&&rev===catalogRevision)catalogBusy=false}
 }
 for(const id of ['catalogOwnRefresh','catalogGuildRefresh','catalogManagerRefresh','catalogAuctionRefresh'])$(id).onclick=()=>loadCatalog();
