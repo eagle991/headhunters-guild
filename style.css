@@ -119,3 +119,6 @@ html{background:var(--bg)}body{background:radial-gradient(ellipse at 70% 0,#2949
 /* direct awards */
 .direct-award-panel{margin-block:14px}.direct-award-item{display:flex;gap:8px;align-items:center;min-height:20px}.direct-award-item .catalog-icon{width:44px;height:44px;object-fit:contain}.direct-award-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.direct-award-filters input,.direct-award-filters select{min-width:0;width:100%}.direct-award-row{display:flex;gap:9px;align-items:flex-start;flex-wrap:wrap}.direct-award-row-main{flex:1 1 200px;min-width:0}.direct-award-row .catalog-icon{width:44px;height:44px;object-fit:contain}.direct-award-row p{margin:5px 0}.direct-award-row .member-link{margin-block:5px}
 @media(max-width:540px){.direct-award-filters{grid-template-columns:1fr}}
+
+/* game reference */
+.game-ref-color{display:flex;align-items:center;gap:6px}.game-ref-swatch{display:inline-block;width:16px;height:16px;border:1px solid currentColor;border-radius:4px}.game-ref-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(max-width:540px){.game-ref-filters{grid-template-columns:1fr}}

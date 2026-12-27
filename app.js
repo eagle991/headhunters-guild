@@ -313,7 +313,7 @@ function showDashboard(user,restore=false){guildData=null;clearHome();showGuildI
  message('',false,'dashboardMessage');
  const guildLoad=loadGuilds();
  $('homeTab').hidden=guest;$('characterTab').hidden=guest;$('raidsTab').hidden=guest;$('homeNickname').textContent=user.nickname||'—';clearProfileFiles();
- const selected=guest?'guild':requested==='home'||requested==='character'||requested==='guild'||requested==='raids'||requested==='auctions'||(requested==='admin'&&user.role==='admin')?requested:'home';
+ const selected=guest?'guild':requested==='home'||requested==='character'||requested==='guild'||requested==='raids'||requested==='auctions'||requested==='reference'||(requested==='admin'&&user.role==='admin')?requested:'home';
  switchDashboardTab(selected);const navAtRestore=navRevision;
  if(!guest){loadProfile();if(selected==='raids')loadRaids();if(selected==='admin')loadAdmin();if(requested==='manage')guildLoad.then(()=>{if(current===user&&managementRole&&navRevision===navAtRestore){switchDashboardTab('manage');loadKicks()}})}
 
@@ -643,7 +643,7 @@ function catalogLine(kind,x,manager=false){
  if(meta)c.append(el('p',meta,'muted'));if(x.description)c.append(el('p',x.description,'guild-description'));
  if(manager){const a=el('div',undefined,'guild-actions');
  a.append(catalogButton('Редактировать',()=>catalogEdit(kind,x)),catalogButton(x.status==='active'?'Архивировать':'Восстановить',()=>catalogMutate('guildCatalogStatus',{kind,id:x.id,active:x.status!=='active'},'Каталог обновлён.')));c.append(a)}
- return c;
+ if(x.reference){const r=x.reference,p=el('p',undefined,'hint game-ref-color');if(/^#[0-9A-Fa-f]{6}$/.test(r.colorHex||'')){const sw=el('span',undefined,'game-ref-swatch');sw.style.backgroundColor=r.colorHex;sw.setAttribute('aria-hidden','true');p.append(sw)}p.append(el('span','Цвет игры: '+(r.colorLabel||r.colorHex||'не подтверждён')+(!r.colorHex&&r.colorLabel?' · оттенок не подтверждён':'')+(r.rarity?' · '+r.rarity:'')+(r.prime===true?' · Prime':'')));c.append(p);} /* RF_REF_COLOR_PROVENANCE */ return c;
 }
 function auctionFields(){const custom=$('auctionPeriod').value==='custom';$('auctionCustomDates').hidden=!custom;$('auctionFrom').required=custom;$('auctionTo').required=custom;$('auctionMinimum').disabled=$('auctionMode').value!=='threshold'}
 function renderAuctionRules(data){
