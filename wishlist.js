@@ -23,7 +23,7 @@ function drawMember(){
 }
 function draw(x){data=x;if(!currentScope()){clear();return}
  $('ownWishlistPanel').hidden=false;$('guildWishlistPanel').hidden=false;
- const list=$('ownWishlistRows');list.replaceChildren();for(const i of activeItems().filter(i=>i.wantedByMe))list.append(catalogLine('item',i));if(!list.children.length)list.append(el('p','Отметьте интересующие предметы в каталоге гильдии или аукционов.','muted'));
+ const list=$('ownWishlistRows');list.replaceChildren();const own=activeItems().filter(i=>i.wantedByMe);if(own.length)list.append(rfPublicCatalogTable('Мои желаемые предметы',own.map(x=>rfPublicCatalogRow(x))));else list.append(el('p','Отметьте интересующие предметы в каталоге гильдии или аукционов.','muted'));
  const sel=$('guildWishlistMember'),old=sel.value,members=x.wishlistMembers||[];sel.replaceChildren();const all=el('option','Все участники');all.value='';sel.append(all);for(const m of members){const o=el('option',m.nickname+' · '+m.wantedItemIds.length);o.value=m.userId;sel.append(o)}if(members.some(m=>m.userId===old))sel.value=old;else sel.value='';drawMember()
 }
 function wishControls(x){const wrap=el('div'),label=el('label',undefined,'wish-check'),box=el('input');box.type='checkbox';box.checked=!!x.wantedByMe;box.disabled=catalogBusy;box.setAttribute('aria-label','Хочу получить '+rfItemShort(x));label.append(box,el('span','Хочу получить'));wrap.append(label);

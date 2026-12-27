@@ -1470,3 +1470,22 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 #dashboard #homeRanking .ranking-profession .rf-entity-title{display:flex;align-items:center;gap:4px;line-height:1.25;font-size:12px;overflow-wrap:anywhere}
 #dashboard #homeRanking .ranking-profession .catalog-icon{width:24px;height:24px;flex:0 0 24px}
 #dashboard #homeRanking .unconfirmed .ranking-nick,#dashboard #homeRanking .unconfirmed .ranking-profession,#dashboard #homeRanking .unconfirmed .ranking-compare{opacity:1}
+
+/* Public item and equipment tables, no oversized individual cards. */
+#dashboard :is(#guildGearCatalog,#catalogAuctionItems,#ownWishlistRows,#guildGearReport,#guildGearMembers,#equipmentReportRows){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
+#dashboard .rf-public-items-scroll{display:block;width:100%;max-width:100%;min-width:0;overflow-x:auto;grid-column:1/-1}
+#dashboard .rf-public-items-table{width:100%;border-collapse:collapse;min-width:480px;font-size:13px;line-height:1.35;table-layout:auto}
+#dashboard .rf-public-items-table :is(th,td){text-align:left;vertical-align:middle;padding:5px 8px;border-bottom:1px solid var(--line);white-space:normal;overflow-wrap:anywhere}
+#dashboard .rf-public-items-table th{font-weight:700;color:var(--ink)}
+#dashboard .rf-public-items-table .rf-entity-title{display:flex;align-items:center;gap:7px;min-width:0;font:inherit;font-weight:650;line-height:1.28}
+#dashboard .rf-public-items-table .catalog-icon{width:42px;height:42px;flex:0 0 42px;object-fit:contain}
+#dashboard .rf-public-items-table :is(.catalog-item-meta,.catalog-item-color){margin:1px 0 0 49px;line-height:1.25;font-size:11px}
+#dashboard .rf-public-items-table .wish-check{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.25;margin:0;padding:0}
+#dashboard .rf-public-items-table .wish-check input{width:16px;height:16px;flex:0 0 16px;margin:0}
+#dashboard .rf-public-items-table .wish-people,#dashboard .rf-public-items-table .wish-interested{margin:2px 0;padding:0;font-size:11px;line-height:1.25}
+#dashboard .rf-public-items-table .item-owners-link{width:30px;min-width:30px;height:30px;min-height:30px;padding:4px;box-shadow:none}
+#dashboard .rf-public-items-table .rf-public-item-owner{width:58px;text-align:center}
+#dashboard .rf-public-items-table .rf-public-item-name{min-width:140px}
+#dashboard #guildGearMembers>.gear-member-table-details{display:block;margin:0;padding:3px 0;border:0;border-bottom:1px solid var(--line);background:transparent;box-shadow:none}
+#dashboard #guildGearMembers>.gear-member-table-details>summary{padding:4px 0;cursor:pointer}
+@media(max-width:600px){#dashboard .rf-public-items-table{min-width:435px;font-size:12px}#dashboard .rf-public-items-table :is(th,td){padding:4px 5px}#dashboard .rf-public-items-table .catalog-icon{width:36px;height:36px;flex-basis:36px}#dashboard .rf-public-items-table :is(.catalog-item-meta,.catalog-item-color){margin-left:41px}}

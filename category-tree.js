@@ -39,10 +39,10 @@ function drawItems(only){
   let state=itemCards.get(fid);if(!state){state={choice:null,nodes:new Map()};itemCards.set(fid,state)}
   if(state.choice===choice)continue;
   const items=matchingItems(choice,manage),cards=items.map(x=>{
-   if(!state.nodes.has(x.id))state.nodes.set(x.id,manage?rfAdminCatalogRow('item',x):catalogLine('item',x,false,lid==='catalogAuctionItems'));
+   if(!state.nodes.has(x.id))state.nodes.set(x.id,manage?rfAdminCatalogRow('item',x):rfPublicCatalogRow(x,lid==='catalogAuctionItems'));
    return state.nodes.get(x.id)
   });
-  container.replaceChildren(...(manage?[rfAdminCatalogTable('item',cards)]:(cards.length?cards:[el('p','В выбранном разделе нет предметов.','muted')])));
+  container.replaceChildren(manage?rfAdminCatalogTable('item',cards):rfPublicCatalogTable(lid==='catalogAuctionItems'?'Каталог аукциона':'Каталог предметов гильдии',cards));
   state.choice=choice;
  }
 }
@@ -103,10 +103,7 @@ const prevReset=catalogResetForm;catalogResetForm=function(kind){const out=prevR
 const prevRender=renderCatalog;renderCatalog=function(...args){const out=prevRender(...args);draw(args[0]);return out};
 // Preserve all existing fields and icon compression; inject only category assignment.
 const prevMutate=catalogMutate;catalogMutate=function(action,payload,...args){if(action==='guildItemSave')payload={...payload,categoryId:$('guildItemCategory').value||null,colorId:$('guildItemColor').value||null};return Promise.resolve(prevMutate(action,payload,...args)).finally(()=>drawItems())};
-function comparison(rowsId,targetId){const report=eqCurrent?.equipment?.reports.find(x=>x.itemId===$(targetId).value);if(!report)return;const labels={lower:'Ниже целевого тира',equal:'Тот же тир',higher:'Выше целевого тира',different_category:'Другая ветка раздела',unknown:'Тир не определён'};[...$(rowsId).children].forEach((box,i)=>{const r=report.rows[i];if(!r?.item)return;box.append(tierBadge(r.item.tier,r.color,r.colorLabel,r.colorHex),el('p',(r.categoryPath?r.categoryPath+' · ':'')+(labels[r.tierRelation]||'Тир не определён')+(r.tierRelation==='equal'?' · '+({lower:'Цвет слабее',higher:'Цвет сильнее',equal:'Равная сила цвета',unknown:'Сила цвета не определена'}[r.strengthRelation]||'Сила цвета не определена'):''),'hint'))})}
 const prevEqRender=eqRender;eqRender=function(dataIn){const result=prevEqRender(dataIn);for(const select of $('ownEquipmentRows').querySelectorAll('select'))for(const o of select.options){const item=(dataIn.items||[]).find(i=>i.id===o.value);if(item)o.textContent=rfItemShort(item,null,dataIn.items)}return result};
-const prevEq=eqRenderReport;eqRenderReport=function(...args){const result=prevEq(...args);comparison('equipmentReportRows','equipmentTarget');return result};
-const prevGear=renderGuildGearReport;renderGuildGearReport=function(...args){const result=prevGear(...args);comparison('guildGearReport','guildGearTarget');return result};
 $('guildGearTarget').onchange=renderGuildGearReport;$('equipmentTarget').onchange=eqRenderReport;
 window.RFCatalogTreeOwnsLists=true;if(catalogData)draw(catalogData);else clear();
 })();
