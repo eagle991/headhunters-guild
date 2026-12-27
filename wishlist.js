@@ -6,11 +6,25 @@ const currentScope=()=>current&&current.role!=='guest'&&catalogGuildId&&data?.gu
 function clear(){data=null;for(const id of ['ownWishlistPanel','guildWishlistPanel'])$(id).hidden=true;for(const id of ['ownWishlistRows','guildWishlistRows','guildWishlistMember'])$(id).replaceChildren()}
 function itemDetails(x){const c=el('article',undefined,'guild-card wish-compact-card');c.append(rfEntityTitle(rfItemShort(x),x));const owners=window.RFItemOwnersButton?.(x);if(owners)c.append(owners);return c}
 function memberRows(uid){const person=data?.wishlistMembers?.find(m=>m.userId===uid);if(!person)return [];const wanted=new Set(person.wantedItemIds);return activeItems().filter(i=>wanted.has(i.id))}
-function drawMember(){const list=$('guildWishlistRows');list.replaceChildren();if(!currentScope())return;for(const x of memberRows($('guildWishlistMember').value))list.append(itemDetails(x));if(!list.children.length)list.append(el('p','Нет отмеченных предметов.','muted'))}
+function drawMember(){
+ const list=$('guildWishlistRows');list.replaceChildren();if(!currentScope())return;
+ const selected=$('guildWishlistMember').value,wanted=new Map();
+ for(const m of data.wishlistMembers||[])for(const id of new Set(m.wantedItemIds||[])){if(!wanted.has(id))wanted.set(id,[]);wanted.get(id).push(m)}
+ const rows=activeItems().filter(x=>(wanted.get(x.id)||[]).length&&(!selected||wanted.get(x.id).some(m=>m.userId===selected))).sort((a,b)=>wanted.get(b.id).length-wanted.get(a.id).length||String(a.name).localeCompare(String(b.name),'ru'));
+ if(!rows.length){list.append(el('p','Нет отмеченных предметов.','muted'));return}
+ const wrap=el('div',undefined,'wishlist-table-scroll'),table=el('table',undefined,'wishlist-compare-table'),head=el('thead'),header=el('tr'),body=el('tbody');wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Желаемые предметы участников');wrap.setAttribute('tabindex','0');table.setAttribute('aria-label','Желаемые предметы участников');
+ for(const name of ['Предмет','Хотят','Игроки','Наличие']){const th=el('th',name);th.setAttribute('scope','col');header.append(th)}head.append(header);table.append(head,body);wrap.append(table);
+ for(const x of rows){const row=el('tr'),item=el('td'),count=el('td'),people=el('td'),owners=el('td'),members=el('div',undefined,'wish-compare-members'),interest=wanted.get(x.id).slice().sort((a,b)=>a.nickname.localeCompare(b.nickname,'ru'));
+  const label=rfEntityTitle(rfItemShort(x),x);label.title=x.name||rfItemShort(x);item.append(label);count.textContent=String(interest.length);
+  for(const m of interest)members.append(memberLink(m.nickname,m.userId));people.append(members);
+  const control=window.RFItemOwnersButton?.(x);if(control)owners.append(control);else owners.textContent='—';
+  row.append(item,count,people,owners);body.append(row)
+ }list.append(wrap)
+}
 function draw(x){data=x;if(!currentScope()){clear();return}
  $('ownWishlistPanel').hidden=false;$('guildWishlistPanel').hidden=false;
  const list=$('ownWishlistRows');list.replaceChildren();for(const i of activeItems().filter(i=>i.wantedByMe))list.append(catalogLine('item',i));if(!list.children.length)list.append(el('p','Отметьте интересующие предметы в каталоге гильдии или аукционов.','muted'));
- const sel=$('guildWishlistMember'),old=sel.value,members=x.wishlistMembers||[];sel.replaceChildren();for(const m of members){const o=el('option',m.nickname+' · '+m.wantedItemIds.length);o.value=m.userId;sel.append(o)}if(members.some(m=>m.userId===old))sel.value=old;else sel.value=members.find(m=>m.userId===current?.userId)?.userId||members[0]?.userId||'';drawMember()
+ const sel=$('guildWishlistMember'),old=sel.value,members=x.wishlistMembers||[];sel.replaceChildren();const all=el('option','Все участники');all.value='';sel.append(all);for(const m of members){const o=el('option',m.nickname+' · '+m.wantedItemIds.length);o.value=m.userId;sel.append(o)}if(members.some(m=>m.userId===old))sel.value=old;else sel.value='';drawMember()
 }
 function wishControls(x){const wrap=el('div'),label=el('label',undefined,'wish-check'),box=el('input');box.type='checkbox';box.checked=!!x.wantedByMe;box.disabled=catalogBusy;box.setAttribute('aria-label','Хочу получить '+rfItemShort(x));label.append(box,el('span','Хочу получить'));wrap.append(label);
  box.onchange=async()=>{const expected=box.checked;box.disabled=true;const ok=await catalogMutate('guildItemWish',{itemId:x.id,want:expected},expected?'Предмет добавлен в список желаемого.':'Предмет убран из списка желаемого.');if(!ok)box.checked=!expected;box.disabled=false};

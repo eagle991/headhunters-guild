@@ -125,6 +125,10 @@ function rfGearScoreValue(r){const n=r?.knownSubtotal??r?.score;return typeof n=
 function renderRanking(){
  const guild=myGuild();
  if(!guild||rankingGuildId!==guild.guildId||rankingOwner!==current){$('rankingRows').replaceChildren();return}
+ const activeRank=window.RFCharacterStatBuiltinFields?.(rankFields.filter(([id])=>id!=='equipment').map(([id,,name])=>[id,name]));
+ const rankedFields=activeRank?rankFields.filter(([id])=>id==='equipment'||activeRank.some(([key])=>key===id)).map(([id,b,name])=>[id,b,activeRank.find(([k])=>k===id)?.[1]||name]):rankFields;
+ for(const [id,b] of rankFields){const th=$(b).parentElement;if(th?.tagName?.toLowerCase()==='th')th.hidden=!rankedFields.some(([key])=>key===id)}
+ if(!rankedFields.some(([id])=>id===rankingSort)){rankingSort=rankedFields[0]?.[0]||'equipment';rankingDirection=-1}
  const gear=rankingGearRows(),equipment=r=>gear?.get(r.userId),gearScore=r=>{return rfGearScoreValue(equipment(r))};
  const isRanked=r=>rankingSort==='equipment'?gearScore(r)!==null:!!r.stats;
  const rankValue=r=>rankingSort==='equipment'?gearScore(r):Number(r.stats?.[rankingSort]);
@@ -132,14 +136,14 @@ function renderRanking(){
   const ar=isRanked(a),br=isRanked(b);if(ar!==br)return ar?-1:1;
   return (ar&&br?rankingDirection*(rankValue(a)-rankValue(b)):0)||String(a.nickname).localeCompare(String(b.nickname),'ru');
  });
- for(const [key,button,label] of rankFields)$(button).textContent=label+(rankingSort===key?(rankingDirection===-1?' ↓':' ↑'):'');
+ for(const [key,button,label] of rankedFields)$(button).textContent=label+(rankingSort===key?(rankingDirection===-1?' ↓':' ↑'):'');
  const body=$('rankingRows');body.replaceChildren();
  const rankById=new Map(rankingRows.filter(isRanked).slice().sort((a,b)=>rankValue(b)-rankValue(a)||String(a.nickname).localeCompare(String(b.nickname),'ru')).map((r,i)=>[r.userId,i+1]));
  for(const r of rows){
   const tr=el('tr'),nick=el('th'),position=el('td');nick.append(memberLink(r.nickname,r.userId));
   if(isRanked(r)){const rank=rankById.get(r.userId);if(rank<=3){const rankMark=el('span',String(rank),'ranking-place-medal');rankMark.dataset.place=String(rank);rankMark.setAttribute('aria-label',rank+' место');rankMark.title=['','Золото','Серебро','Бронза'][rank];position.append(rankMark);tr.dataset.rankPlace=String(rank)}else position.textContent=String(rank)}else position.textContent='—';
   tr.append(position,nick);
-  for(const [key] of rankFields){
+  for(const [key] of rankedFields){
    if(key!=='equipment'){tr.append(el('td',r.stats?Number(r.stats[key]).toLocaleString('ru-RU'):'—'));continue}
    const x=equipment(r),score=gearScore(r),fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2}),cell=el('td',score!==null?fmt(score):'—','ranking-gear-cell');
    if(score!==null&&x?.complete===false)cell.title='Баллы за сохранённую экипировку по настроенной шкале';
@@ -459,11 +463,11 @@ function failure(e){return errors[e&&e.code]||errors.NETWORK}
 function err(code){const e=new Error(code);e.code=code;return e}
 // Only share concurrent, identical read requests. No completed response or token is persisted.
 const RF_READ_INFLIGHT=new Map();let rfReadEpoch=0;
-const RF_READ_ACTIONS=new Set(['health','guildList','guildCatalog','memberDirectory','memberHistory','personalThemeGet','siteThemeGet','guildRanking','guildAbsenceList','guildDirectAwardList','guildContactList','guildScheduleList','profileGet','profileReviewList','profileReviewImage','kickList','raidList','raidAttendanceHistory','raidImage','raidLootList','guildDkpSummary','auctionList','diceList','guildElectionList','guildNotificationList','adminList','adminLogList','gameReferenceList']);
+const RF_READ_ACTIONS=new Set(['health','guildList','guildCatalog','memberDirectory','memberHistory','personalThemeGet','siteThemeGet','guildRanking','guildAbsenceList','guildDirectAwardList','guildContactList','guildScheduleList','profileGet','profileReviewList','profileReviewImage','kickList','raidList','raidAttendanceHistory','raidImage','raidLootList','guildDkpSummary','auctionList','diceList','guildElectionList','guildNotificationList','adminList','adminLogList','gameReferenceList','characterStatCatalog','characterStatHistory']);
 // Apps Script serializes requests by a shared lock. Keep one authenticated request in flight per tab;
 // writes and interactive lists jump ahead of queued background reads. Never replay a mutation.
 const rfTransportQueue=[];let rfTransportActive=false;
-const RF_FOREGROUND_READS=new Set(['guildList','profileGet','profileReviewList','profileReviewImage','kickList','guildDkpSummary','raidImage','raidList','raidAttendanceHistory','raidLootList']);
+const RF_FOREGROUND_READS=new Set(['guildList','profileGet','profileReviewList','profileReviewImage','kickList','guildDkpSummary','raidImage','raidList','raidAttendanceHistory','raidLootList','characterStatCatalog','characterStatHistory']);
 const RF_PAUSED_READS=new Set(['profileReviewList','kickList','guildAbsenceList','guildNotificationList','auctionList','diceList','guildElectionList','guildDkpSummary']);
 let rfPauseIdentity=null;const rfReadPause=new Map();
 function rfResetReadPause(){if(rfPauseIdentity!==current){rfPauseIdentity=current;rfReadPause.clear()}}
@@ -649,13 +653,14 @@ function profileGrid(target,data){
 // Compact read-only table for own confirmed/pending values; upload/edit and review stay unchanged.
 function profileTable(target,data,label){
  target.replaceChildren();
- if(!data){target.append(el('p','Характеристики ещё не сохранены.','muted'));return}
+ const configured=window.RFCharacterStatRows?.(data,label);
+ if(!data&&!configured){target.append(el('p','Характеристики ещё не сохранены.','muted'));return}
  const table=el('table',undefined,'profile-value-table');
  table.setAttribute('aria-label',label);
  const head=el('thead'),headers=el('tr');for(const text of ['Показатель','Значение']){const th=el('th',text);th.setAttribute('scope','col');headers.append(th)}head.append(headers);table.append(head);
- const body=el('tbody');for(const [key,,name] of PROFILE_FIELDS){
-  const row=el('tr'),th=el('th',name),raw=data[key],available=raw!==null&&raw!==undefined&&raw!==''&&Number.isFinite(Number(raw));
-  th.setAttribute('scope','row');row.append(th,el('td',available?Number(raw).toLocaleString('ru-RU'):'—'));body.append(row);
+ const body=el('tbody');for(const [name,raw] of configured||PROFILE_FIELDS.map(([key,,name])=>[name,data?.[key]])){
+  const row=el('tr'),th=el('th',name),available=raw!==null&&raw!==undefined&&raw!==''&&Number.isFinite(Number(raw));
+  th.setAttribute('scope','row');row.append(th,el('td',available?Number(raw).toLocaleString('ru-RU',{maximumFractionDigits:20}):'—'));body.append(row);
  }
  table.append(body);target.append(table);
 }
@@ -666,7 +671,7 @@ function renderProfile(data){
  $('profilePending').hidden=!p||p.status==='approved';
  if(p&&p.status!=='approved'){$('profilePendingValues').replaceChildren(el('p',({pending:'Ожидает проверки',rejected:'Отклонено',withdrawn:'Отозвано'})[p.status]||p.status,'guild-tag'));const grid=el('div',undefined,'profile-summary');profileTable(grid,p,'Характеристики последней заявки');$('profilePendingValues').append(grid);if(p.evidence==='manual')$('profilePendingValues').append(el('p','Ручной ввод · без скриншотов','hint'));if(p.status==='rejected')$('profilePendingValues').append(el('p','Исправьте сведения и отправьте повторно, при необходимости со скриншотами.','hint'));}
  $('profileWithdraw').hidden=p?.status!=='pending';
- $('profileEditToggle').hidden=p?.status==='pending';
+ $('profileEditToggle').hidden=p?.status==='pending'||window.RFCharacterStatBaseVisible?.()===false;if(window.RFCharacterStatBaseVisible?.()===false)$('profileForm').hidden=true;
  if(p?.status==='pending')$('profileForm').hidden=true;
  $('profileSave').textContent=data.guildRole?'Отправить на проверку →':'Сохранить →';
  for(const [key,field] of PROFILE_FIELDS)$(field).value=(p?.status==='rejected'?p:data.profile)?.[key]??'';
@@ -682,7 +687,7 @@ async function loadProfile(){
 }
 function profileSetBusy(on){profileBusy=on;for(const b of $('profileForm').querySelectorAll('button,input'))b.disabled=on;$('profileRefresh').disabled=on;$('profileWithdraw').disabled=on;$('profileEditToggle').disabled=on}
 function profileEditing(){
- if(profileBusy||!profileData||profileData.latest?.status==='pending')return;
+ if(profileBusy||!profileData||profileData.latest?.status==='pending'||window.RFCharacterStatBaseVisible?.()===false)return;
  $('profileForm').hidden=!$('profileForm').hidden;
 }
 let zoomLevel=1;
