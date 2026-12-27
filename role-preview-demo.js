@@ -1,0 +1,69 @@
+// Isolated demo transport. No credentials, real records, persistence or network calls.
+(function(){
+'use strict';
+const query=new URLSearchParams(location.search);
+const labels={guest:'Гость',player:'Игрок',officer:'Офицер / модератор',leader:'Глава гильдии'};
+const selected=Object.hasOwn(labels,query.get('role'))?query.get('role'):'guest';
+const role=selected==='guest'?null:selected==='player'?'member':selected;
+const themeChoices=['comic-blue','comic-bright','comic-dark','rf-tech'];
+const theme=themeChoices.includes(query.get('theme'))?query.get('theme'):'comic-blue';
+const isGuest=!role,meId='demo-'+selected,me={nickname:'ДЕМО · '+labels[selected],role:isGuest?'guest':'player',userId:meId};
+const makeStorage=()=>{const map=new Map();return {getItem:k=>map.get(String(k))??null,setItem:(k,v)=>map.set(String(k),String(v)),removeItem:k=>map.delete(String(k)),clear:()=>map.clear(),key:i=>[...map.keys()][i]??null,get length(){return map.size}}};
+const ls=makeStorage(),ss=makeStorage();
+Object.defineProperty(window,'localStorage',{configurable:true,value:ls});Object.defineProperty(window,'sessionStorage',{configurable:true,value:ss});
+if(isGuest)ss.setItem('rfnext.v2.guest','1');else ss.setItem('rfnext.v2.session','DEMO-NOT-A-SESSION');
+window.RF_CONFIG=Object.freeze({apiUrl:'https://script.google.com/macros/s/DEMO_DISABLED/exec',build:'role-preview',iterations:1,demo:true});
+const g={id:'demo-guild',name:'ДЕМО ГИЛЬДИЯ',description:'Образец гильдии для просмотра разных прав.',leader:role==='leader'?me.nickname:'ДЕМО · Командир',memberCount:4,status:'active'};
+const roster=[{userId:'demo-l',nickname:'ДЕМО · Командир',role:'leader'},{userId:'demo-o',nickname:'ДЕМО · Офицер',role:'officer'},{userId:'demo-p',nickname:'ДЕМО · Страж',role:'member'},{userId:'demo-r',nickname:'ДЕМО · Разведчик',role:'member'}];
+if(role){const i=role==='leader'?0:role==='officer'?1:2;roster[i]={userId:meId,nickname:me.nickname,role}}
+const at=()=>new Date().toISOString();
+const stats=i=>({combatPower:220000-i*17000,level:92-i*4,attack:4600-i*180,defense:4200-i*140,accuracy:3300-i*120,evasion:3100-i*100});
+const ranked=roster.map((r,i)=>({...r,stats:stats(i),confirmedAt:at()}));
+const profiles=ranked.map(r=>({ ...r,current:{...r.stats,at:at()},description:'Демонстрационный профиль персонажа.',profession:null}));
+const own=ranked.find(r=>r.userId===meId)?.stats||stats(2), manager=role==='leader'||role==='officer';
+const item={id:'demo-item',name:'Демо-броня',slot:'Торс',tier:'T4',description:'Предмет для примера.',status:'active'};
+const skill={id:'demo-skill',name:'Демо-умение',type:'active',description:'Навык для примера.',status:'active'};
+const profession={id:'demo-profession',name:'Гладиатор',status:'active'};
+const catalog={guildId:g.id,role,items:[item],skills:[skill],own:role==='leader'?[skill.id]:[],members:roster.map((m,i)=>({...m,have:i % 2===0?[skill.id]:[]})),professions:[profession],ownProfession:profession,
+ auction:{mode:'threshold',period:'week',minimum:70},eligibility:{from:'2026-12-01',to:'2026-12-07',events:5,rows:roster.map((m,i)=>({...m,percent:i?80:100,eligible:true,present:i?4:5,absent:i?1:0,unknown:0,notInRoster:0}))},
+ equipment:{slots:[{key:'торс',label:'Торс'}],rows:roster.map((m,i)=>({...m,slots:[{key:'торс',label:'Торс',status:i%2?'empty':'equipped',item:i%2?null:item,upgrade:i%2?null:7}]})),controls:{excludeSame:false,priorityEnabled:false,multiplierEnabled:true},reports:[{itemId:item.id,priority:[],rows:roster.map((m,i)=>({...m,status:i%2?'missing':'same',item:i%2?null:item,upgrade:i%2?null:7,nextMultiplier:1,completedAwards:0}))}]}};
+const raidType={id:'demo-raid',name:'Демо-рейд',dkp:20,status:'active',bmBonus:true};
+const sampleBid={id:'demo-bid',userId:roster[0].userId,nickname:roster[0].nickname,amount:20,cost:20,multiplier:1,priority:false,balance:150,currentBalance:150,balanceAtBid:150,balanceNow:150,at:at()};
+const end=Date.now()+2*3600000;
+const responses={
+ health:()=>({ready:true}),
+ session:()=>({user:me}),
+ siteThemeGet:()=>({theme}),
+ personalThemeGet:()=>({theme:null}),
+ guildList:()=>({guilds:[g,{id:'demo-other',name:'ДЕМО ДРУГАЯ ГИЛЬДИЯ',description:'Пример записи в каталоге.',leader:'ДЕМО · Капитан',memberCount:2,status:'active'}],membership:isGuest?null:{guildId:g.id,name:g.name,role,status:'active'},pending:null,applications:role==='leader'?[{userId:'demo-applicant',nickname:'ДЕМО · Новобранец'}]:[],roster:role==='leader'?roster:[]}),
+ guildRanking:()=>({guildName:g.name,rows:ranked}),
+ profileGet:()=>({guildRole:role,guildName:g.name,profile:own,latest:null}),
+ profileReviewList:()=>({reviews:manager?[{...stats(3),id:'demo-review',nickname:'ДЕМО · Разведчик',own:false}]:[]}),
+ guildCatalog:()=>catalog,
+ memberDirectory:()=>({members:profiles}),
+ memberHistory:p=>({members:profiles.filter(x=>p.memberIds?.includes(x.userId)).map((m,i)=>({...m,history:[{...stats(i+1),at:new Date(Date.now()-86400000*7).toISOString()},m.current],attendance:[{at:at(),name:raidType.name,status:'present'}]}))}),
+ raidAttendanceHistory:()=>({raids:[{at:at(),name:raidType.name,snapshotKnown:true,present:roster.slice(0,3),absent:roster.slice(-1)}]}),
+ raidList:()=>({guildName:g.name,role,members:roster,balance:150,types:[raidType],submissions:[{id:'demo-raid-submission',raidTypeId:raidType.id,name:raidType.name,dkp:20,bmBonus:true,status:'pending',submittedBy:roster[3].nickname,submittedById:roster[3].userId,submittedAt:at(),members:roster.slice(0,3),hasScreenshot:false,screenshotCount:0}],ledger:[{amount:20,reason:'Демонстрационное начисление',at:at()}]}),
+ kickList:()=>({role,members:roster.filter(m=>m.role!=='leader'&&m.userId!==meId),requests:[]}),
+ guildElectionList:()=>({serverTime:Date.now(),role,canOpen:role==='officer',activity:{leaderId:roster[0].userId,leaderName:roster[0].nickname,lastSeenAt:Date.now()-35*86400000,inactiveSince:Date.now()-35*86400000,eligible:role==='officer'},candidates:roster,history:[]}),
+ auctionList:()=>({serverTime:Date.now(),role,balance:150,reserved:0,availableBalance:150,lots:[{id:'demo-lot',status:'open',item,minBid:10,intervalMinutes:10,endsAt:end,nextAllowedAt:0,access:{allowed:true,priority:false,multiplier:1.5},availableBalance:150,bids:[sampleBid],canCancel:manager,minNextBid:20.01}],history:[{status:'completed',itemName:'Демо-броня',nickname:roster[3].nickname,awardNumber:1,confirmedAt:at(),cost:12}]}),
+ logout:()=>({}),guildElectionSeen:()=>({})
+};
+function notice(text){const n=document.getElementById('demoNotice');if(n)n.textContent=text}
+window.fetch=async (_url,options={})=>{
+ let p={};try{p=JSON.parse(options.body||'{}')}catch{}
+ // No fallback to native fetch. Allow only enumerated synthetic responses.
+ await new Promise(resolve=>setTimeout(resolve,35));
+ if(Object.hasOwn(responses,p.action)){return new Response(JSON.stringify({ok:true,...responses[p.action](p)}),{headers:{'Content-Type':'application/json'}})}
+ notice('ДЕМО · Изменения отключены. Реальный аккаунт не затронут.');
+ return new Response(JSON.stringify({ok:false,code:'PREVIEW_READONLY'}),{headers:{'Content-Type':'application/json'}});
+};
+document.addEventListener('DOMContentLoaded',()=>{
+ notice('ДЕМО · '+labels[selected]+' · только просмотр, никаких реальных данных и действий.');
+ // Avoid credential entry / file access / navigation, retain role controls and navigation.
+ for(const e of document.querySelectorAll('input[type="password"],input[type="file"]'))e.disabled=true;
+ document.addEventListener('click',e=>{const a=e.target.closest?.('a');if(a){e.preventDefault();notice('ДЕМО · Переход на действующий сайт отключён.')}},true);
+ document.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();notice('ДЕМО · Действие показано; запись отключена.')},true);
+ document.addEventListener('change',e=>{if(e.target.type==='file'){e.stopImmediatePropagation();e.target.value=''}},true);
+});
+})();
