@@ -1449,3 +1449,24 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 #dashboard #guildSkillsList .skill-table-names{display:inline;margin:0;font:inherit;line-height:1.55}
 #dashboard #guildSkillsList .skill-table-count{font-weight:650;white-space:normal}
 @media(max-width:600px){#dashboard #guildSkillsList .guild-skill-table :is(th,td){padding:5px 3px;font-size:12px}#dashboard #guildSkillsList .guild-skill-table :is(th,td):first-child{width:36%}#dashboard #guildSkillsList .guild-skill-table :is(th,td):last-child{width:16%}#dashboard #guildSkillsList .guild-skill-table .catalog-icon{width:25px;height:25px;flex:0 0 25px}}
+
+/* One guild roster, with comparison and profession integrated in the ranking. */
+#dashboard #memberDirectory[hidden],#dashboard #memberDirectoryRefresh[hidden]{display:none!important}
+#dashboard #memberProgressPanel{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+#dashboard #memberProgressPanel>.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#dashboard #memberProgressMessage:empty{display:none}
+#dashboard #memberProgressDetails:not([hidden]){margin:10px 0;padding:10px;border-top:1px solid var(--line)}
+#dashboard #homeRanking .ranking-table{min-width:860px}
+#dashboard #homeRanking .ranking-table :is(th,td){padding:6px 6px}
+#dashboard #homeRanking .ranking-nick{min-width:100px;text-align:left;white-space:normal}
+#dashboard #homeRanking .ranking-role{display:block;color:var(--muted);font-size:11px;line-height:1.2;font-weight:500}
+#dashboard #homeRanking .ranking-role-leader{color:#f3cd73;font-weight:700}
+#dashboard #homeRanking .ranking-role-officer{color:#8ed6fd;font-weight:700}
+:is([data-portal-theme="comic-bright"],[data-portal-theme="win98-lite"],[data-portal-theme="retro-60"]) #dashboard #homeRanking .ranking-role-leader{color:#7b5100}
+:is([data-portal-theme="comic-bright"],[data-portal-theme="win98-lite"],[data-portal-theme="retro-60"]) #dashboard #homeRanking .ranking-role-officer{color:#035d90}
+#dashboard #homeRanking .ranking-compare{text-align:center;width:45px}
+#dashboard #homeRanking .ranking-compare input{width:18px;height:18px;margin:0;cursor:pointer;vertical-align:middle}
+#dashboard #homeRanking .ranking-profession{text-align:left;white-space:normal;min-width:100px;max-width:180px}
+#dashboard #homeRanking .ranking-profession .rf-entity-title{display:flex;align-items:center;gap:4px;line-height:1.25;font-size:12px;overflow-wrap:anywhere}
+#dashboard #homeRanking .ranking-profession .catalog-icon{width:24px;height:24px;flex:0 0 24px}
+#dashboard #homeRanking .unconfirmed .ranking-nick,#dashboard #homeRanking .unconfirmed .ranking-profession,#dashboard #homeRanking .unconfirmed .ranking-compare{opacity:1}

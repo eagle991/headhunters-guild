@@ -140,9 +140,10 @@ function renderRanking(){
  const body=$('rankingRows');body.replaceChildren();
  const rankById=new Map(rankingRows.filter(isRanked).slice().sort((a,b)=>rankValue(b)-rankValue(a)||String(a.nickname).localeCompare(String(b.nickname),'ru')).map((r,i)=>[r.userId,i+1]));
  for(const r of rows){
-  const tr=el('tr'),nick=el('th'),position=el('td');nick.append(memberLink(r.nickname,r.userId));
+  const tr=el('tr'),nick=el('th',undefined,'ranking-nick'),position=el('td');nick.setAttribute('scope','row');nick.append(memberLink(r.nickname,r.userId),el('small',({leader:'Глава',officer:'Офицер',member:'Участник'}[r.role]||'Участник'),'ranking-role ranking-role-'+(['leader','officer'].includes(r.role)?r.role:'member')));
+  const compare=el('td',undefined,'ranking-compare'),cb=window.RFMemberCompareCheckbox?.(r);if(cb)compare.append(cb);else compare.textContent='—';const profession=el('td',undefined,'ranking-profession');profession.append(r.profession?rfEntityTitle(r.profession.name,r.profession,'profession'):el('span','—','muted'));
   if(isRanked(r)){const rank=rankById.get(r.userId);if(rank<=3){const rankMark=el('span',String(rank),'ranking-place-medal');rankMark.dataset.place=String(rank);rankMark.setAttribute('aria-label',rank+' место');rankMark.title=['','Золото','Серебро','Бронза'][rank];position.append(rankMark);tr.dataset.rankPlace=String(rank)}else position.textContent=String(rank)}else position.textContent='—';
-  tr.append(position,nick);
+  tr.append(position,nick,compare,profession);
   for(const [key] of rankedFields){
    if(key!=='equipment'){tr.append(el('td',r.stats?Number(r.stats[key]).toLocaleString('ru-RU'):'—'));continue}
    const x=equipment(r),score=gearScore(r),fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2}),cell=el('td',score!==null?fmt(score):'—','ranking-gear-cell');
@@ -156,15 +157,16 @@ function renderRanking(){
  $('rankingState').textContent=rows.length+' участников · подтверждено: '+rows.filter(r=>r.stats).length+(gear?' · экипировка рассчитана: '+rows.filter(r=>gearScore(r)!==null).length:'');
 }
 
+function rfApplyRankingDirectory(members,who,gid){if(who!==current||myGuild()?.guildId!==gid)return;rankingGuildId=gid;rankingOwner=who;rankingRows=members.map(r=>({userId:r.userId,nickname:r.nickname,role:r.role,profession:r.profession||null,stats:r.current||null}));renderRanking()}
 async function loadRanking(){
  const m=myGuild();if(!m)return;
  const who=current,gid=m.guildId,rev=++rankingRevision;$('rankingRefresh').disabled=true;$('rankingState').textContent='Загрузка рейтинга…';
- try{const x=await api('memberDirectory',{token:token()});if(who!==current||rev!==rankingRevision||myGuild()?.guildId!==gid)return;rankingGuildId=gid;rankingOwner=who;rankingRows=(x.members||[]).map(r=>({userId:r.userId,nickname:r.nickname,stats:r.current||null}));renderRanking()}
+ try{const x=await api('memberDirectory',{token:token()});if(who!==current||rev!==rankingRevision||myGuild()?.guildId!==gid)return;rfApplyRankingDirectory(x.members||[],who,gid)}
  catch(e){if(who!==current||rev!==rankingRevision)return;rankingRows=[];$('rankingRows').replaceChildren();$('rankingState').textContent=e?.code==='FORBIDDEN'?'Нет доступа к рейтингу.':'Не удалось загрузить рейтинг. Попробуйте обновить.'}
  finally{if(who===current&&rev===rankingRevision)$('rankingRefresh').disabled=false}
 }
 for(const [key,button] of rankFields)$(button).onclick=()=>{rankingDirection=rankingSort===key?-rankingDirection:-1;rankingSort=key;renderRanking()};
-$('rankingRefresh').onclick=()=>{loadRanking();loadCatalog()};
+$('rankingRefresh').onclick=()=>{if(window.RFRefreshMemberDirectory)window.RFRefreshMemberDirectory();else loadRanking();loadCatalog()};
 let kickRevision=0,kickBusy=false,adminRevision=0,adminData=null,adminBusy=false;
 const managerListReads={review:null,kick:null};
 function managerListScope(){const m=myGuild();if(!current||!m||m.role!==managementRole||!['leader','officer'].includes(m.role))return null;return {who:current,gid:m.guildId,role:m.role}}
