@@ -88,7 +88,7 @@ $('directAwardForm').onsubmit=e=>{
  const requestId=crypto.randomUUID?.()||'direct_'+Date.now()+'_'+Math.random().toString(36).slice(2);
  saveDraft({requestId,userId:m.userId,itemId:i.id,cost,countForMultiplier});mutate('guildDirectAwardCreate',{...draft,confirm:true},true)
 };
-for(const id of ['directAwardMember','directAwardItem','directAwardCount'])$(id).onchange=controls;$('directAwardCost').oninput=controls;
+for(const id of ['directAwardMember','directAwardItem','directAwardCount'])$(id).onchange=controls;$('directAwardItem').onchange=()=>{if(!draft&&!busy)window.RFBasePriceDirect?.(item());controls()};$('directAwardCost').oninput=controls;
 $('directAwardSearch').oninput=drawHistory;$('directAwardSource').onchange=drawHistory;
 for(const id of refreshIds)$(id).onclick=()=>load(true);
 $('directAwardHistoryOpen').onclick=()=>{$('auctionsTab').onclick();$('directAwardHistory').scrollIntoView?.({behavior:'smooth'})};

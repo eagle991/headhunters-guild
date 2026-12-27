@@ -59,7 +59,7 @@ const priorClear=clearHome;clearHome=function(...args){clear();return priorClear
 const priorRole=setManagementRole;setManagementRole=function(...args){const result=priorRole(...args);sync();return result};
 const priorHome=showHomeIdentity;showHomeIdentity=function(...args){const result=priorHome(...args);denied=null;sync();if(eligible())load();return result};
 const priorTab=switchDashboardTab;switchDashboardTab=function(...args){const result=priorTab(...args);if(args[0]==='home')load();return result};
-setInterval(()=>{if(eligible())load();else sync()},25000);
+window.RFNotifyReviewCount=x=>{const n=sync();if(n&&x&&render(n,x)){generation++;pending=null;$('homeReviewRefresh').disabled=false}};
 document.addEventListener('visibilitychange',()=>{if(eligible())load()});
 if(eligible())load(true);
 })();

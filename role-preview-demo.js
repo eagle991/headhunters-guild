@@ -22,7 +22,7 @@ const ranked=roster.map((r,i)=>({...r,stats:stats(i),confirmedAt:at()}));
 const profiles=ranked.map(r=>({ ...r,current:{...r.stats,at:at()},description:'Демонстрационный профиль персонажа.',profession:null}));
 const own=ranked.find(r=>r.userId===meId)?.stats||stats(2), manager=role==='leader'||role==='officer';
 const item={id:'demo-item',name:'Демо-броня',slot:'Торс',tier:'T4',description:'Предмет для примера.',status:'active'};
-item.categoryId='demo-cat-torso';item.categoryPath='Броня / Торс';item.categoryStatus='active';item.color=null;
+item.baseDkp=125.5;item.categoryId='demo-cat-torso';item.categoryPath='Броня / Торс';item.categoryStatus='active';item.color=null;
 item.interested=roster.slice(0,2).map(m=>({userId:m.userId,nickname:m.nickname}));item.interestedCount=item.interested.length;item.wantedByMe=item.interested.some(m=>m.userId===meId);
 const skill={id:'demo-skill',name:'Демо-умение',type:'active',description:'Навык для примера.',status:'active'};
 const profession={id:'demo-profession',name:'Гладиатор',status:'active'};
@@ -61,13 +61,15 @@ const sampleBid={id:'demo-bid',userId:roster[0].userId,nickname:roster[0].nickna
 const end=Date.now()+2*3600000;
 const demoDice=()=>{const t=Date.now(),others=roster.filter(m=>m.userId!==meId),throws=others.slice(0,2).map((m,i)=>({userId:m.userId,nickname:m.nickname,value:i?88:67,at:t-60000}));const tie=others.slice(0,1).map(m=>({userId:m.userId,nickname:m.nickname,value:95,at:t-180000}));return {guildId:g.id,role,serverTime:t,contests:[{id:'demo-dice',item,status:'open',createdAt:t-60000,rounds:[{number:1,eligibleCount:roster.length,startsAt:t-60000,endsAt:t+480000,throws}],canThrow:!isGuest,myEligible:!isGuest,canCancel:manager,canDeliver:false},{id:'demo-dice-tie',item,status:'open',createdAt:t-180000,rounds:[{number:1,eligibleCount:roster.length,startsAt:t-180000,endsAt:t-60000,throws:[...tie,{userId:meId,nickname:me.nickname,value:95,at:t-170000}]},{number:2,eligibleCount:2,startsAt:t-60000,endsAt:t+180000,throws:[]}],canThrow:!isGuest,myEligible:!isGuest,canCancel:manager,canDeliver:false},{id:'demo-dice-pending',item,status:'awaiting_delivery',createdAt:t-900000,winner:{userId:meId,nickname:me.nickname,value:43,round:1},rounds:[{number:1,eligibleCount:4,startsAt:t-900000,endsAt:t-600000,throws:[{userId:meId,nickname:me.nickname,value:43,at:t-700000}]}],canThrow:false,canCancel:manager,canDeliver:manager},{id:'demo-dice-won',item,status:'delivered',createdAt:t-86400000,deliveredAt:t-3600000,winner:{userId:meId,nickname:me.nickname,value:92,round:1},rounds:[{number:1,eligibleCount:4,startsAt:t-86400000,endsAt:t-3600000,throws:[{userId:meId,nickname:me.nickname,value:92,at:t-7200000}]}],canThrow:false,canCancel:false,canDeliver:false}]}};
 const responses={
+ guildNotificationList:()=>({guildId:g.id,userId:meId,role,serverTime:Date.now(),events:[],pending:isGuest?[]:[{id:'dice:demo-dice-pending',target:'dice',ref:'demo-dice-pending',own:true,nickname:'',item}],reviewCount:manager?{ok:true,guildId:g.id,role,count:1,ownBlocked:0}:null}),
+
  diceList:demoDice,
  raidLootList:p=>({guildId:g.id,role,raid:{id:p.eventId,name:'ДЕМО · Пройденный рейд'},drops:[{id:'demo-drop-1',item,status:'available',link:null},{id:'demo-drop-2',item,status:'listed',link:{id:'demo-lot',kind:'auction',delivered:false}}]}),
  health:()=>({ready:true}),
  session:()=>({user:me}),
  siteThemeGet:()=>({theme}),
  personalThemeGet:()=>({theme:null}),
- guildList:()=>({guilds:[g,{id:'demo-other',name:'ДЕМО ДРУГАЯ ГИЛЬДИЯ',description:'Пример записи в каталоге.',leader:'ДЕМО · Капитан',memberCount:2,status:'active'}],membership:isGuest?null:{guildId:g.id,name:g.name,role,status:'active'},pending:null,applications:role==='leader'?[{userId:'demo-applicant',nickname:'ДЕМО · Новобранец'}]:[],roster:role==='leader'?roster:[]}),
+ guildList:p=>({...(p.withDkpSummary===true&&!isGuest?{dkpSummary:responses.guildDkpSummary()}:{}),guilds:[g,{id:'demo-other',name:'ДЕМО ДРУГАЯ ГИЛЬДИЯ',description:'Пример записи в каталоге.',leader:'ДЕМО · Капитан',memberCount:2,status:'active'}],membership:isGuest?null:{guildId:g.id,name:g.name,role,status:'active'},pending:null,applications:role==='leader'?[{userId:'demo-applicant',nickname:'ДЕМО · Новобранец'}]:[],roster:role==='leader'?roster:[]}),
  guildRanking:()=>({guildName:g.name,rows:ranked}),
  profileGet:()=>({guildRole:role,guildName:g.name,profile:own,latest:null}),
  profileReviewList:p=>p.countOnly?{guildId:g.id,role,count:manager?1:0,ownBlocked:0}:({guildId:g.id,role,reviews:manager?[{...stats(3),id:'demo-review',nickname:'ДЕМО · Разведчик',own:false,evidence:'manual',hasScreenshots:false}]:[]}),

@@ -495,11 +495,11 @@ function renderGuilds(data){catalogGuildSync(data);
  }
 }
 async function loadGuilds(){
- const revision=++guildRevision,who=current;guildData=null;guildBusy=false;clearHome();
+ const revision=++guildRevision,who=current;guildData=null;guildBusy=false;clearHome();window.RFHomeDkpLoading?.();
  $('guildCreateForm').hidden=true;$('guildCreateBox').hidden=true;$('guildApplications').hidden=true;$('guildRoster').hidden=true;$('guildIconPanel').hidden=true;
  $('guildState').textContent='Загрузка каталога…';$('guildList').replaceChildren();message('',false,'guildMessage');
- try{const data=await api('guildList',who?.role==='guest'?{}:{token:token()});if(revision===guildRevision&&current===who)renderGuilds(data)}
- catch(e){if(revision===guildRevision&&current===who){setManagementRole(null);$('homeGuildName').textContent='Не удалось загрузить гильдию';$('guildState').textContent='Не удалось загрузить каталог.';message(guildError(e),true,'guildMessage')}}
+ try{const data=await api('guildList',who?.role==='guest'?{}:{token:token(),withDkpSummary:true});if(revision===guildRevision&&current===who)renderGuilds(data)}
+ catch(e){if(revision===guildRevision&&current===who){setManagementRole(null);$('homeGuildName').textContent='Не удалось загрузить гильдию';window.RFHomeDkpGuildFailed?.();$('guildState').textContent='Не удалось загрузить каталог.';message(guildError(e),true,'guildMessage')}}
 }
 function guildActionMessage(text,error,action){message(text,error,'guildMessage');if(['guildOfficer','guildTransferLeadership'].includes(action))message(text,error,'guildManagementMessage')}
 async function guildAction(action,payload,success){
