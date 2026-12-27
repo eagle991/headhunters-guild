@@ -313,7 +313,7 @@ function showDashboard(user,restore=false){guildData=null;clearHome();showGuildI
  message('',false,'dashboardMessage');
  const guildLoad=loadGuilds();
  $('homeTab').hidden=guest;$('characterTab').hidden=guest;$('raidsTab').hidden=guest;$('homeNickname').textContent=user.nickname||'—';clearProfileFiles();
- const selected=guest?'guild':requested==='home'||requested==='character'||requested==='guild'||requested==='raids'||requested==='auctions'||requested==='reference'||(requested==='admin'&&user.role==='admin')?requested:'home';
+ const selected=guest?'guild':requested==='home'||requested==='character'||requested==='guild'||requested==='raids'||requested==='auctions'||(requested==='admin'&&user.role==='admin')?requested:'home';
  switchDashboardTab(selected);const navAtRestore=navRevision;
  if(!guest){loadProfile();if(selected==='raids')loadRaids();if(selected==='admin')loadAdmin();if(requested==='manage')guildLoad.then(()=>{if(current===user&&managementRole&&navRevision===navAtRestore){switchDashboardTab('manage');loadKicks()}})}
 
