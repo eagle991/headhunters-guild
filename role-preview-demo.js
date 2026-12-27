@@ -22,9 +22,10 @@ const ranked=roster.map((r,i)=>({...r,stats:stats(i),confirmedAt:at()}));
 const profiles=ranked.map(r=>({ ...r,current:{...r.stats,at:at()},description:'Демонстрационный профиль персонажа.',profession:null}));
 const own=ranked.find(r=>r.userId===meId)?.stats||stats(2), manager=role==='leader'||role==='officer';
 const item={id:'demo-item',name:'Демо-броня',slot:'Торс',tier:'T4',description:'Предмет для примера.',status:'active'};
+item.categoryId='demo-cat-torso';item.categoryPath='Броня / Торс';item.categoryStatus='active';item.color=null;
 const skill={id:'demo-skill',name:'Демо-умение',type:'active',description:'Навык для примера.',status:'active'};
 const profession={id:'demo-profession',name:'Гладиатор',status:'active'};
-const catalog={guildId:g.id,role,items:[item],skills:[skill],own:role==='leader'?[skill.id]:[],members:roster.map((m,i)=>({...m,have:i % 2===0?[skill.id]:[]})),professions:[profession],ownProfession:profession,
+const catalog={guildId:g.id,role,categories:[{id:'demo-cat-armor',name:'Броня',parentId:null,status:'active',effectiveStatus:'active',depth:1,path:'Броня'},{id:'demo-cat-torso',name:'Торс',parentId:'demo-cat-armor',status:'active',effectiveStatus:'active',depth:2,path:'Броня / Торс'}],colors:[],tierColors:[],items:[item],skills:[skill],own:role==='leader'?[skill.id]:[],members:roster.map((m,i)=>({...m,have:i % 2===0?[skill.id]:[]})),professions:[profession],ownProfession:profession,
  auction:{mode:'threshold',period:'week',minimum:70},eligibility:{from:'2026-12-01',to:'2026-12-07',events:5,rows:roster.map((m,i)=>({...m,percent:i?80:100,eligible:true,present:i?4:5,absent:i?1:0,unknown:0,notInRoster:0}))},
  equipment:{slots:[{key:'торс',label:'Торс'}],rows:roster.map((m,i)=>({...m,slots:[{key:'торс',label:'Торс',status:i%2?'empty':'equipped',item:i%2?null:item,upgrade:i%2?null:7}]})),controls:{excludeSame:false,priorityEnabled:false,multiplierEnabled:true},reports:[{itemId:item.id,priority:[],rows:roster.map((m,i)=>({...m,status:i%2?'missing':'same',item:i%2?null:item,upgrade:i%2?null:7,nextMultiplier:1,completedAwards:0}))}]}};
 const raidType={id:'demo-raid',name:'Демо-рейд',dkp:20,status:'active',bmBonus:true};

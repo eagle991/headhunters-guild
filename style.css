@@ -98,3 +98,14 @@ html{background:var(--bg)}body{background:radial-gradient(ellipse at 70% 0,#2949
 /* advance absence */
 .absence-card{margin-block:14px}.absence-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.absence-dates label,.absence-dates input{min-width:0;width:100%}.absence-status{font-weight:700}
 @media(max-width:520px){.absence-dates{grid-template-columns:1fr}}
+
+/* Category tree */
+.category-tree-panel{display:grid;gap:.7rem;margin-block:1rem}
+.category-tree-panel[hidden],.category-tree-panel [hidden]{display:none!important}
+.category-tree-row{border-inline-start:2px solid currentColor;padding:.45rem .65rem;margin-inline-start:var(--tree-indent,0);max-width:100%;overflow-wrap:anywhere}
+.category-tree-row.archived{opacity:.7}
+.category-tree-filter{margin-block:.65rem}
+.category-tree-breadcrumb{font-size:.84em;overflow-wrap:anywhere}
+.tier-color-badge{display:inline-flex;align-items:center;gap:.3em;width:max-content;max-width:100%;border:1px solid currentColor;border-radius:.4em;padding:.1em .45em;font-size:.85em}
+.tier-color-badge[data-color]::before{content:'';width:.75em;height:.75em;border-radius:50%;background:var(--tier-color);border:1px solid #777}
+.tier-color-badge[data-color=white]{--tier-color:#fff}.tier-color-badge[data-color=gray]{--tier-color:#969696}.tier-color-badge[data-color=green]{--tier-color:#35b84a}.tier-color-badge[data-color=blue]{--tier-color:#4389ff}.tier-color-badge[data-color=purple]{--tier-color:#a66bef}.tier-color-badge[data-color=yellow]{--tier-color:#f5dc45}.tier-color-badge[data-color=orange]{--tier-color:#ff9026}.tier-color-badge[data-color=red]{--tier-color:#e74c4c}
