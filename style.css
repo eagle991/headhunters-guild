@@ -684,3 +684,141 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
  [data-portal-theme="win98-lite"] .theme-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 }
 @media(max-width:360px){[data-portal-theme="win98-lite"] .theme-options{grid-template-columns:minmax(0,1fr)}}
+
+/* RF Arsenal + Infernal Pig — original lightweight interface palettes; no copied game assets. */
+:root[data-portal-theme="rf-arsenal"]{
+ color-scheme:dark;--bg:#252b34;--panel:#303944;--ink:#f3f5f8;--muted:#c0cbd7;--accent:#f7bd71;--line:#8499a9;--cyan:#b5dbef;--positive:#90e7b5;--negative:#ffafaa;--theme-action-ink:#fff;
+ --rf-header:#313b47;--rf-hero:#36414d;--rf-card:#394450;--rf-table:#34404d;--rf-table-alt:#3d4a57;--rf-field:#222b35;--rf-button:#4b5968;--rf-button-hover:#526578;--rf-selected:#3c5269;--rf-selected-border:#b5dbef;--rf-primary-bg:#cbd9e4;--rf-primary-ink:#182832;--rf-primary-hover:#e3edf3;--rf-disabled:#37414b;--rf-disabled-ink:#b6c0ca;--rf-focus:#c6e8fa;
+ background:var(--bg);font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:15px;line-height:1.42;
+}
+:root[data-portal-theme="infernal-pig"]{
+ color-scheme:dark;--bg:#291b20;--panel:#3a2329;--ink:#fff5e8;--muted:#e4caba;--accent:#ffc07b;--line:#aa806e;--cyan:#f7d8a6;--positive:#a4e7a5;--negative:#ffb4a8;--theme-action-ink:#fff;
+ --rf-header:#48282b;--rf-hero:#532c2d;--rf-card:#4b302f;--rf-table:#42292c;--rf-table-alt:#533632;--rf-field:#302024;--rf-button:#614039;--rf-button-hover:#704c3e;--rf-selected:#763d31;--rf-selected-border:#ffb573;--rf-primary-bg:#edab65;--rf-primary-ink:#2b1915;--rf-primary-hover:#ffd09b;--rf-disabled:#453032;--rf-disabled-ink:#d0b6a8;--rf-focus:#ffe19e;
+ background:var(--bg);font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:15px;line-height:1.42;
+}
+/* Static CSS only. Preserve actual catalog icons and screenshots as normal content. */
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) *,
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) *::before,
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) *::after{
+ background-image:none!important;box-shadow:none!important;text-shadow:none!important;filter:none!important;backdrop-filter:none!important;animation:none!important;transition:none!important;scroll-behavior:auto!important;
+}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.42}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .field,
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .field::after,
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .hero-crest::before,
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .hero-crest::after,
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .panel::before{display:none!important;content:none!important}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.topbar,footer){background:var(--rf-header);color:var(--muted);border:0;border-bottom:1px solid var(--line);padding:11px clamp(10px,2.1vw,22px);gap:10px;flex-wrap:wrap}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) footer{border-top:1px solid var(--line);border-bottom:0}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .brand{color:var(--ink);font-style:normal;font-weight:750;font-size:16px;letter-spacing:.045em;line-height:1.25;gap:8px;max-width:100%;min-width:0}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .brand>span{min-width:0;overflow-wrap:anywhere}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .brand small{color:var(--muted);font:500 10px/1.3 "Segoe UI",Tahoma,Arial,sans-serif;letter-spacing:.04em}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .mark{clip-path:none;transform:none;border:1px solid var(--rf-selected-border);background:var(--rf-field);color:var(--accent);font-style:normal;border-radius:2px;flex:0 0 36px;width:36px;height:36px;font-size:25px}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .signal{color:var(--positive);font:600 11px/1.3 "Segoe UI",Tahoma,Arial,sans-serif;white-space:normal;overflow-wrap:anywhere}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .signal.offline{color:var(--negative)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .shell{gap:12px;margin:12px auto 28px;padding:0 clamp(10px,1.9vw,22px);min-width:0}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .hero-crest{isolation:auto;overflow:visible;background:var(--rf-hero);border:1px solid var(--line);border-inline-start:3px solid var(--accent);border-radius:3px;min-height:0;padding:13px 15px;justify-items:stretch}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .hero .eyebrow{display:block;color:var(--accent);background:none;width:auto;border:0;border-radius:0;text-align:left;transform:none;font:750 11px/1.3 "Segoe UI",Tahoma,Arial,sans-serif;letter-spacing:.11em;margin:0 0 4px;padding:0}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .hero-title-row{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;min-width:0;max-width:100%}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .hero h1{color:var(--ink);background:none;font:750 clamp(22px,3.8vw,40px)/1.13 "Segoe UI",Tahoma,Arial,sans-serif;font-style:normal;-webkit-text-stroke:0;letter-spacing:.01em;margin:4px 0;max-width:100%;overflow-wrap:anywhere}
+[data-portal-theme="infernal-pig"] .hero h1{font-style:italic;letter-spacing:0}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .hero .lead{background:none;color:var(--muted);border:0;border-radius:0;padding:2px 3px;margin:0;font:500 clamp(13px,1.4vw,16px)/1.4 "Segoe UI",Tahoma,Arial,sans-serif;max-width:100%;overflow-wrap:anywhere}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .panel{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:clamp(12px,2.1vw,23px);min-width:0}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .panel :is(h2,h3,h4){color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-weight:700;font-style:normal;line-height:1.26;letter-spacing:0;overflow-wrap:anywhere}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .panel h2{font-size:clamp(22px,2.6vw,29px);margin:14px 0 9px}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .panel h3{font-size:clamp(19px,2.2vw,24px)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .panel h4{font-size:16px;margin-block:12px 8px}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .guild-title h4{border-inline-start:2px solid var(--accent);padding-inline-start:8px}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.panelhead .eyebrow,.guild-title .eyebrow,.eyebrow,.coords){font-family:"Segoe UI",Tahoma,Arial,sans-serif;letter-spacing:.07em;color:var(--accent)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.guild-card,.application,.profile-stat,.dashcards article,.raid-roster label,.election-options label,.skill-scope-options label,.auc-settlement,.auc-cancel,.auc-clock,.election-ballot,.gear-rating-member,.roll-roster){background:var(--rf-card);color:var(--ink);border:1px solid var(--line);border-radius:3px;min-width:0}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.guild-card strong,.application strong,.guild-description){color:var(--ink)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .guild-card{padding:10px}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .guild-card p{font-size:13px;line-height:1.45}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.guild-title,.panelhead,.guild-actions,.admin-subnav,.application,.top-actions,.member-directory-row){min-width:0;max-width:100%;flex-wrap:wrap;gap:8px}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.guild-title,.panelhead,.guild-actions,.admin-subnav,.application,.top-actions,.member-directory-row)>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) #dashboard .guild-title>button{flex:0 1 auto;min-width:0;max-width:100%}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.guild-actions,.admin-subnav,.top-actions)>button{flex:0 1 auto;min-width:0;max-width:100%}
+/* Large tabular amber values distinguish budgets and stats from compact labels. */
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.profile-stat strong,.home-dkp-numbers strong,.gear-rating-score,.auc-clock strong,.auc-preview,.dice-timer,.weekly-period,.election-clock,#homeReviewCount){color:var(--accent);font-family:Consolas,"Lucida Console","Courier New",monospace;font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:0;overflow-wrap:anywhere}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.profile-stat strong,.home-dkp-numbers strong){font-size:clamp(18px,2.5vw,28px)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.ranking-table,.auc-table,.home-dkp-table,.progress-table,.weekly-table){font-variant-numeric:tabular-nums}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.ranking-table thead th,.ranking-table th:nth-child(2),.auc-table th,.weekly-table thead th,.gear-rating-table thead th,.home-dkp-table thead th){background:var(--rf-header);color:var(--ink)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.ranking-table tbody tr:nth-child(even),.auc-table tbody tr:nth-child(even),.weekly-table tbody tr:nth-child(even),.gear-rating-table tbody tr:nth-child(even),.home-dkp-table tbody tr:nth-child(even)){background:var(--rf-table-alt)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.ranking-table tbody tr:nth-child(odd),.auc-table tbody tr:nth-child(odd),.weekly-table tbody tr:nth-child(odd),.gear-rating-table tbody tr:nth-child(odd),.home-dkp-table tbody tr:nth-child(odd)){background:var(--rf-table)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.ranking-table th,.ranking-table td,.auc-table th,.auc-table td,.weekly-table th,.weekly-table td,.gear-rating-table th,.gear-rating-table td,.home-dkp-table th,.home-dkp-table td){border-color:var(--line)}
+/* All button labels may wrap; no fixed clipping height. */
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(button:not(.eye),[role="button"],.compact,.primary,.secondary,.guest){box-sizing:border-box;min-width:0;max-width:100%;height:auto;max-height:none;white-space:normal!important;overflow-wrap:anywhere;word-break:normal;line-height:1.35;letter-spacing:0;overflow:visible}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(button:not(.eye),[role="button"],.compact,.primary,.secondary,.guest)>*{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.compact,.secondary,.guest,.primary,.install-app,.tab,.dashboard-tabs button,.theme-choice,.raid-loot-choice,.rf-gear-tile){background:var(--rf-button);color:var(--ink);border:1px solid var(--line);border-radius:2px;font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-weight:650}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.compact,.secondary,.guest,.primary,.install-app,.tab,.dashboard-tabs button,.theme-choice,.raid-loot-choice,.rf-gear-tile):hover{background:var(--rf-button-hover);color:var(--ink);border-color:var(--rf-selected-border)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.compact,.secondary,.guest,.primary,.install-app,.tab,.dashboard-tabs button,.theme-choice,.raid-loot-choice,.rf-gear-tile):active{background:var(--rf-selected);border-color:var(--rf-selected-border)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .compact{padding:8px 10px;font-size:13px;min-height:35px;text-align:center}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.primary,.secondary,.guest){min-height:44px;padding:10px 12px;font-size:14px;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;text-align:center}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .primary{background:var(--rf-primary-bg);color:var(--rf-primary-ink);border:1px solid var(--rf-selected-border);font-weight:750}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.primary:hover,.primary:active){background:var(--rf-primary-hover);color:var(--rf-primary-ink);border-color:var(--rf-focus)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.tab.active,.dashboard-tabs button.active,.admin-subnav .compact.active,.theme-choice[aria-pressed=true],.raid-loot-choice[aria-pressed=true],.rf-gear-tile[aria-expanded=true]){background:var(--rf-selected);color:var(--ink);border:1px solid var(--rf-selected-border);font-weight:700}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.tab.active,.dashboard-tabs button.active,.admin-subnav .compact.active,.theme-choice[aria-pressed=true],.raid-loot-choice[aria-pressed=true]):hover{background:var(--rf-selected);color:var(--ink);border-color:var(--rf-focus)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .theme-choice[aria-pressed=true] :is(strong,small){color:var(--ink)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .theme-choice small{font-size:12px;color:var(--ink);line-height:1.4}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(button,.compact,.primary,.secondary,.guest):disabled{background:var(--rf-disabled);color:var(--rf-disabled-ink);border:1px solid var(--line);opacity:1;cursor:not-allowed}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.badge,.auc-status){background:var(--rf-field);color:var(--accent);border:1px solid var(--line);border-inline-start:2px solid var(--accent);border-radius:2px;white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding:5px 7px;font:700 12px/1.3 "Segoe UI",Tahoma,Arial,sans-serif;letter-spacing:0}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .auc-status.closed{background:var(--rf-button);color:var(--ink);border-color:var(--line)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.home-auction-badge,.profile-review-badge){display:inline-flex;align-items:center;justify-content:center;max-width:100%;min-width:1.45em;background:var(--rf-field);color:var(--accent);border:1px solid var(--line);border-radius:2px;line-height:1.2}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .notify-bell{white-space:normal;flex-wrap:wrap;min-width:0;max-width:100%}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .notify-bell strong{background:#a13d42;color:#fff;border-radius:2px}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:var(--rf-field)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:2px!important;max-width:100%;min-width:0;font:inherit;line-height:1.35}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) select{text-overflow:ellipsis}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) input::placeholder{color:var(--muted)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(input[type=checkbox],input[type=radio],progress){accent-color:var(--cyan)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) form label:not(.check){color:var(--ink);font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.link,.eye,.guild-tag,.guild-count,a:not(.brand):not(.compact):not(.primary):not(.secondary),summary,.ranking-table thead button){color:var(--cyan)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(button,input,select,textarea,a,summary):focus-visible{outline:2px solid var(--rf-focus);outline-offset:3px}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.muted,.hint,.progress-role,.gear-status.is-unknown,.gear-rating-partial,.install-dialog p){color:var(--muted)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.auc-leader,.auc-success,.election-winner,.progress-increase,.gear-status.is-present,.dice-mine,.dice-winner){color:var(--positive)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.auc-warning,.auc-invalid,.progress-decrease,.message.error,.gear-status.is-missing,.rf-gear-queue.is-error){color:var(--negative)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.progress-chart,.progress-legend){background:#222e3b;color:#f3f5f8;border-color:var(--line);border-radius:2px}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(dialog,.zoom-toolbar,.member-profile-dialog,.gear-slot-dialog,.role-preview-dialog,.item-owners-dialog,.raid-correction-dialog,.raid-loot-dialog){background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:3px;max-width:calc(100vw - 18px);overflow-wrap:anywhere}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) dialog::backdrop{background:#000a}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.hero-guild-icon,.profile-crop,.profile-preview,.raid-previews img,.catalog-icon,.guild-icon,.rf-gear-icon-square,.raid-loot-icon){background:var(--rf-field);color:var(--ink);border:1px solid var(--line);border-radius:2px}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.rf-gear-placeholder,.rf-entity-icon-placeholder){color:var(--muted)}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.rf-gear-text,.rf-gear-slot-name,.rf-entity-title,.rf-selected-icon-preview,.item-owners-link,.dice-result .member-link){min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .dashboard-tabs{grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr))!important;gap:6px;align-items:stretch}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) #dashboard .dashboard-tabs button{min-height:44px;height:auto;max-height:none;font-size:13px;padding:8px 7px;text-align:center;line-height:1.35}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .theme-options{grid-template-columns:repeat(auto-fit,minmax(min(100%,173px),1fr));gap:9px}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .theme-choice{min-height:0;padding:10px;text-align:left;overflow-wrap:anywhere;align-content:start}
+:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .theme-choice[aria-pressed=true]{padding:10px}
+.sample-rf-arsenal{background:#303944;border:1px solid #8499a9;border-radius:2px}
+.sample-rf-arsenal b{background:#394450;color:#f7bd71;border:1px solid #b5dbef;border-radius:2px;font:700 22px Consolas,"Courier New",monospace;text-shadow:none}
+.sample-rf-arsenal i{background:#cbd9e4;border:1px solid #8499a9;border-radius:2px}
+.sample-rf-arsenal i:last-child{background:#4b5968}
+.sample-infernal-pig{background:#532c2d;border:1px solid #aa806e;border-radius:4px}
+.sample-infernal-pig b{background:#3a2329;color:#ffc07b;border:1px solid #ffb573;border-inline-start:3px solid #ffc07b;border-radius:3px;font:italic 700 22px "Segoe UI",Tahoma,Arial,sans-serif;text-shadow:none}
+.sample-infernal-pig i{background:#edab65;border:1px solid #ffb573;border-radius:3px}
+.sample-infernal-pig i:last-child{background:#614039;border-color:#aa806e}
+@media(max-width:600px){
+ :is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.topbar,footer){padding:9px 10px;gap:7px}
+ :is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .top-actions{flex:1 1 124px;flex-direction:row;align-items:center;justify-content:flex-end}
+ :is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .shell{padding:0 8px;gap:10px;margin-top:8px}
+ :is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .panel{padding:10px}
+ :is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .hero-crest{padding:9px}
+ :is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .hero h1{font-size:clamp(21px,6.1vw,29px)}
+ :is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .guild-card{padding:8px}
+ :is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) #dashboard .dashboard-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px}
+ :is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) #dashboard .dashboard-tabs button{font-size:13px;padding:9px 5px;line-height:1.35;min-height:44px}
+ :is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) :is(.compact,.install-app){min-height:36px;font-size:13px;line-height:1.35}
+ :is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .theme-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+}
+@media(max-width:360px){:is([data-portal-theme="rf-arsenal"],[data-portal-theme="infernal-pig"]) .theme-options{grid-template-columns:minmax(0,1fr)}}
+
+/* Original small, static mascot ornament (not a full-screen background). Reserve its own area so it never covers text. */
+[data-portal-theme="infernal-pig"] .hero-crest{position:relative;isolation:isolate;padding-inline-end:clamp(124px,20vw,226px);border:1px solid #aa806e;border-inline-start:3px solid #e7844e;border-radius:6px;min-height:110px}
+[data-portal-theme="infernal-pig"] .hero-crest::before{display:block!important;content:""!important;position:absolute;inset:auto 8px 0 auto;width:clamp(116px,19vw,210px);height:100%;z-index:0;pointer-events:none;opacity:1;background:url("infernal-pig.svg") center right/contain no-repeat!important;background-image:url("infernal-pig.svg")!important;mask-image:none}
+[data-portal-theme="infernal-pig"] .hero-crest>*{position:relative;z-index:1;min-width:0;max-width:100%}
+[data-portal-theme="infernal-pig"] .hero .eyebrow{color:#ffcb90}
+[data-portal-theme="infernal-pig"] .hero h1{color:#fff5e8}
+[data-portal-theme="infernal-pig"] .mark{border-color:#ffb573;color:#ffc07b;border-radius:4px}
+[data-portal-theme="infernal-pig"] .panel,[data-portal-theme="infernal-pig"] .guild-card{border-radius:5px}
+[data-portal-theme="infernal-pig"] :is(.compact,.primary,.secondary,.guest,.tab,.dashboard-tabs button,.theme-choice){border-radius:4px}
+.sample-infernal-pig{background-image:url("infernal-pig.svg");background-repeat:no-repeat;background-size:auto 78%;background-position:right bottom}
+@media(max-width:600px){[data-portal-theme="infernal-pig"] .hero-crest{padding-inline-end:clamp(77px,19vw,114px);min-height:91px}
+[data-portal-theme="infernal-pig"] .hero-crest::before{inset:auto 4px 0 auto;width:clamp(72px,18vw,108px);height:100%}}
