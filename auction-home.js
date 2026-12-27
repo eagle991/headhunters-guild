@@ -11,7 +11,7 @@ const money=n=>Number.isFinite(Number(n))?Number(n).toLocaleString('ru-RU',{maxi
 function clear(){generation++;scope=null;latest=null;loading=false;expanded=false;lastPoll=0;for(const id of ['homeAuctionMine','homeAuctionPending'])$(id).replaceChildren();for(const id of ['homeAuctionWins','homeAuctionDelivery','homeAuctionBadge','homeAuctionMore'])$(id).hidden=true;$('homeAuctionState').textContent='';$('homeAuctionBadge').textContent='';$('homeAuctionPendingCount').textContent='0';$('homeAuctionRefresh').disabled=false}
 function sync(){const n=identity();if(!same(n,scope)){clear();scope=n;if(n)$('homeAuctionWins').hidden=false}return scope}
 function link(id){if(!identity())return;if(typeof window.RFOpenAuctionLot==='function'&&id)window.RFOpenAuctionLot(id);else $('auctionsTab').onclick()}
-function icon(item){const result=iconTag(item.icon,'home-auction-icon')||iconTag(catalogData?.items?.find(i=>i.id===item.id)?.icon,'home-auction-icon');if(result)return result;const n=el('span','◇','home-auction-icon');n.setAttribute('aria-hidden','true');return n}
+function icon(item){return rfEntityIcon(item,'item','home-auction-icon')}
 function card(item,r,pending){
  const root=el('article',undefined,'guild-card home-auction-row'+(pending?' pending':'')),body=el('div',undefined,'home-auction-item');
  root.append(icon(item));body.append(el('strong',rfItemShort(item)),el('span',pending?'Ожидает выдачи':'Выдан','home-auction-tag'));
@@ -52,5 +52,6 @@ const prevSwitch=switchDashboardTab;switchDashboardTab=function(...args){const r
 window.RFAuctionHomeUpdate=x=>{const n=sync();if(!n||x.guildId!==n.gid)return;generation++;loading=false;$('homeAuctionRefresh').disabled=false;render(x)};
 setInterval(()=>{if(eligible())load()},30000);
 document.addEventListener('visibilitychange',()=>{if(eligible())load()});
+const rfIconsPriorCatalog=renderCatalog;renderCatalog=function(...a){const result=rfIconsPriorCatalog(...a);if(latest&&same(scope,identity())){const last=lastPoll;render(latest);lastPoll=last}return result};
 if(eligible())load(true);
 })();

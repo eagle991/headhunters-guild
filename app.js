@@ -8,6 +8,32 @@ const iconEdits=new Map();
 const iconValid=x=>typeof x==='string'&&x.length<=24576&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(x);
 function iconTag(icon,className='catalog-icon'){if(!iconValid(icon))return null;const img=el('img',undefined,className);img.alt='';img.src=icon;img.loading='lazy';return img}
 function iconTitle(text,icon,cls){const title=el('strong',text,cls||'icon-title');const img=iconTag(icon);if(img){title.textContent='';title.append(img,el('span',text))}return title}
+// Display-only icon lookup. A history snapshot may retain its own icon;
+// otherwise use the exact entity ID in the current authenticated guild.
+function rfEntityIcon(entity,kind='item',className='catalog-icon'){
+ const guild=typeof myGuild==='function'?myGuild():null;
+ const list=kind==='skill'?'skills':kind==='profession'?'professions':'items';
+ const matched=entity?.id&&guild&&catalogData?.guildId===guild.guildId?catalogData[list]?.find(x=>String(x.id)===String(entity.id)):null;
+ const img=iconTag(entity?.icon,className)||iconTag(matched?.icon,className);
+ if(img)return img;
+ const empty=el('span','◇',className+' rf-entity-icon-placeholder');empty.setAttribute('role','img');empty.setAttribute('aria-label','Иконка не загружена');return empty
+}
+function rfEntityTitle(text,entity,kind='item',className='icon-title'){
+ const title=el('strong',undefined,className+' rf-entity-title');title.append(rfEntityIcon(entity,kind),el('span',text));return title
+}
+const rfEntityPreviews=new WeakMap(),rfEntityPreviewNodes=new Set();
+function rfBindEntityPreview(select,resolve,kind='item'){
+ let entry=rfEntityPreviews.get(select);
+ if(!entry){for(const node of rfEntityPreviewNodes)if(node.isConnected===false)rfEntityPreviewNodes.delete(node);const box=el('span',undefined,'rf-selected-icon-preview');box.hidden=true;select.after(box);entry={box,resolve,kind,scope:null};rfEntityPreviews.set(select,entry);rfEntityPreviewNodes.add(box);select.addEventListener('change',()=>rfPaintEntityPreview(select));}
+ entry.resolve=resolve;entry.kind=kind;entry.scope={who:current,gid:myGuild()?.guildId};rfPaintEntityPreview(select)
+}
+function rfPaintEntityPreview(select){
+ const entry=rfEntityPreviews.get(select);if(!entry)return;
+ const x=entry.scope?.gid&&entry.scope?.who===current&&entry.scope?.gid===myGuild()?.guildId&&select.value?entry.resolve(select.value):null;
+ entry.box.replaceChildren();entry.box.hidden=!x;if(x)entry.box.append(rfEntityIcon(x,entry.kind),el('span',entry.kind==='item'?rfItemShort(x):x.name||'Выбрано'))
+}
+function rfClearEntityPreviews(){for(const box of rfEntityPreviewNodes){if(box.isConnected===false){rfEntityPreviewNodes.delete(box);continue}box.replaceChildren();box.hidden=true}}
+
 function iconPreview(prefix,icon){const img=$(prefix+'Preview');img.hidden=!iconValid(icon);if(iconValid(icon))img.src=icon;else img.removeAttribute('src')}
 function iconReset(prefix,icon,visible=true){const value=iconValid(icon)?icon:null;iconEdits.set(prefix,{value,changed:false,busy:false,error:false,rev:(iconEdits.get(prefix)?.rev||0)+1});$(prefix+'Box').hidden=!visible;$(prefix+'File').value='';$(prefix+'Remove').disabled=!value;$(prefix+'State').textContent=value?'Текущая иконка. Можно заменить или удалить.':'Картинка необязательна.';iconPreview(prefix,value)}
 function iconPayload(prefix){const st=iconEdits.get(prefix);if(!st)return {};if(st.busy||st.error){$(prefix+'State').textContent=st.busy?'Дождитесь обработки файла.':'Выберите допустимую картинку или уберите её.';return null}return st.changed?{icon:st.value}:{}}
@@ -247,6 +273,7 @@ function drawCompletedRaids(){
    row.append(memberLink(p.nickname,p.userId),el('strong',known?'+'+p.amount.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP':'Нет записи о начислении',known?'raid-completed-credit':'hint'));box.append(row)
   }
   if(participants.length){card.append(box);if(unknown<participants.length)card.append(el('p',(unknown?'Известно начислено: ':'Всего начислено: ')+total.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP'+(unknown?' · без сведений: '+unknown:''),'muted'))}
+  card.append(raidButton('Добыча рейда',()=>window.RFOpenRaidLoot?.(r)));
   list.append(card)
  }
  if(!rows.length)list.append(el('p','Подтверждённых рейдов пока нет.','hint'));
@@ -667,7 +694,7 @@ function catalogResetForm(kind){iconReset(kind==='item'?'itemIcon':'skillIcon',n
  if(kind==='item'){catalogItemEdit=null;for(const id of ['guildItemName','guildItemSlot','guildItemTier','guildItemDescription'])$(id).value='';$('guildItemSubmit').textContent='Добавить предмет';$('guildItemReset').hidden=true}
  else{catalogSkillEdit=null;for(const id of ['guildSkillName','guildSkillDescription'])$(id).value='';$('guildSkillType').value='active';$('guildSkillSubmit').textContent='Добавить навык';$('guildSkillReset').hidden=true}
 }
-function catalogClear(){eqClear();
+function catalogClear(){rfClearEntityPreviews();eqClear();
  catalogRevision++;catalogData=null;catalogGuildId=null;catalogBusy=false;$('ownSkillsPanel').hidden=true;$('guildSkillsOverview').hidden=true;$('guildCatalogManager').hidden=true;
  $('auctionSettingsForm').hidden=true;$('auctionEligibilitySummary').textContent='';for(const id of ['ownSkillsList','guildSkillsList','guildItemManagerList','guildSkillManagerList','catalogAuctionItems','auctionEligibilityRows'])$(id).replaceChildren();
  catalogResetForm('item');catalogResetForm('skill');catalogStatus('');
@@ -709,7 +736,7 @@ function rfItemShort(item,upgrade,records){
 
 function catalogLine(kind,x,manager=false,auctionFull=false){
  const item=kind==='item',c=el('article',undefined,'guild-card'+(item?' catalog-item-compact':'')),meta=item?(auctionFull?[x.slot,x.tier,rfItemVariant(x)].filter(Boolean).join(' · '):[x.tier,rfItemVariant(x)].filter(Boolean).join(' · ')):catalogType(x.type);
- c.append(iconTitle((item&&!auctionFull?rfItemType(x):x.name)+(x.status==='archived'?' · архив':''),x.icon));
+ c.append(rfEntityTitle((item&&!auctionFull?rfItemType(x):x.name)+(x.status==='archived'?' · архив':''),x,kind));
  if(meta)c.append(el('p',meta,'muted catalog-item-meta'));
  // Item provenance and descriptions remain in the stored record and editing form.
  if(!item&&x.description)c.append(el('p',x.description,'guild-description'));
@@ -744,9 +771,9 @@ function renderCatalog(data){
   for(const s of group){
    const label=el('label',undefined,'catalog-skill-check'),box=el('input');box.type='checkbox';box.checked=my.has(s.id);box.disabled=catalogBusy;
    box.onchange=async()=>{const expected=box.checked;if(!await catalogMutate('guildSkillMark',{id:s.id,have:expected},'Навык сохранён.'))box.checked=!expected};
-   label.append(box);const icon=iconTag(s.icon);if(icon)label.append(icon);label.append(el('span',s.name));if(s.description)label.append(el('small',s.description,'hint'));own.append(label);
+   label.append(box);label.append(rfEntityIcon(s,'skill'));label.append(el('span',s.name));if(s.description)label.append(el('small',s.description,'hint'));own.append(label);
    const yes=data.members.filter(m=>m.have.includes(s.id)),no=data.members.filter(m=>!m.have.includes(s.id));
-   const c=el('article',undefined,'guild-card');c.append(iconTitle(s.name+' · '+yes.length+' из '+data.members.length,s.icon),memberListLinks('Есть: ',yes),memberListLinks('Нет: ',no));overview.append(c);
+   const c=el('article',undefined,'guild-card');c.append(rfEntityTitle(s.name+' · '+yes.length+' из '+data.members.length,s,'skill'),memberListLinks('Есть: ',yes),memberListLinks('Нет: ',no));overview.append(c);
   }
  }
  if(data.role==='leader'){
@@ -779,11 +806,11 @@ function eqClear(){gearGridClear();gearAutoClear();eqCurrent=null;eqTarget=null;
 function eqOption(value,label){const x=el('option',label);x.value=value;return x}
 function eqLabel(row){return row.status==='same'?'Тот же слот и тир':row.status==='different'?'Другой тир':row.status==='missing'?'Слот пуст':'Нет сведений'}
 function eqRenderReport(){
- const data=eqCurrent;if(!data)return;const target=$('equipmentTarget').value,report=data.equipment.reports.find(x=>x.itemId===target),list=$('equipmentReportRows');list.replaceChildren();eqTarget=target;
+ const data=eqCurrent;if(!data)return;const target=$('equipmentTarget').value;rfBindEntityPreview($('equipmentTarget'),id=>data.items.find(x=>x.id===id));const report=data.equipment.reports.find(x=>x.itemId===target),list=$('equipmentReportRows');list.replaceChildren();eqTarget=target;
  $('equipmentPrioritySave').hidden=!(report&&data.role==='leader');if(!report){$('equipmentReportSummary').textContent='Добавьте в каталог предмет с тиром и слотом.';return}
  $('equipmentReportSummary').textContent='Тот же тир: '+report.rows.filter(x=>x.status==='same').length+' · другой тир или пустой слот: '+report.rows.filter(x=>['different','missing'].includes(x.status)).length+' · неизвестно: '+report.rows.filter(x=>x.status==='unknown').length;
  for(const r of report.rows){const card=el('article',undefined,'guild-card'),selected=report.priority.includes(r.userId);card.append(memberLink(r.nickname,r.userId),el('span',' · '+eqLabel(r),'hint'));
- if(r.item)card.append(el('p',rfItemShort(r.item,r.upgrade),'muted'));
+ if(r.item)card.append(rfEntityTitle(rfItemShort(r.item,r.upgrade),r.item,'item','muted'));
  const rule=data.equipment.controls;
  card.append(el('p',(rule.excludeSame&&r.status==='same'?'Фильтр владения: не допущен · ':'')+(rule.priorityEnabled&&selected?'Приоритет · ':'')+'Следующий коэффициент: ×'+r.nextMultiplier+' · завершённых выдач: '+r.completedAwards,'hint'));
  if(data.role==='leader'){const label=el('label',undefined,'catalog-skill-check'),box=el('input');box.type='checkbox';box.dataset.priorityUser=r.userId;box.checked=selected;label.append(box,el('span','Приоритет'));card.append(label)}
@@ -913,7 +940,7 @@ function gearGridRender(list,data,own,editable=false){
  const getItem=id=>data.items.find(x=>x.id===id);
  function pickFor(slot){return own?.slots.find(x=>x.key===slot.key)}
  function paint(tile,slot,value,upgrade,pick,queued){
-  const item=getItem(value)||(pick?.item?.id===value?pick.item:null),icon=item?iconTag(item.icon,'rf-gear-item-icon'):null;
+  const item=getItem(value)||(pick?.item?.id===value?pick.item:null),icon=item?rfEntityIcon(item,'item','rf-gear-item-icon'):null;
   tile.replaceChildren();tile.append(el('span',slot.label||slot.key,'rf-gear-slot-name'));
   const square=el('span',undefined,'rf-gear-icon-square');if(icon)square.append(icon);else square.append(el('span',item?'Нет иконки':value==='empty'?'Пусто':'—','rf-gear-placeholder'));
   const info=el('span',undefined,'rf-gear-text');info.append(el('strong',item?[item.tier||'Без тира',rfItemColor(item)||'Цвет не указан'].join(' · '):value==='empty'?'Пустой слот':value==='unknown'?'Не указано':'Предмет недоступен','rf-gear-item-name'));tile.append(square,info);
@@ -942,7 +969,7 @@ function gearGridRender(list,data,own,editable=false){
   const sourceColor=el('p',undefined,'hint gear-source-color'),saveUI=gearAutoAttach(slot.key,select,upgrade,sourceColor,data);
   const refresh=()=>paint(tile,slot,select.value,upgrade.value,pick,gearAutoDrafts.get(slot.key)?.state);
   const change=select.onchange,input=upgrade.oninput;select.onchange=()=>{change();refresh()};upgrade.oninput=()=>{input();refresh()};
-  const sl=el('label','Предмет'),ul=el('label','Заточка (необязательно)');sl.append(select);ul.append(upgrade);
+  const sl=el('label','Предмет'),ul=el('label','Заточка (необязательно)');sl.append(select);ul.append(upgrade);rfBindEntityPreview(select,id=>getItem(id)||(pick?.item?.id===id?pick.item:null));
   panel.append(title,sl,sourceColor,ul,...saveUI,dismiss);editor.append(panel);panels.set(slot.key,panel);tiles.set(slot.key,tile);gearGridTiles.set(slot.key,refresh);
   dismiss.onclick=()=>{gearAutoBlur(slot.key);show(null);if(tile.focus)tile.focus()};
   tile.onclick=()=>{const was=gearGridOpenKey;show(was===slot.key?null:slot.key);if(was!==slot.key&&select.focus)select.focus()};
@@ -985,7 +1012,7 @@ function renderGuildGear(data){
  for(const r of data.equipment.rows){const box=el('details',undefined,'guild-card'),content=el('div');box.append(el('summary','Экипировка: '+r.nickname),memberLink(r.nickname,r.userId),content);box.ontoggle=()=>{if(box.open&&!content.children.length)gearGridRender(content,data,r,false)};memberList.append(box)}
  renderGuildGearReport();
 }
-function renderGuildGearReport(){const list=$('guildGearReport'),summary=$('guildGearSummary');list.replaceChildren();const report=eqCurrent?.equipment?.reports.find(x=>x.itemId===$('guildGearTarget').value);if(!report){summary.textContent='Для сравнения нужен предмет с указанным слотом и тиром.';return}const rows=report.rows;summary.textContent='Есть этот слот и тир: '+rows.filter(r=>r.status==='same').length+' · Нет этого тира: '+rows.filter(r=>['different','missing'].includes(r.status)).length+' · Не указано: '+rows.filter(r=>r.status==='unknown').length;for(const r of rows){const box=el('article',undefined,'guild-card');box.append(memberLink(r.nickname,r.userId),el('p',r.status==='same'?'Есть этот слот и тир':r.status==='different'?'Другой тир':r.status==='missing'?'Пустой слот':'Не указано','gear-status '+(r.status==='same'?'is-present':r.status==='unknown'?'is-unknown':'is-missing')));if(r.item)box.append(el('p',rfItemShort(r.item,r.upgrade),'hint'));list.append(box)}}
+function renderGuildGearReport(){rfBindEntityPreview($('guildGearTarget'),id=>eqCurrent?.items.find(x=>x.id===id));const list=$('guildGearReport'),summary=$('guildGearSummary');list.replaceChildren();const report=eqCurrent?.equipment?.reports.find(x=>x.itemId===$('guildGearTarget').value);if(!report){summary.textContent='Для сравнения нужен предмет с указанным слотом и тиром.';return}const rows=report.rows;summary.textContent='Есть этот слот и тир: '+rows.filter(r=>r.status==='same').length+' · Нет этого тира: '+rows.filter(r=>['different','missing'].includes(r.status)).length+' · Не указано: '+rows.filter(r=>r.status==='unknown').length;for(const r of rows){const box=el('article',undefined,'guild-card');box.append(memberLink(r.nickname,r.userId),el('p',r.status==='same'?'Есть этот слот и тир':r.status==='different'?'Другой тир':r.status==='missing'?'Пустой слот':'Не указано','gear-status '+(r.status==='same'?'is-present':r.status==='unknown'?'is-unknown':'is-missing')));if(r.item)box.append(rfEntityTitle(rfItemShort(r.item,r.upgrade),r.item,'item','hint'));list.append(box)}}
 $('guildGearRefresh').onclick=()=>loadCatalog();$('guildGearTarget').onchange=renderGuildGearReport;
 for(const prefix of ['raidIcon','itemIcon','skillIcon','guildIcon'])bindIconEditor(prefix);$('guildIconForm').onsubmit=e=>{e.preventDefault();const ic=iconPayload('guildIcon');if(!ic||!Object.hasOwn(ic,'icon'))return;guildAction('guildIconSave',ic,'Герб гильдии сохранён.')};
 $('equipmentRefresh').onclick=()=>loadCatalog();$('equipmentTarget').onchange=eqRenderReport;

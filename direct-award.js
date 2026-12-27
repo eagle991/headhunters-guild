@@ -31,14 +31,14 @@ function controls(){
  for(const id of refreshIds)$(id).disabled=busy||loading;
  $('directAwardSubmit').disabled=busy||!view||!manager(scope?.role)||(!draft&&(!m||!i||cost===null||cost>m.available));
  $('directAwardSubmit').textContent=draft?'Повторить запрос без новой выдачи':'Подтвердить выдачу';
- const box=$('directAwardItemDetails');box.replaceChildren();if(i)box.append(iconTitle(itemName(i),i.icon));
+ const box=$('directAwardItemDetails');box.replaceChildren();if(i)box.append(rfEntityTitle(itemName(i),i));
  const s=i?.suggestion;
  $('directAwardSuggestion').textContent=s?.samples?'Ориентир по '+s.samples+' завершённым аукционам этого предмета: медианная выигравшая ставка '+money(s.median)+' · диапазон '+money(s.min)+'—'+money(s.max)+(s.medianPaid!=null?' · медианная фактическая оплата '+money(s.medianPaid):'')+'. Стоимость вручную не меняется.':'Для этого предмета пока нет истории завершённых аукционов.';
  $('directAwardBalance').textContent=m?'Баланс '+money(m.balance)+' · резерв '+money(m.reserved)+' · доступно '+money(m.available)+(cost!==null?' · после оплаты '+money(m.available-cost):''):'Выберите получателя.';
 }
 function drawRow(x,own=false){
  const row=el('article',undefined,'guild-card direct-award-row'),body=el('div',undefined,'direct-award-row-main'),i=x.item||{};
- const icon=iconTag(i.icon);if(icon)row.append(icon);body.append(el('strong',itemName(i)));
+ row.append(rfEntityIcon(i));body.append(el('strong',itemName(i)));
  if(!own)body.append(typeof memberLink==='function'?memberLink(x.nickname||'Игрок',x.userId):el('p',x.nickname||'Игрок'));
  body.append(el('p',(x.source==='auction'?'Аукцион':'Ручная выдача')+' · '+date(x.completedAt??x.confirmedAt)+' · '+(Number(x.cost)===0?'Бесплатно':money(x.cost)),'muted'));
  if(x.source==='direct'){body.append(el('p','Коэффициент повторных покупок: '+(x.countForMultiplier?'учитывается':'не учитывается'),'hint'));if(x.actorName)body.append(el('p','Выдал(а): '+x.actorName,'hint'))}
@@ -97,5 +97,6 @@ const prevAuth=showAuth;showAuth=function(...a){clear();return prevAuth(...a)};
 const prevRender=renderGuilds;renderGuilds=function(...a){const out=prevRender(...a),old=scope;sync();if(scope&&(!old||!same(old,scope)||!view))load(true);return out};
 const prevSwitch=switchDashboardTab;switchDashboardTab=function(...a){const out=prevSwitch(...a);if(['home','character','manage','auctions'].includes(a[0])&&identity())load(false);return out};
 const prevLoad=loadGuilds;loadGuilds=async function(...a){const who=current;for(const id of panelIds)$(id).hidden=true;const out=await prevLoad(...a);if(who===current){if(!identity())clear();else if(view)render(view)}return out};
+const rfIconsPriorCatalog=renderCatalog;renderCatalog=function(...a){const result=rfIconsPriorCatalog(...a);if(view&&same(scope,identity())){drawHistory();if(manager(scope.role))controls()}return result};
 if(identity()){sync();load(true)}else clear();
 })();

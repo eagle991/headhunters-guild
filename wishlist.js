@@ -4,7 +4,7 @@ let data=null;
 const activeItems=()=>data?.items?.filter(i=>i.status==='active')||[];
 const currentScope=()=>current&&current.role!=='guest'&&catalogGuildId&&data?.guildId===catalogGuildId;
 function clear(){data=null;for(const id of ['ownWishlistPanel','guildWishlistPanel'])$(id).hidden=true;for(const id of ['ownWishlistRows','guildWishlistRows','guildWishlistMember'])$(id).replaceChildren()}
-function itemDetails(x){const c=el('article',undefined,'guild-card wish-compact-card');c.append(iconTitle(rfItemShort(x),x.icon));const owners=window.RFItemOwnersButton?.(x);if(owners)c.append(owners);return c}
+function itemDetails(x){const c=el('article',undefined,'guild-card wish-compact-card');c.append(rfEntityTitle(rfItemShort(x),x));const owners=window.RFItemOwnersButton?.(x);if(owners)c.append(owners);return c}
 function memberRows(uid){const person=data?.wishlistMembers?.find(m=>m.userId===uid);if(!person)return [];const wanted=new Set(person.wantedItemIds);return activeItems().filter(i=>wanted.has(i.id))}
 function drawMember(){const list=$('guildWishlistRows');list.replaceChildren();if(!currentScope())return;for(const x of memberRows($('guildWishlistMember').value))list.append(itemDetails(x));if(!list.children.length)list.append(el('p','Нет отмеченных предметов.','muted'))}
 function draw(x){data=x;if(!currentScope()){clear();return}
