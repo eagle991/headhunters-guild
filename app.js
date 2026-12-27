@@ -722,7 +722,8 @@ function rfItemDisplayData(item, records){
  const out={...live};for(const [k,v] of Object.entries(item||{}))if(v!==undefined&&v!==null&&v!=='')out[k]=v;
  return out;
 }
-function rfItemType(item){const x=item||{},path=String(x.categoryPath||'').split(' / ').filter(Boolean);return String(x.slot||path.at(-1)||x.slotLabel||'Предмет')}
+function rfHeadSlotLabel_(label){const value=String(label||'');if(!rfHeadSectionsUi_())return value;const n=gearNorm(value).replace(/ё/g,'е');return ({торс:'Грудь',бедра:'Штаны',ноги:'Колени',серьги:'Серьга',расширение:'Привод',дефлектор:'Дифлектор'})[n]||value}
+function rfItemType(item){const x=item||{},path=String(x.categoryPath||'').split(' / ').filter(Boolean);return rfHeadSlotLabel_(String(x.slot||path.at(-1)||x.slotLabel||'Предмет'))}
 function rfItemColor(item){return item?.reference?.colorLabel||item?.colorLabel||item?.reference?.colorHex||item?.colorHex||''}
 function rfItemBase(item){return [rfItemType(item),item?.tier,rfItemColor(item)].filter(Boolean).join(' · ')}
 function rfItemVariant(item,records){
@@ -738,7 +739,7 @@ function rfItemShort(item,upgrade,records){
 }
 
 function catalogLine(kind,x,manager=false,auctionFull=false){
- const item=kind==='item',c=el('article',undefined,'guild-card'+(item?' catalog-item-compact':'')),meta=item?(auctionFull?[x.slot,x.tier,rfItemVariant(x)].filter(Boolean).join(' · '):[x.tier,rfItemVariant(x)].filter(Boolean).join(' · ')):catalogType(x.type);
+ const item=kind==='item',c=el('article',undefined,'guild-card'+(item?' catalog-item-compact':'')),meta=item?(auctionFull?[rfHeadSlotLabel_(x.slot),x.tier,rfItemVariant(x)].filter(Boolean).join(' · '):[x.tier,rfItemVariant(x)].filter(Boolean).join(' · ')):catalogType(x.type);
  c.append(rfEntityTitle((item&&!auctionFull?rfItemType(x):x.name)+(x.status==='archived'?' · архив':''),x,kind));
  if(meta)c.append(el('p',meta,'muted catalog-item-meta'));
  // Item provenance and descriptions remain in the stored record and editing form.
@@ -822,8 +823,16 @@ function eqRenderReport(){
 // Display-only grouping: one existing slot key always has one editor, even with multiple categories.
 const RF_GEAR_GROUP_ORDER=['Оружие','Броня','Бижутерия и аксессуары','Модули','Биокостюмы','Роверы'];
 function gearNorm(x){return String(x||'').normalize('NFKC').trim().toLowerCase().replace(/ё/g,'е')}
+function rfHeadSectionsUi_(){return gearNorm(myGuild()?.name)==='headhunters'}
 function gearKnownGroup(text){
  const n=gearNorm(text);
+ if(rfHeadSectionsUi_()){
+  if(['шея','грудь','штаны','колени','руки'].includes(n))return 'Броня';
+  if(['венец','серьга','ожерелье','браслет','кольцо'].includes(n))return 'Бижутерия и аксессуары';
+  if(['привод','звездочет','дифлектор','дефлектор'].includes(n))return 'Модули';
+  if(n==='биокостюм')return 'Биокостюмы';if(n==='ровер')return 'Роверы';
+ }
+ 
  if(/^(оружие|вооружение|weapon|weapons)(\b|\s|$)/i.test(n))return 'Оружие';
  if(/^(броня|armor|armour|доспехи)(\b|\s|$)/i.test(n))return 'Броня';
  if(/^(бижутерия|аксессуар\S*|accessor\w*|jewelry|jewellery)(\b|\s|$)/i.test(n)||n==='бижутерия и аксессуары')return 'Бижутерия и аксессуары';
@@ -944,7 +953,7 @@ function gearGridRender(list,data,own,editable=false){
  function pickFor(slot){return own?.slots.find(x=>x.key===slot.key)}
  function paint(tile,slot,value,upgrade,pick,queued){
   const item=getItem(value)||(pick?.item?.id===value?pick.item:null),icon=item?rfEntityIcon(item,'item','rf-gear-item-icon'):null;
-  tile.replaceChildren();tile.append(el('span',slot.label||slot.key,'rf-gear-slot-name'));
+  tile.replaceChildren();tile.append(el('span',rfHeadSlotLabel_(slot.label||slot.key),'rf-gear-slot-name'));
   const square=el('span',undefined,'rf-gear-icon-square');if(icon)square.append(icon);else square.append(el('span',item?'Нет иконки':value==='empty'?'Пусто':'—','rf-gear-placeholder'));
   const info=el('span',undefined,'rf-gear-text');info.append(el('strong',item?[item.tier||'Без тира',rfItemColor(item)||'Цвет не указан'].join(' · '):value==='empty'?'Пустой слот':value==='unknown'?'Не указано':'Предмет недоступен','rf-gear-item-name'));tile.append(square,info);
   const extra=[item&&upgrade!==''&&upgrade!=null?'+'+upgrade:'',item?rfItemVariant(item,data.items):''].filter(Boolean).join(' · ');
@@ -962,8 +971,8 @@ function gearGridRender(list,data,own,editable=false){
   if(!editable){paint(tile,slot,pick?.item?.id||pick?.status||'unknown',pick?.upgrade,pick,null);const owners=window.RFItemOwnersButton?.(pick?.item);if(owners)tile.append(owners);return tile}
   tile.type='button';tile.setAttribute('aria-expanded','false');
   const panel=el('section',undefined,'rf-gear-editor guild-card');panel.hidden=true;
-  const title=el('h4',slot.label||slot.key),dismiss=el('button','Готово','compact');dismiss.type='button';
-  const select=el('select'),upgrade=el('input');select.setAttribute('aria-label',slot.label);upgrade.setAttribute('aria-label','Заточка '+slot.label);upgrade.type='number';upgrade.min='0';upgrade.max='999';upgrade.step='1';upgrade.placeholder='Заточка';
+  const title=el('h4',rfHeadSlotLabel_(slot.label||slot.key)),dismiss=el('button','Готово','compact');dismiss.type='button';
+  const select=el('select'),upgrade=el('input');select.setAttribute('aria-label',rfHeadSlotLabel_(slot.label));upgrade.setAttribute('aria-label','Заточка '+rfHeadSlotLabel_(slot.label));upgrade.type='number';upgrade.min='0';upgrade.max='999';upgrade.step='1';upgrade.placeholder='Заточка';
   select.append(eqOption('unknown','Не указано'),eqOption('empty','Пустой слот'));
   const items=data.items.filter(x=>x.status==='active'&&String(x.slot||'').normalize('NFKC').trim().toLowerCase()===slot.key);
   for(const x of items)select.append(eqOption(x.id,rfItemShort(x,null,data.items)));
