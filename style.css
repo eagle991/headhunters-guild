@@ -109,3 +109,13 @@ html{background:var(--bg)}body{background:radial-gradient(ellipse at 70% 0,#2949
 .tier-color-badge{display:inline-flex;align-items:center;gap:.3em;width:max-content;max-width:100%;border:1px solid currentColor;border-radius:.4em;padding:.1em .45em;font-size:.85em}
 .tier-color-badge[data-color]::before{content:'';width:.75em;height:.75em;border-radius:50%;background:var(--tier-color);border:1px solid #777}
 .tier-color-badge[data-color=white]{--tier-color:#fff}.tier-color-badge[data-color=gray]{--tier-color:#969696}.tier-color-badge[data-color=green]{--tier-color:#35b84a}.tier-color-badge[data-color=blue]{--tier-color:#4389ff}.tier-color-badge[data-color=purple]{--tier-color:#a66bef}.tier-color-badge[data-color=yellow]{--tier-color:#f5dc45}.tier-color-badge[data-color=orange]{--tier-color:#ff9026}.tier-color-badge[data-color=red]{--tier-color:#e74c4c}
+
+/* Item wishes, not auction bids */
+.wish-check{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;margin-block:.6rem;font-weight:650}
+.wish-check input{width:1.15rem;height:1.15rem;min-width:1.15rem}
+.wish-interested{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;margin:0}
+.wish-compact-card{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+
+/* direct awards */
+.direct-award-panel{margin-block:14px}.direct-award-item{display:flex;gap:8px;align-items:center;min-height:20px}.direct-award-item .catalog-icon{width:44px;height:44px;object-fit:contain}.direct-award-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.direct-award-filters input,.direct-award-filters select{min-width:0;width:100%}.direct-award-row{display:flex;gap:9px;align-items:flex-start;flex-wrap:wrap}.direct-award-row-main{flex:1 1 200px;min-width:0}.direct-award-row .catalog-icon{width:44px;height:44px;object-fit:contain}.direct-award-row p{margin:5px 0}.direct-award-row .member-link{margin-block:5px}
+@media(max-width:540px){.direct-award-filters{grid-template-columns:1fr}}
