@@ -172,11 +172,11 @@ async function adminAction(action,payload){
 }
 $('adminRefresh').onclick=loadAdmin;$('adminSearch').oninput=renderAdmin;
 let raidData=null,raidFiles=[],raidURLs=[],raidGen=0,raidVersion=0,raidBusy=false,raidOCRBusy=false,raidEditing=null,raidSelected=new Set();
-const raidErrors={NO_GUILD:'Вступите в гильдию, чтобы участвовать в рейдах.',INVALID_RAID:'Проверьте название и стоимость рейда.',INVALID_ROSTER:'Выберите хотя бы одного действующего участника гильдии.',RAID_DUPLICATE:'Один из этих скриншотов уже отправлен на этот или другой рейд.',RAID_NEAR_DUPLICATE:'Похожий рейд уже подтверждён в последние 30 минут.',RAID_TAKEN:'Рейд с таким названием уже есть.',NO_RAID:'Заявка уже обработана.',INVALID_IMAGE:'Загрузите от 1 до 10 изображений.',FORBIDDEN:'Недостаточно прав.'};
+const raidErrors={RAID_TYPE_DELETED:'Шаблон уже удалён. Создайте новый рейд; прежняя история сохранена.',RAID_TYPE_CHANGED:'Название рейда изменилось. Обновите каталог и подтвердите заново.',NO_GUILD:'Вступите в гильдию, чтобы участвовать в рейдах.',INVALID_RAID:'Проверьте название и стоимость рейда.',INVALID_ROSTER:'Выберите хотя бы одного действующего участника гильдии.',RAID_DUPLICATE:'Один из этих скриншотов уже отправлен на этот или другой рейд.',RAID_NEAR_DUPLICATE:'Похожий рейд уже подтверждён в последние 30 минут.',RAID_TAKEN:'Рейд с таким названием уже есть.',NO_RAID:'Заявка уже обработана.',INVALID_IMAGE:'Загрузите от 1 до 10 изображений.',FORBIDDEN:'Недостаточно прав.'};
 const raidError=e=>raidErrors[e?.code]||failure(e);
 const raidDate=x=>{try{return new Date(x).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})}catch{return x||''}};
 function clearRaidFiles(){raidGen++;raidOCRBusy=false;$('raidSkipOCR').hidden=true;raidFiles=[];raidURLs.forEach(u=>URL.revokeObjectURL(u));raidURLs=[];raidSelected.clear();$('raidFiles').value='';$('raidRaw').value='';$('raidPreviews').replaceChildren();$('raidOcrState').textContent='';$('raidMatchState').textContent='';$('raidRoster').replaceChildren()}
-function clearRaid(){$('raidSelectedIcon').hidden=true;$('raidSelectedIcon').removeAttribute('src');iconReset('raidIcon',null,false);raidVersion++;raidData=null;raidBusy=false;raidEditing=null;clearRaidFiles();$('raidContent').hidden=true;$('raidRequests').replaceChildren();$('raidCatalog').replaceChildren();$('raidLedger').replaceChildren();$('raidState').textContent=''}
+function clearRaid(){resetCompletedRaids();$('raidSelectedIcon').hidden=true;$('raidSelectedIcon').removeAttribute('src');iconReset('raidIcon',null,false);raidVersion++;raidData=null;raidBusy=false;raidEditing=null;clearRaidFiles();$('raidContent').hidden=true;$('raidRequests').replaceChildren();$('raidCatalog').replaceChildren();$('raidLedger').replaceChildren();$('raidState').textContent=''}
 function raidNorm(s){
  const dict={'а':'a','в':'b','е':'e','к':'k','м':'m','н':'h','о':'o','р':'p','с':'c','т':'t','у':'y','х':'x','і':'i'};
  return String(s).normalize('NFKC').toLowerCase().replace(/[авекмнорстухі]/g,x=>dict[x]).replace(/[^a-zа-яё0-9_.-]/g,'');
@@ -228,6 +228,32 @@ function clearRaidFilesExceptInput(){raidGen++;raidOCRBusy=false;$('raidSkipOCR'
 function raidCatalogEdit(t){if(!['leader','officer'].includes(raidData?.role))return;iconReset('raidIcon',t?.icon,raidData?.role==='leader');raidEditing=t?.id||null;$('raidCatalogForm').hidden=false;$('raidName').value=t?.name||'';$('raidCost').value=t?.dkp??'';$('raidBmBonus').checked=t?.bmBonus===true;$('raidTypeSave').textContent=t?'Сохранить изменения':'Создать рейд';$('raidTypeCancel').hidden=!t}
 function resetRaidCatalog(){iconReset('raidIcon',null,raidData?.role==='leader');raidEditing=null;$('raidCatalogForm').hidden=!['leader','officer'].includes(raidData?.role);$('raidName').value='';$('raidCost').value='';$('raidBmBonus').checked=false;$('raidTypeSave').textContent='Создать рейд';$('raidTypeCancel').hidden=true}
 function raidButton(label,fn){const b=el('button',label,'compact');b.type='button';b.onclick=fn;return b}
+// Display-only completed raid history; actual credited amounts are supplied by the server.
+let raidCompletedLimit=30,raidCompletedData=null;
+function resetCompletedRaids(){raidCompletedLimit=30;raidCompletedData=null;$('raidCompletedList').replaceChildren();$('raidCompletedCount').textContent='';$('raidCompletedMore').hidden=true}
+function drawCompletedRaids(){
+ const x=raidCompletedData,list=$('raidCompletedList');list.replaceChildren();if(!x||!current||current.role==='guest')return;
+ // Older server compatibility: keep approved records visible, but never infer payment from base or BM estimates.
+ const rows=Array.isArray(x.completedRaids)?x.completedRaids:(x.submissions||[]).filter(r=>r.status==='approved').map(r=>({id:r.id,name:r.name,raidTypeId:r.raidTypeId,raidAt:r.submittedAt,dateSource:r.submittedAt?'submission':'unknown',rosterSource:'approved',bmBonus:r.bmBonus,participants:(r.approved||[]).map(p=>({...p,amount:null}))}));
+ $('raidCompletedCount').textContent='Подтверждённых рейдов: '+rows.length;
+ $('raidCompletedMore').hidden=rows.length<=raidCompletedLimit;$('raidCompletedMore').textContent='Показать ещё ('+Math.max(0,rows.length-raidCompletedLimit)+')';
+ for(const r of rows.slice(0,raidCompletedLimit)){
+  const card=el('article',undefined,'guild-card'),participants=r.participants||[],type=x.types?.find(t=>t.id===r.raidTypeId);
+  card.append(iconTitle(r.name,type?.icon),el('p',r.raidAt?'Дата рейда: '+raidDate(r.raidAt)+' МСК'+(r.dateSource==='submission'?' (по отправке заявки)':' (по записи рейда)'):'Дата рейда не указана.','muted'));
+  if(r.bmBonus)card.append(el('p','Бонус БМ включён. Ниже — реальные начисления.','hint'));
+  card.append(el('p',r.rosterSource==='attendance'?'Состав по подтверждённым отметкам присутствия: '+participants.length:r.rosterSource==='unknown'?'Исторический состав неизвестен.':'Утверждённый состав: '+participants.length,'hint'));
+  const box=el('div',undefined,'raid-completed-roster');let total=0,unknown=0;
+  for(const p of participants){const row=el('div',undefined,'raid-completed-player'),known=typeof p.amount==='number'&&Number.isFinite(p.amount);if(known)total+=p.amount;else unknown++;
+   row.append(memberLink(p.nickname,p.userId),el('strong',known?'+'+p.amount.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP':'Нет записи о начислении',known?'raid-completed-credit':'hint'));box.append(row)
+  }
+  if(participants.length){card.append(box);if(unknown<participants.length)card.append(el('p',(unknown?'Известно начислено: ':'Всего начислено: ')+total.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP'+(unknown?' · без сведений: '+unknown:''),'muted'))}
+  list.append(card)
+ }
+ if(!rows.length)list.append(el('p','Подтверждённых рейдов пока нет.','hint'));
+}
+function renderCompletedRaids(x){raidCompletedData=x;drawCompletedRaids()}
+$('raidCompletedMore').onclick=()=>{raidCompletedLimit+=30;drawCompletedRaids()};
+
 function renderRaids(x){
  raidData=x;$('raidContent').hidden=false;$('raidBalance').textContent=Number(x.balance||0).toLocaleString('ru-RU');
  const selectedType=$('raidSelect').value;$('raidSelect').replaceChildren();const catalog=$('raidCatalog');catalog.replaceChildren();const canReview=['leader','officer'].includes(x.role);
@@ -236,6 +262,10 @@ function renderRaids(x){
   const c=el('article',undefined,'guild-card'),actions=el('div',undefined,'guild-actions');c.append(iconTitle(t.name+' · '+t.dkp+' DKP'+(t.bmBonus?' + БМ-бонус':'')+(t.status==='archived'?' · архив':'') ,t.icon));
   if(canReview)actions.append(raidButton('Редактировать',()=>raidCatalogEdit(t)));
   if(x.role==='leader')actions.append(raidButton(t.status==='active'?'Архивировать':'Восстановить',()=>raidMutation('raidTypeStatus',{id:t.id,status:t.status==='active'?'archived':'active'},'Каталог обновлён.')));
+  if(x.role==='leader'&&typeof t.canDelete==='boolean'){
+   const remove=raidButton('Удалить',()=>{if(raidBusy||raidData?.role!=='leader'||!t.canDelete)return;const confirm=window.prompt('Удалить шаблон из каталога? Все прежние заявки, рейды и начисленные DKP сохранятся; ожидающие проверки заявки можно обработать. Восстановить шаблон нельзя. Введите точное название: '+t.name);if(confirm!==t.name)return;raidMutation('raidTypeDelete',{id:t.id,confirm},'Шаблон рейда удалён.',()=>{if(raidEditing===t.id)resetRaidCatalog()})});remove.disabled=!t.canDelete;remove.title='Удалить только шаблон, сохранив историю и DKP';actions.append(remove);
+   if(t.hasHistory)c.append(el('p','История рейда и начислений сохранится при удалении шаблона.'+(t.pendingCount?' Ожидают проверки: '+t.pendingCount+'.':''),'hint'));
+  }
   c.append(actions);catalog.append(c);
  }
  if(!(x.types||[]).length)catalog.append(el('p','Каталог пока пуст. Глава или офицер могут создать рейд.','muted'));
@@ -244,7 +274,7 @@ function renderRaids(x){
  if(!raidEditing)resetRaidCatalog();
  drawRaidRoster();const hasActive=(x.types||[]).some(t=>t.status==='active');$('raidSelect').disabled=!hasActive;$('raidSubmit').disabled=raidOCRBusy||raidBusy||!hasActive;
  const list=$('raidRequests');list.replaceChildren();
- for(const r of x.submissions||[]){
+ const nonapproved=(x.submissions||[]).filter(r=>r.status!=='approved');for(const r of nonapproved){
   const c=el('article',undefined,'guild-card'),status={pending:'Ожидает проверки',processing:'Начисляется',approved:'Подтверждён',rejected:'Отклонён',withdrawn:'Отозван'}[r.status]||r.status;
   c.append(iconTitle(r.name+' · '+r.dkp+' DKP'+(r.bmBonus?' + БМ-бонус':'')+' · '+status,x.types?.find(t=>t.id===r.raidTypeId)?.icon),el('p','Отправил(а): '+r.submittedBy+' · '+raidDate(r.submittedAt)+' МСК','muted'));
   if(r.reviewedBy)c.append(el('p','Проверил(а): '+r.reviewedBy+' · '+raidDate(r.reviewedAt)+' МСК','hint'));
@@ -272,7 +302,7 @@ function renderRaids(x){
   if(self&&r.status==='pending')actions.append(raidButton('Отозвать',()=>raidMutation('raidWithdraw',{id:r.id},'Заявка отозвана.')));
   c.append(photos,actions);list.append(c);
  }
- if(!(x.submissions||[]).length)list.append(el('p','Пока нет рейдов.','muted'));
+ if(!nonapproved.length)list.append(el('p','Нет заявок и неподтверждённых рейдов.','muted'));renderCompletedRaids(x);
  const ledger=$('raidLedger');ledger.replaceChildren();for(const a of x.ledger||[]){const c=el('article',undefined,'guild-card');c.append(el('strong',(a.amount>=0?'+':'')+a.amount+' DKP · '+a.reason),el('p',raidDate(a.at)+' МСК','muted'));ledger.append(c)}if(!(x.ledger||[]).length)ledger.append(el('p','Начислений пока нет.','muted'));
 }
 async function loadRaids(){

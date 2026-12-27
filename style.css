@@ -367,3 +367,21 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 .home-dkp-table th:first-child,.home-dkp-table td:first-child{text-align:left}.home-dkp-table th{color:var(--muted);white-space:normal}.home-dkp-table td{white-space:nowrap}
 .home-dkp-table .member-link{max-width:190px;white-space:normal;text-align:left}.home-dkp-detail td{text-align:left!important;white-space:normal}.home-dkp-history{display:grid;gap:5px}.home-dkp-history p{margin:3px 0}.home-dkp-history .item-owners-link{margin-left:5px}
 @media(max-width:600px){.home-dkp-personal{flex-basis:100%;border-left:0;border-top:1px solid var(--line);padding:8px 0 0}.home-dkp-numbers>div{padding:6px}.home-dkp-table th,.home-dkp-table td{padding:8px 5px}}
+
+/* Pending profile review notices, manager only. */
+.home-review-notice{border-color:var(--accent,#c99a59);box-shadow:inset 3px 0 var(--accent,#c99a59)}
+.home-review-action{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+#homeReviewCount{font-size:clamp(24px,4vw,36px);color:var(--accent,#e4ad65);line-height:1}
+#homeReviewOpen{margin-inline-start:auto}
+.profile-review-badge{display:inline-flex;margin-inline-start:5px;min-width:20px;min-height:20px;align-items:center;justify-content:center;padding:1px 5px;border-radius:20px;font-size:12px;line-height:1.2;background:#e8ae60;color:#241606;font-weight:700}
+.profile-review-badge[hidden]{display:none!important}
+#profileReviews{scroll-margin-block-start:18px}
+@media(max-width:480px){#homeReviewOpen{margin-inline-start:0;width:100%}}
+
+/* Confirmed raid roster ledger */
+.raid-completed-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:7px;min-width:0;margin:8px 0}
+.raid-completed-player{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:3px;min-width:0;padding:7px;border:1px solid var(--line);border-radius:3px}
+.raid-completed-player .member-link{max-width:100%;margin:0;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.raid-completed-credit{font-variant-numeric:tabular-nums;color:var(--positive)}
+#raidCompletedPanel .guild-card{min-width:0}
+@media(max-width:600px){.raid-completed-roster{grid-template-columns:minmax(0,1fr)}}
