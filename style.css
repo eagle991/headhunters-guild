@@ -1259,3 +1259,58 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 .auction-admission-table .admission-excused{color:var(--attendance-excused)!important}
 .auction-admission-table .admission-neutral{color:var(--attendance-neutral)!important}
 .auction-admission-status{display:inline-block;font-size:16px;font-weight:800;line-height:1}
+
+/* Compact management tables; keep theme colors from the surrounding portal. */
+.admin-compact-scroll{width:100%;max-width:100%;overflow-x:auto;border:1px solid currentColor;border-radius:8px}
+.admin-compact-table{width:100%;border-collapse:collapse;font-size:.92em;line-height:1.28;text-align:left}
+.admin-compact-table th,.admin-compact-table td{padding:.35rem .5rem;text-align:left;vertical-align:middle;border-bottom:1px solid color-mix(in srgb,currentColor 22%,transparent)}
+.admin-compact-table thead th{font-weight:700;white-space:nowrap;background:color-mix(in srgb,currentColor 8%,transparent)}
+.admin-compact-table tbody tr:last-child td{border-bottom:0}
+.admin-compact-name{overflow-wrap:anywhere;min-width:7rem}
+.admin-compact-name small{display:block;font-size:.8em;margin-top:.15rem}
+.admin-compact-status,.admin-compact-number{white-space:nowrap}
+.admin-compact-description{min-width:8rem;max-width:22rem;overflow-wrap:anywhere;white-space:pre-wrap}
+.admin-compact-actions-cell{width:1%;min-width:max-content}
+.admin-compact-actions{display:flex;flex-wrap:nowrap;align-items:center;gap:.3rem;margin:0;padding:0}
+.admin-compact-actions .rf-icon-action{flex:0 0 auto}
+@media(max-width:640px){.admin-compact-table th,.admin-compact-table td{padding:.3rem .4rem}.admin-compact-name{min-width:6.5rem}.admin-compact-description{min-width:9rem}}
+
+/* Compact loot and comparison presentation: all permissions, controls and amounts remain unchanged. */
+#dashboard :is(#diceActive,#diceHistory,#directAwardOwnList,#directAwardHistoryList,#directAwardPending,#directAwardHomeList,#equipmentReportRows,#guildGearReport,#guildGearMembers){gap:6px;min-width:0}
+#dashboard :is(#diceActive,#diceHistory,#directAwardOwnList,#directAwardHistoryList,#directAwardPending,#directAwardHomeList,#equipmentReportRows,#guildGearReport,#guildGearMembers)>.guild-card{padding:7px 9px!important;margin:0!important;min-height:0!important;min-width:0;max-width:100%;overflow-wrap:anywhere;box-sizing:border-box}
+#dashboard .dice-card{gap:4px}
+#dashboard .dice-card :is(p,.guild-title,.roll-roster-summary,.dice-round-history){margin:0!important}
+#dashboard .dice-card .guild-title{gap:5px;flex-wrap:wrap;align-items:center}
+#dashboard .dice-card .guild-title .rf-entity-title{flex:1 1 155px}
+#dashboard .dice-tag{padding:3px 6px;font-size:12px;line-height:1.3}
+#dashboard .dice-timer{font-size:clamp(16px,2.4vw,22px);line-height:1.2}
+#dashboard .dice-card .dice-results{gap:2px 6px}
+#dashboard .dice-result{border:0;border-bottom:1px solid var(--line);padding:3px 5px;gap:4px;flex-wrap:wrap}
+#dashboard .dice-result strong{font-size:16px;flex:none}
+#dashboard .dice-card>button{width:fit-content;max-width:100%;margin:1px 0!important;white-space:normal;overflow-wrap:anywhere;min-height:36px;padding:5px 10px}
+#dashboard .direct-award-row{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap}
+#dashboard .direct-award-row>.catalog-icon{width:50px;height:50px;min-width:50px;flex:0 0 50px;object-fit:contain}
+#dashboard .direct-award-row-main{flex:1 1 130px;min-width:0;display:flex;flex-wrap:wrap;gap:3px 7px;align-items:center}
+#dashboard .direct-award-row-main>strong{flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
+#dashboard .direct-award-row-main p,#dashboard .direct-award-row-main .member-link{margin:0!important;line-height:1.35}
+#dashboard .direct-award-row-main>p{flex:1 1 100%}
+#dashboard .direct-award-row-main>.item-owners-link{flex:0 0 auto;margin:0!important}
+#dashboard .direct-award-panel{margin-block:8px}
+#dashboard .direct-award-panel .guild-title{margin-block:3px;gap:5px;flex-wrap:wrap}
+#dashboard #auctionEquipmentPanel,#dashboard #guildGearOverview{padding:9px!important}
+#dashboard :is(#auctionEquipmentPanel,#guildGearOverview)>:is(h4,p,details,label,select){margin-block:5px!important}
+#dashboard :is(#equipmentReportRows,#guildGearReport)>.guild-card{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+#dashboard :is(#equipmentReportRows,#guildGearReport)>.guild-card :is(p,.hint,.catalog-skill-check){margin:0!important;min-width:0}
+#dashboard :is(#equipmentReportRows,#guildGearReport)>.guild-card>.rf-entity-title{flex:1 1 145px}
+#dashboard #equipmentReportRows>.guild-card>p{flex:1 1 100%}
+#dashboard #equipmentReportRows .catalog-skill-check{flex:0 0 auto;padding:2px;gap:4px;min-height:24px}
+#dashboard #equipmentReportRows .catalog-skill-check input{width:auto;margin:0}
+#dashboard .gear-member-compact>summary{padding:3px 0;cursor:pointer;font-weight:650}
+#dashboard .gear-member-compact:not([open])>.member-link{display:none!important}
+#dashboard .tier-compact-swatch{display:inline-block;width:11px;height:11px;min-width:11px;min-height:11px;flex:0 0 11px;padding:0!important;border-radius:50%;background:var(--tier-color);border:1px solid var(--line)}
+@media(max-width:600px){
+ #dashboard :is(#diceActive,#diceHistory,#directAwardOwnList,#directAwardHistoryList,#equipmentReportRows,#guildGearReport){grid-template-columns:minmax(0,1fr)}
+ #dashboard .dice-card>button{min-height:44px}
+ #dashboard .direct-award-row-main{flex:1 1 110px}
+ #dashboard #equipmentReportRows .catalog-skill-check{min-height:44px}
+}

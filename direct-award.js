@@ -40,8 +40,9 @@ function drawRow(x,own=false){
  const row=el('article',undefined,'guild-card direct-award-row'),body=el('div',undefined,'direct-award-row-main'),i=x.item||{};
  row.append(rfEntityIcon(i));body.append(el('strong',itemName(i)));
  if(!own)body.append(typeof memberLink==='function'?memberLink(x.nickname||'Игрок',x.userId):el('p',x.nickname||'Игрок'));
- body.append(el('p',(x.source==='auction'?'Аукцион':'Ручная выдача')+' · '+date(x.completedAt??x.confirmedAt)+' · '+(Number(x.cost)===0?'Бесплатно':money(x.cost)),'muted'));
+ body.append(el('p',(x.source==='auction'?'Аукцион':x.source==='dice'?'Кубик':'Ручная выдача')+' · '+date(x.completedAt??x.confirmedAt)+' · '+(Number(x.cost)===0?'Бесплатно':money(x.cost)),'muted'));
  if(x.source==='direct'){body.append(el('p','Коэффициент повторных покупок: '+(x.countForMultiplier?'учитывается':'не учитывается'),'hint'));if(x.actorName)body.append(el('p','Выдал(а): '+x.actorName,'hint'))}
+ else if(x.source==='dice'){if(x.rollValue!=null)body.append(el('p','Бросок: '+x.rollValue+(x.round?' · тур '+x.round:''),'hint'));if(x.participantExcluded)body.append(el('p','Получатель отмечен в корректировке истории; фактическая выдача сохранена'+(x.exclusionReason?': '+x.exclusionReason:'.'),'hint'))}
  else if(x.amount!=null)body.append(el('p','Ставка '+money(x.amount)+' · коэффициент ×'+String(x.multiplier??1),'hint'));
  const owners=window.RFItemOwnersButton?.(i);if(owners)body.append(owners);row.append(body);return row;
 }
@@ -92,10 +93,11 @@ for(const id of ['directAwardMember','directAwardItem','directAwardCount'])$(id)
 $('directAwardSearch').oninput=drawHistory;$('directAwardSource').onchange=drawHistory;
 for(const id of refreshIds)$(id).onclick=()=>load(true);
 $('directAwardHistoryOpen').onclick=()=>{$('awardsTab').onclick();$('directAwardHistory').scrollIntoView?.({behavior:'smooth'})};
+window.RFDirectAwardsChanged=()=>{lastPoll=0;if(identity()&&!busy&&!loading)load(true)};
 window.RFDirectProfile=uid=>{if(!view||!scope)return null;const rows=(view.history||[]).filter(x=>x.userId===uid),panel=el('details',undefined,'guild-card');panel.append(el('summary','Полученные предметы ('+rows.length+')'));for(const x of rows)panel.append(drawRow(x,true));if(!rows.length)panel.append(el('p','Выдач пока нет.','hint'));return panel};
 const prevAuth=showAuth;showAuth=function(...a){clear();return prevAuth(...a)};
 const prevRender=renderGuilds;renderGuilds=function(...a){const out=prevRender(...a),old=scope;sync();if(scope&&(!old||!same(old,scope)||!view))load(true);return out};
-const prevSwitch=switchDashboardTab;switchDashboardTab=function(...a){const out=prevSwitch(...a);if(['home','character','guild','manage','auctions','awards'].includes(a[0])&&identity())load(false);return out};
+const prevSwitch=switchDashboardTab;switchDashboardTab=function(...a){const out=prevSwitch(...a);if(['home','character','guild','manage','auctions','awards'].includes(a[0])&&identity())load(a[0]==='awards');return out};
 const prevLoad=loadGuilds;loadGuilds=async function(...a){const who=current;for(const id of panelIds)$(id).hidden=true;const out=await prevLoad(...a);if(who===current){if(!identity())clear();else if(view)render(view)}return out};
 const rfIconsPriorCatalog=renderCatalog;renderCatalog=function(...a){const result=rfIconsPriorCatalog(...a);if(view&&same(scope,identity())){drawHistory();if(manager(scope.role))controls()}return result};
 if(identity()){sync();load(true)}else clear();

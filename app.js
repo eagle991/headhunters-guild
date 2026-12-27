@@ -134,10 +134,10 @@ function renderRanking(){
  });
  for(const [key,button,label] of rankFields)$(button).textContent=label+(rankingSort===key?(rankingDirection===-1?' ↓':' ↑'):'');
  const body=$('rankingRows');body.replaceChildren();
- let rank=0;
+ const rankById=new Map(rankingRows.filter(isRanked).slice().sort((a,b)=>rankValue(b)-rankValue(a)||String(a.nickname).localeCompare(String(b.nickname),'ru')).map((r,i)=>[r.userId,i+1]));
  for(const r of rows){
   const tr=el('tr'),nick=el('th'),position=el('td');nick.append(memberLink(r.nickname,r.userId));
-  if(isRanked(r)){rank++;if(rank<=3){const rankMark=el('span',String(rank),'ranking-place-medal');rankMark.dataset.place=String(rank);rankMark.setAttribute('aria-label',rank+' место');rankMark.title=['','Золото','Серебро','Бронза'][rank];position.append(rankMark);tr.dataset.rankPlace=String(rank)}else position.textContent=String(rank)}else position.textContent='—';
+  if(isRanked(r)){const rank=rankById.get(r.userId);if(rank<=3){const rankMark=el('span',String(rank),'ranking-place-medal');rankMark.dataset.place=String(rank);rankMark.setAttribute('aria-label',rank+' место');rankMark.title=['','Золото','Серебро','Бронза'][rank];position.append(rankMark);tr.dataset.rankPlace=String(rank)}else position.textContent=String(rank)}else position.textContent='—';
   tr.append(position,nick);
   for(const [key] of rankFields){
    if(key!=='equipment'){tr.append(el('td',r.stats?Number(r.stats[key]).toLocaleString('ru-RU'):'—'));continue}
@@ -218,23 +218,28 @@ function adminConfirm(target,description){
  const reason=window.prompt(description+'\nПричина (обязательно):');if(!reason||reason.trim().length<2)return null;
  const confirm=window.prompt('Для подтверждения введите точно: '+target);return confirm===target?{reason:reason.trim(),confirm}:null;
 }
+function adminCompactTable(host,headers){
+ const wrap=el('div',undefined,'admin-compact-scroll'),table=el('table',undefined,'admin-compact-table'),head=el('thead'),row=el('tr'),body=el('tbody');table.setAttribute('aria-label',headers[0]==='Позывной'?'Пользователи сайта':'Гильдии сайта');for(const h of headers){const th=el('th',h);th.setAttribute('scope','col');row.append(th)}head.append(row);table.append(head,body);wrap.append(table);host.replaceChildren(wrap);return body
+}
+function adminCompactCell(value,cls=''){return el('td',value,cls)}
+function adminCompactEmpty(body,columns,text){const row=el('tr'),cell=adminCompactCell(text,'muted');cell.setAttribute('colspan',String(columns));row.append(cell);body.append(row)}
 function renderAdmin(){
  if(!adminData||current?.role!=='admin')return;
- const term=String($('adminSearch').value||'').trim().toLowerCase(),users=$('adminUsers');users.replaceChildren();
+ const term=String($('adminSearch').value||'').trim().toLowerCase(),users=adminCompactTable($('adminUsers'),['Позывной','Гильдия','Статус','Действия']);let userCount=0;
  for(const u of adminData.users||[]){
   if(term&&!String(u.nickname).toLowerCase().includes(term))continue;
-  const c=el('article',undefined,'guild-card'),controls=el('div',undefined,'guild-actions');
-  c.append(el('strong',u.nickname+' · '+(adminLabels[u.status]||u.status)),el('p',(u.role==='admin'?'Администратор сайта':'Игрок')+(u.guild?' · '+u.guild:''),'muted'));
+  const c=el('tr'),controls=el('div',undefined,'guild-actions admin-compact-actions'),nick=adminCompactCell(undefined,'admin-compact-name'),statusCell=adminCompactCell(adminLabels[u.status]||u.status,'admin-compact-status');
+  nick.append(el('strong',u.nickname));if(u.role==='admin')nick.append(el('small','Администратор сайта','hint'));c.append(nick,adminCompactCell(u.guild||'—'),statusCell);userCount++;
   if(u.role!=='admin'){
    const actions=u.status==='active'?[['Блокировать','blocked'],['Удалить в архив','deleted']]:[['Восстановить','active'],...(u.status==='blocked'?[['Удалить в архив','deleted']]:[])];
    for(const [label,status] of actions)controls.append(adminButton(label,()=>{const p=adminConfirm(u.nickname,label+' аккаунт '+u.nickname+'?');if(p)adminAction('adminUserStatus',{userId:u.userId,status,...p})},label+' · '+u.nickname));
   }else controls.append(el('span','Защищённый аккаунт','hint'));
-  c.append(controls);users.append(c);
+  const actions=adminCompactCell(undefined,'admin-compact-actions-cell');actions.append(controls);c.append(actions);users.append(c);
  }
- const guilds=$('adminGuilds');guilds.replaceChildren();
+ if(!userCount)adminCompactEmpty(users,4,'Нет пользователей по запросу.');
+ const guilds=adminCompactTable($('adminGuilds'),['Гильдия','Глава','Состав','Статус','Описание','Действия']);let guildCount=0;
  for(const g of adminData.guilds||[]){
-  const c=el('article',undefined,'guild-card'),controls=el('div',undefined,'guild-actions');
-  c.append(el('strong',g.name+' · '+(g.status==='active'?'Активна':adminLabels[g.status]||g.status)),el('p','Глава: '+g.leader+' · '+g.members.length+' активных участников','muted'),el('p',g.description||'','guild-description'));
+  const c=el('tr'),controls=el('div',undefined,'guild-actions admin-compact-actions'),name=adminCompactCell(undefined,'admin-compact-name');name.append(el('strong',g.name));c.append(name,adminCompactCell(g.leader||'—'),adminCompactCell(String(g.members.length),'admin-compact-number'),adminCompactCell(g.status==='active'?'Активна':adminLabels[g.status]||g.status,'admin-compact-status'),adminCompactCell(g.description||'—','admin-compact-description'));guildCount++;
   controls.append(adminButton('Изменить',()=>{
    const name=window.prompt('Название гильдии:',g.name);if(name===null)return;
    const description=window.prompt('Описание гильдии:',g.description||'');if(description===null)return;
@@ -247,8 +252,9 @@ function renderAdmin(){
    const nick=window.prompt('Позывной нового главы:\n'+members.map(m=>m.nickname).join(', '));const member=members.find(m=>m.nickname===nick);if(!member)return;
    const p=adminConfirm(g.name,'Передать руководство '+member.nickname+'?');if(p)adminAction('adminGuildTransfer',{guildId:g.guildId,userId:member.userId,...p})
   },'Передать руководство · '+g.name));
-  c.append(controls);guilds.append(c);
+  const actions=adminCompactCell(undefined,'admin-compact-actions-cell');actions.append(controls);c.append(actions);guilds.append(c);
  }
+ if(!guildCount)adminCompactEmpty(guilds,6,'Гильдий пока нет.');
  const history=$('adminAudit');history.replaceChildren();
  for(const a of adminData.audit||[]){let d={};try{d=JSON.parse(a.result)}catch{}const c=el('article',undefined,'guild-card');c.append(el('strong',d.nickname||d.name||'Изменение'),el('p',a.at+' · '+a.action+' · '+(d.status||''),'muted'),el('p',d.reason||'','guild-description'));history.append(c)}
  if(!(adminData.audit||[]).length)history.append(el('p','Действий пока нет.','muted'));
@@ -567,7 +573,7 @@ function renderGuilds(data){catalogGuildSync(data);
  const roster=$('guildRosterList');roster.replaceChildren();$('guildRoster').hidden=m?.role!=='leader'||m.status==='suspended';
  if(!$('guildRoster').hidden)for(const member of data.roster||[]){
   const row=el('div',undefined,'application');row.append(memberLink(member.nickname,member.userId),el('span',member.role==='leader'?'Глава':member.role==='officer'?'Офицер':'Участник','hint'));
-  if(member.role!=='leader'){const controls=el('div',undefined,'guild-actions');controls.append(guildBtn(member.role==='officer'?'Снять с должности':'Назначить офицером',()=>guildAction('guildOfficer',{guildId:m.guildId,userId:member.userId,role:member.role==='officer'?'member':'officer'},'Роль обновлена.')));controls.append(guildBtn('Передать главенство',()=>{if(current?.role==='guest'||guildData?.membership?.role!=='leader')return;const confirmation=window.prompt('Передача главенства: '+member.nickname+' станет главой, а вы останетесь обычным участником. Права администратора сайта не меняются. Для подтверждения введите точно позывной нового главы: '+member.nickname);if(confirmation===member.nickname)guildAction('guildTransferLeadership',{guildId:m.guildId,userId:member.userId,confirm:confirmation},'Главенство передано '+member.nickname+'. Вы остались участником гильдии.') }));row.append(controls)}
+  if(member.role!=='leader'){const controls=el('div',undefined,'guild-actions');const roleLabel=member.role==='officer'?'Снять с должности':'Назначить офицером';controls.append(rfCatalogActionIcon(guildBtn(roleLabel,()=>guildAction('guildOfficer',{guildId:m.guildId,userId:member.userId,role:member.role==='officer'?'member':'officer'},'Роль обновлена.')),roleLabel,roleLabel+' · '+member.nickname));controls.append(rfCatalogActionIcon(guildBtn('Передать главенство',()=>{if(current?.role==='guest'||guildData?.membership?.role!=='leader')return;const confirmation=window.prompt('Передача главенства: '+member.nickname+' станет главой, а вы останетесь обычным участником. Права администратора сайта не меняются. Для подтверждения введите точно позывной нового главы: '+member.nickname);if(confirmation===member.nickname)guildAction('guildTransferLeadership',{guildId:m.guildId,userId:member.userId,confirm:confirmation},'Главенство передано '+member.nickname+'. Вы остались участником гильдии.') }),'Передать главенство','Передать главенство · '+member.nickname));row.append(controls)}
   roster.append(row);
  }
  const applicants=$('guildApplicants');applicants.replaceChildren();
@@ -818,6 +824,9 @@ const RF_ACTION_PATHS={
  'Удалить в архив':['M3 4h18v4H3z','M5 8v12h14V8','M12 10v6m-3-3 3 3 3-3'],
  'Приостановить':['M8 5h3v14H8z','M14 5h3v14h-3z'],
  'Передать руководство':['M4 13l2-7 6 4 6-4 2 7z','M5 18h14m-3-3 3 3-3 3'],
+ 'Передать главенство':['M4 13l2-7 6 4 6-4 2 7z','M5 18h14m-3-3 3 3-3 3'],
+ 'Назначить офицером':['M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z','M12 8v7m-3.5-3.5h7'],
+ 'Снять с должности':['M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z','M8.5 11.5h7'],
 };
 function rfCatalogActionIcon(button,label,aria=label){
  const paths=Object.hasOwn(RF_ACTION_PATHS,label)?RF_ACTION_PATHS[label]:null;if(!paths)return button;
@@ -859,12 +868,18 @@ function rfItemVariant(item,records){
 }
 function rfItemShort(item,upgrade,records){
  const x=rfItemDisplayData(item,records);
- return [rfItemBase(x),upgrade!==undefined&&upgrade!==null&&upgrade!==''?'+'+upgrade:'',rfItemVariant(x,records)].filter(Boolean).join(' · ');
+ const type=rfItemType(x);return [type,...rfItemUniqueLabels(type,[x.tier,rfItemColor(x)]),upgrade!==undefined&&upgrade!==null&&upgrade!==''?'+'+upgrade:'',...rfItemVariant(x,records).split(' · ')].filter(Boolean).join(' · ');
 }
 
+// Display fields only: don't repeat whole words already present in the title.
+function rfItemLabelTokens(text){return (String(text||'').normalize('NFKC').toLowerCase().replace(/ё/g,'е').match(/[\p{L}\p{N}]+/gu)||[])}
+function rfItemHasLabel(title,label){const hay=rfItemLabelTokens(title),needle=rfItemLabelTokens(label);return needle.length>0&&hay.some((_,i)=>needle.every((word,j)=>hay[i+j]===word))}
+function rfItemUniqueLabels(title,labels){let shown=String(title||'');const out=[];for(const label of labels){if(!label||rfItemHasLabel(shown,label))continue;out.push(label);shown+=' · '+label}return out}
+function rfItemFull(item,records){const x=rfItemDisplayData(item,records),name=x.name||rfItemType(x);return [name,...rfItemUniqueLabels(name,[x.slot,x.tier,rfItemColor(x),...rfItemVariant(x,records).split(' · ')])].join(' · ')}
+
 function catalogLine(kind,x,manager=false,auctionFull=false){
- const item=kind==='item',c=el('article',undefined,'guild-card'+(item?' catalog-item-compact':'')),meta=item?(auctionFull?[rfHeadSlotLabel_(x.slot),x.tier,rfItemVariant(x)].filter(Boolean).join(' · '):[x.tier,rfItemVariant(x)].filter(Boolean).join(' · ')):catalogType(x.type);
- c.append(rfEntityTitle((item&&!auctionFull?rfItemType(x):x.name)+(x.status==='archived'?' · архив':''),x,kind));
+ const item=kind==='item',c=el('article',undefined,'guild-card'+(item?' catalog-item-compact':'')),meta=item?(auctionFull?rfItemUniqueLabels(x.name,[rfHeadSlotLabel_(x.slot),x.tier,rfItemVariant(x)]).join(' · '):''):catalogType(x.type);
+ c.append(rfEntityTitle((item&&!auctionFull?rfItemShort(x):x.name)+(x.status==='archived'?' · архив':''),x,kind));
  if(meta)c.append(el('p',meta,'muted catalog-item-meta'));
  // Item provenance and descriptions remain in the stored record and editing form.
  // Skill description/provenance stays in edit form; list cards are compact.
@@ -872,7 +887,7 @@ function catalogLine(kind,x,manager=false,auctionFull=false){
   const r=x.reference||{},hasSourceColor=Boolean(r.colorLabel||r.colorHex),label=hasSourceColor?(r.colorLabel||r.colorHex):(x.colorLabel||x.colorHex||''),hex=hasSourceColor?r.colorHex:x.colorHex;
   const p=el('p',undefined,'hint game-ref-color catalog-item-color');
   if(/^#[0-9A-Fa-f]{6}$/.test(hex)){const sw=el('span',undefined,'game-ref-swatch');sw.style.backgroundColor=hex;sw.setAttribute('aria-hidden','true');p.append(sw)}
-  p.append(el('span',[label?'Цвет: '+label:'Цвет не указан',auctionFull?r.rarity:'',auctionFull&&r.prime===true&&!rfItemVariant(x).includes('Прайм')?'Prime':''].filter(Boolean).join(' · ')));c.append(p);
+  const shown=auctionFull?[x.name,meta].join(' · '):rfItemShort(x),details=rfItemUniqueLabels(shown,[label?'Цвет: '+label:'Цвет не указан',auctionFull?r.rarity:'',auctionFull&&r.prime===true&&!rfItemVariant(x).includes('Прайм')?'Prime':'']).filter(t=>!(label&&t==='Цвет: '+label&&rfItemHasLabel(shown,label)));if(details.length)p.append(el('span',details.join(' · ')));if(p.children.length)c.append(p);
  }
  if(manager){const a=el('div',undefined,'guild-actions');
  a.append(catalogButton('Редактировать',()=>catalogEdit(kind,x)),catalogButton(x.status==='active'?'Архивировать':'Восстановить',()=>catalogMutate('guildCatalogStatus',{kind,id:x.id,active:x.status!=='active'},'Каталог обновлён.')));
@@ -1166,7 +1181,7 @@ function eqRender(data){
  gearGridRender(list,data,own,true);
  const rules=data.equipment.controls;$('auctionControlsForm').hidden=data.role!=='leader';$('auctionExcludeSame').checked=rules.excludeSame;$('auctionPriorityEnabled').checked=rules.priorityEnabled;$('auctionMultiplierEnabled').checked=rules.multiplierEnabled;
  $('auctionControlsSummary').textContent='Исключение совпадающего слота/тира: '+(rules.excludeSame?'да':'нет')+' · приоритет: '+(rules.priorityEnabled?'да':'нет')+' · коэффициент: '+(rules.multiplierEnabled?'включён':'выключен');
- const target=$('equipmentTarget');target.replaceChildren();for(const report of data.equipment.reports){const x=data.items.find(y=>y.id===report.itemId);target.append(eqOption(report.itemId,x.name+' · '+x.slot+' · '+x.tier))}
+ const target=$('equipmentTarget');target.replaceChildren();for(const report of data.equipment.reports){const x=data.items.find(y=>y.id===report.itemId);if(x)target.append(eqOption(report.itemId,rfItemShort(x,null,data.items)))}
  if(data.equipment.reports.some(x=>x.itemId===eqTarget))target.value=eqTarget;eqRenderReport();
 }
 // Read-only guild comparison is available to every active member, not only managers.
@@ -1176,7 +1191,7 @@ function renderGuildGear(data){
  const active=data.items.filter(x=>x.status==='active');if(!window.RFCatalogTreeOwnsLists){for(const x of active)catalog.append(catalogLine('item',x));if(!active.length)catalog.append(el('p','Каталог предметов пока пуст.','hint'))}
  for(const report of data.equipment.reports){const x=active.find(y=>y.id===report.itemId);if(x)target.append(eqOption(x.id,rfItemShort(x,null,data.items)))}
  if(data.equipment.reports.some(x=>x.itemId===prev))target.value=prev;
- for(const r of data.equipment.rows){const box=el('details',undefined,'guild-card'),content=el('div');box.append(el('summary','Экипировка: '+r.nickname),memberLink(r.nickname,r.userId),content);box.ontoggle=()=>{if(box.open&&!content.children.length)gearGridRender(content,data,r,false)};memberList.append(box)}
+ for(const r of data.equipment.rows){const box=el('details',undefined,'guild-card gear-member-compact'),content=el('div');box.append(el('summary',r.nickname),memberLink(r.nickname,r.userId),content);box.ontoggle=()=>{if(box.open&&!content.children.length)gearGridRender(content,data,r,false)};memberList.append(box)}
  renderGuildGearReport();
 }
 function renderGuildGearReport(){rfBindEntityPreview($('guildGearTarget'),id=>eqCurrent?.items.find(x=>x.id===id));const list=$('guildGearReport'),summary=$('guildGearSummary');list.replaceChildren();const report=eqCurrent?.equipment?.reports.find(x=>x.itemId===$('guildGearTarget').value);if(!report){summary.textContent='Для сравнения нужен предмет с указанным слотом и тиром.';return}const rows=report.rows;summary.textContent='Есть этот слот и тир: '+rows.filter(r=>r.status==='same').length+' · Нет этого тира: '+rows.filter(r=>['different','missing'].includes(r.status)).length+' · Не указано: '+rows.filter(r=>r.status==='unknown').length;for(const r of rows){const box=el('article',undefined,'guild-card');box.append(memberLink(r.nickname,r.userId),el('p',r.status==='same'?'Есть этот слот и тир':r.status==='different'?'Другой тир':r.status==='missing'?'Пустой слот':'Не указано','gear-status '+(r.status==='same'?'is-present':r.status==='unknown'?'is-unknown':'is-missing')));if(r.item)box.append(rfEntityTitle(rfItemShort(r.item,r.upgrade),r.item,'item','hint'));list.append(box)}}
