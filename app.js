@@ -728,10 +728,11 @@ function rfItemColor(item){return item?.reference?.colorLabel||item?.colorLabel|
 function rfItemBase(item){return [rfItemType(item),item?.tier,rfItemColor(item)].filter(Boolean).join(' · ')}
 function rfItemVariant(item,records){
  const list=records||(typeof catalogData!=='undefined'?catalogData?.items:[])||[],id=item?.id||item?.itemId;
- if(!id)return '';
- const peers=list.filter(x=>rfItemBase(x)===rfItemBase(item)).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+ const isPrime=x=>x?.reference?.prime===true,prime=isPrime(item);
+ if(!id)return prime?'Прайм':'';
+ const peers=list.filter(x=>rfItemBase(x)===rfItemBase(item)&&isPrime(x)===prime).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
  const at=peers.findIndex(x=>x.id===id);
- return peers.length>1&&at>=0?'Вариант '+(at+1):'';
+ return [prime?'Прайм':'',peers.length>1&&at>=0?'Вариант '+(at+1):''].filter(Boolean).join(' · ');
 }
 function rfItemShort(item,upgrade,records){
  const x=rfItemDisplayData(item,records);
@@ -748,7 +749,7 @@ function catalogLine(kind,x,manager=false,auctionFull=false){
   const r=x.reference||{},hasSourceColor=Boolean(r.colorLabel||r.colorHex),label=hasSourceColor?(r.colorLabel||r.colorHex):(x.colorLabel||x.colorHex||''),hex=hasSourceColor?r.colorHex:x.colorHex;
   const p=el('p',undefined,'hint game-ref-color catalog-item-color');
   if(/^#[0-9A-Fa-f]{6}$/.test(hex)){const sw=el('span',undefined,'game-ref-swatch');sw.style.backgroundColor=hex;sw.setAttribute('aria-hidden','true');p.append(sw)}
-  p.append(el('span',[label?'Цвет: '+label:'Цвет не указан',auctionFull?r.rarity:'',auctionFull&&r.prime===true?'Prime':''].filter(Boolean).join(' · ')));c.append(p);
+  p.append(el('span',[label?'Цвет: '+label:'Цвет не указан',auctionFull?r.rarity:'',auctionFull&&r.prime===true&&!rfItemVariant(x).includes('Прайм')?'Prime':''].filter(Boolean).join(' · ')));c.append(p);
  }
  if(manager){const a=el('div',undefined,'guild-actions');
  a.append(catalogButton('Редактировать',()=>catalogEdit(kind,x)),catalogButton(x.status==='active'?'Архивировать':'Восстановить',()=>catalogMutate('guildCatalogStatus',{kind,id:x.id,active:x.status!=='active'},'Каталог обновлён.')));c.append(a)}
@@ -763,7 +764,27 @@ function renderAuctionRules(data){
  for(const x of elig.rows){const c=el('article',undefined,'guild-card'),status=x.eligible===true?'Условие посещаемости выполнено':x.eligible===false?'Условие посещаемости не выполнено':'Недостаточно данных';
   c.append(memberLink(x.nickname,x.userId),el('strong',(x.percent===null?'—':x.percent+'%')+' · '+status),el('p','Присутствовал: '+x.present+' · пропустил: '+x.absent+' · уважительно: '+(x.excused??0)+' · неизвестно: '+x.unknown+' · вне состава: '+x.notInRoster,'muted'));list.append(c)}
 }
+// Wire format v1: only selected comparison's complete rows are materialized.
+// Legacy/full catalog responses need no transformation.
+function rfUnpackCatalogReports(data){
+ const eq=data?.equipment,e=eq?.reportEncoding;if(!e)return data;
+ if(e.version!==1||!Array.isArray(e.keys)||!Array.isArray(e.values)||!Array.isArray(e.rows)||!Array.isArray(eq.reports))throw Error('Invalid catalog report encoding');
+ const own=(array,i)=>Number.isInteger(i)&&i>=0&&i<array.length;
+ if(e.keys.some(k=>typeof k!=='string'||['__proto__','prototype','constructor'].includes(k))||new Set(e.keys).size!==e.keys.length)throw Error('Invalid catalog report keys');
+ for(const t of e.rows)if(!Array.isArray(t)||t.length!==e.keys.length||t.some(i=>i!==-1&&!own(e.values,i)))throw Error('Invalid catalog row');
+ // Validate all report indexes up front; decode only when a consumer accesses rows.
+ for(const report of eq.reports){if(!Array.isArray(report.rowRefs)||report.rowRefs.some(i=>!own(e.rows,i)))throw Error('Invalid report references')}
+ for(const report of eq.reports){const refs=report.rowRefs;delete report.rowRefs;
+  Object.defineProperty(report,'rows',{enumerable:true,configurable:true,get(){
+   const materialized=refs.map(i=>{const row={};e.rows[i].forEach((value,k)=>{if(value!==-1){const raw=e.values[value];row[e.keys[k]]=raw&&typeof raw==='object'?JSON.parse(JSON.stringify(raw)):raw}});return row});
+   Object.defineProperty(report,'rows',{enumerable:true,writable:true,configurable:true,value:materialized});return materialized;
+  }});
+ }
+ delete eq.reportEncoding;return data;
+}
+
 function renderCatalog(data){
+ rfUnpackCatalogReports(data);
  catalogData=data;renderAuctionRules(data);eqRender(data);$('ownSkillsPanel').hidden=false;$('guildSkillsOverview').hidden=false;$('guildCatalogManager').hidden=data.role!=='leader';
  const items=$('catalogAuctionItems'),own=$('ownSkillsList'),overview=$('guildSkillsList'),itemList=$('guildItemManagerList'),skillList=$('guildSkillManagerList');
  for(const x of [items,own,overview,itemList,skillList])x.replaceChildren();
@@ -788,12 +809,12 @@ function renderCatalog(data){
 async function loadCatalog(){
  if(!current||current.role==='guest'||!catalogGuildId||catalogBusy)return;
  const who=current,id=catalogGuildId,rev=++catalogRevision;
- try{const x=await api('guildCatalog',{token:token(),guildId:id});if(who!==current||id!==catalogGuildId||rev!==catalogRevision)return;renderCatalog(x);catalogStatus('')}
+ try{const x=await api('guildCatalog',{token:token(),guildId:id,compactReports:1});if(who!==current||id!==catalogGuildId||rev!==catalogRevision)return;renderCatalog(x);catalogStatus('')}
  catch(e){if(who===current&&id===catalogGuildId&&rev===catalogRevision){if(['NO_GUILD','FORBIDDEN'].includes(e?.code))catalogClear();catalogStatus(catalogMessages[e?.code]||failure(e),true)}}
 }
 async function catalogMutate(action,payload,success,clearKind){
  if(catalogBusy||!current||!catalogGuildId)return false;const who=current,id=catalogGuildId,rev=++catalogRevision;catalogBusy=true;
- try{const x=await api(action,{...payload,token:token(),guildId:id});if(who!==current||id!==catalogGuildId||rev!==catalogRevision)return false;catalogBusy=false;if(clearKind)catalogResetForm(clearKind);renderCatalog(x);catalogStatus(success);return true}
+ try{const x=await api(action,{...payload,token:token(),guildId:id,compactReports:1});if(who!==current||id!==catalogGuildId||rev!==catalogRevision)return false;catalogBusy=false;if(clearKind)catalogResetForm(clearKind);renderCatalog(x);catalogStatus(success);return true}
  catch(e){if(who===current&&id===catalogGuildId&&rev===catalogRevision){catalogStatus(catalogMessages[e?.code]||failure(e),true);if(['NO_GUILD','FORBIDDEN'].includes(e?.code)){catalogClear();catalogStatus(catalogMessages[e.code],true)}}return false}
  finally{if(who===current&&id===catalogGuildId&&rev===catalogRevision)catalogBusy=false}
 }
