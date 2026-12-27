@@ -267,13 +267,16 @@ function drawCompletedRaids(){
   const card=el('article',undefined,'guild-card'),participants=r.participants||[],type=x.types?.find(t=>t.id===r.raidTypeId);
   card.append(iconTitle(r.name,type?.icon),el('p',r.raidAt?'Дата рейда: '+raidDate(r.raidAt)+' МСК'+(r.dateSource==='submission'?' (по отправке заявки)':' (по записи рейда)'):'Дата рейда не указана.','muted'));
   if(r.bmBonus)card.append(el('p','Бонус БМ включён. Ниже — реальные начисления.','hint'));
-  card.append(el('p',r.rosterSource==='attendance'?'Состав по подтверждённым отметкам присутствия: '+participants.length:r.rosterSource==='unknown'?'Исторический состав неизвестен.':'Утверждённый состав: '+participants.length,'hint'));
+  card.append(el('p',r.rosterSource==='corrected'?'Исправленный состав: '+participants.length:r.rosterSource==='attendance'?'Состав по подтверждённым отметкам присутствия: '+participants.length:r.rosterSource==='unknown'?'Исторический состав неизвестен.':'Утверждённый состав: '+participants.length,'hint'));
   const box=el('div',undefined,'raid-completed-roster');let total=0,unknown=0;
   for(const p of participants){const row=el('div',undefined,'raid-completed-player'),known=typeof p.amount==='number'&&Number.isFinite(p.amount);if(known)total+=p.amount;else unknown++;
    row.append(memberLink(p.nickname,p.userId),el('strong',known?'+'+p.amount.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP':'Нет записи о начислении',known?'raid-completed-credit':'hint'));box.append(row)
   }
   if(participants.length){card.append(box);if(unknown<participants.length)card.append(el('p',(unknown?'Известно начислено: ':'Всего начислено: ')+total.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP'+(unknown?' · без сведений: '+unknown:''),'muted'))}
   card.append(raidButton('Добыча рейда',()=>window.RFOpenRaidLoot?.(r)));
+  if(r.canCorrect)card.append(raidButton(r.correctionPending?'Завершить исправление':'Исправить состав',()=>window.RFOpenRaidCorrection?.(r)));
+  if(r.corrections?.length){const journal=el('details',undefined,'guild-card'),heading=el('summary','Журнал исправлений ('+r.corrections.length+')');journal.append(heading);for(const q of r.corrections){const row=el('article',undefined,'guild-card');row.append(el('strong',q.actor+' · '+raidDate(q.at)+' МСК'),el('p',q.mode==='dkp'?'Посещаемость + DKP':'Только посещаемость','hint'),el('p','Причина: '+q.reason));if(q.completedBy&&q.completedBy!==q.actor)row.append(el('p','Завершил(а): '+q.completedBy,'hint'));if(q.added.length)row.append(memberListLinks('Добавлены: ',q.added,'hint'));if(q.removed.length)row.append(memberListLinks('Убраны: ',q.removed,'hint'));for(const d of q.deltas||[])if(d.amount)row.append(el('p',d.nickname+' · '+(d.amount>0?'+':'')+d.amount.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP','hint'));journal.append(row)}card.append(journal)}
+ 
   list.append(card)
  }
  if(!rows.length)list.append(el('p','Подтверждённых рейдов пока нет.','hint'));
@@ -307,7 +310,7 @@ function renderRaids(x){
   if(r.reviewedBy)c.append(el('p','Проверил(а): '+r.reviewedBy+' · '+raidDate(r.reviewedAt)+' МСК','hint'));
   const listed=['approved','processing'].includes(r.status)?r.approved:r.members;
   c.append(memberListLinks('Состав ('+listed.length+'): ',listed,'guild-description'));
-  if(r.bmBonus){const amounts=new Map((r.awards||[]).map(a=>[a.userId,a.amount]));c.append(el('p','DKP по БМ на момент отправки: '+listed.map(m=>m.nickname+' '+Number(amounts.get(m.userId)??r.dkp).toLocaleString('ru-RU',{maximumFractionDigits:2})).join(' · '),'hint'))}const actions=el('div',undefined,'guild-actions'),photos=el('div',undefined,'raid-previews');
+  if(r.bmBonus){const amounts=new Map((r.awards||[]).map(a=>[a.userId,a.amount]));c.append(el('p',(r.correctedRoster?'DKP после исправления: ':'DKP по БМ на момент отправки: ')+listed.map(m=>m.nickname+' '+(r.correctedRoster&&amounts.get(m.userId)==null?'нет записи':Number(amounts.get(m.userId)??r.dkp).toLocaleString('ru-RU',{maximumFractionDigits:2}))).join(' · '),'hint'))}const actions=el('div',undefined,'guild-actions'),photos=el('div',undefined,'raid-previews');
   const self=r.submittedById===current?.userId;
   let approve=null,reject=null;
   if(canReview&&['pending','processing'].includes(r.status)){
