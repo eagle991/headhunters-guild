@@ -1129,3 +1129,57 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 #dashboard #homeDkpGuildRows :is(.member-link,.dkp-history-link){display:inline-block;width:auto;min-width:0;max-width:100%;height:auto;min-height:28px;padding:3px 4px;margin:0;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;color:var(--cyan,var(--ink))!important;font:inherit;line-height:1.35;text-align:left;white-space:normal;overflow-wrap:anywhere}
 #dashboard #homeDkpGuildRows :is(.member-link,.dkp-history-link):hover{text-decoration:underline;text-underline-offset:3px}
 #dashboard #homeDkpGuildRows :is(.member-link,.dkp-history-link):focus-visible{outline:2px solid var(--cyan,var(--accent));outline-offset:2px}
+
+/* Compact home only: maintain all actual summary data, shorten decoration. */
+#dashboard #homePanel{margin:12px 0;padding-top:10px;min-width:0}
+#dashboard #homePanel>.guild-card,#dashboard #homePanel>#weeklyHomePanel{margin:8px 0;padding:10px 0;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;min-width:0}
+#dashboard #homePanel .guild-title{gap:7px;align-items:center;margin:0}
+#dashboard #homePanel .guild-title :is(h3,h4){margin:0 0 3px;line-height:1.3}
+#dashboard #homePanel .guild-title .eyebrow{margin:0 0 2px;font-size:10px;line-height:1.25}
+#dashboard #homePanel :is(.hint,.muted,.message){margin:4px 0;line-height:1.4}
+#dashboard #homePanel .guild-home-identity{gap:10px;margin:6px 0 10px;align-items:center}
+#dashboard #homePanel .guild-home-identity p{margin:2px 0}
+#dashboard #homePanel .home-dkp-personal{padding-left:9px}
+#dashboard #homePanel .home-dkp-numbers{gap:4px;margin-top:5px}
+#dashboard #homePanel .home-dkp-numbers>div{border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;padding:4px 5px;gap:2px}
+#dashboard #homePanel .home-dkp-numbers strong{font-size:clamp(16px,2.1vw,22px);line-height:1.25}
+#dashboard #homePanel .home-dkp-numbers span{font-size:11px;line-height:1.25}
+#dashboard #homePanel .schedule-grid{gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+#dashboard #homePanel .schedule-grid>.schedule-event,#dashboard #homePanel :is(#homeAuctionMine,#homeAuctionPending)>.guild-card{padding:7px 8px;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;margin:0;gap:4px;min-width:0}
+#dashboard #homePanel .schedule-clock{font-size:clamp(15px,1.8vw,20px)}
+#dashboard #homePanel .home-review-action{gap:7px}
+#dashboard #homePanel .home-review-action .primary{width:auto;flex:0 1 auto;min-height:38px;margin:0;padding:7px 10px;max-width:100%}
+#dashboard #homePanel .home-review-action strong{font-size:clamp(22px,3vw,30px)}
+#dashboard #homePanel #weeklyHomePanel .guild-card{border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;margin:4px 0;padding:7px 0}
+#dashboard #homePanel #weeklyHomePanel .guild-card h4{margin:4px 0;line-height:1.3}
+#dashboard #homePanel .weekly-navigation{display:grid;grid-template-columns:42px minmax(0,200px) 42px minmax(125px,auto);grid-template-areas:". caption . ." "prev date next today";align-items:stretch;justify-content:start;gap:3px 6px;margin:7px 0;max-width:100%;min-width:0}
+#dashboard #homePanel .weekly-navigation>label{grid-area:caption;display:block;margin:0;padding:0;line-height:1.3;font-size:12px;min-width:0;font-weight:650;overflow-wrap:anywhere}
+#dashboard #homePanel .weekly-navigation>#weeklyPrev{grid-area:prev}
+#dashboard #homePanel .weekly-navigation>#weeklyDate{grid-area:date}
+#dashboard #homePanel .weekly-navigation>#weeklyNext{grid-area:next}
+#dashboard #homePanel .weekly-navigation>#weeklyToday{grid-area:today}
+#dashboard #homePanel .weekly-navigation>:is(button,input){box-sizing:border-box;align-self:stretch;width:100%;min-width:0;height:44px!important;min-height:44px!important;max-height:44px!important;margin:0!important;padding:7px 8px!important;line-height:1.25;font-size:13px;border-width:1px!important}
+#dashboard #homePanel .weekly-navigation>:is(#weeklyPrev,#weeklyNext){display:grid;place-items:center;font-size:18px;padding:4px!important}
+#dashboard #homePanel .weekly-navigation>#weeklyToday{white-space:normal;overflow-wrap:anywhere}
+#dashboard #homePanel .weekly-period{font:750 clamp(15px,2.2vw,19px)/1.35 "Segoe UI",Tahoma,Arial,sans-serif;margin:7px 0;overflow-wrap:anywhere}
+#dashboard #homePanel .weekly-table th,#dashboard #homePanel .weekly-table td{padding:6px 5px;font-size:12px}
+#dashboard #homePanel #weeklyContent .profile-summary{grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:4px;margin:6px 0}
+#dashboard #homePanel #weeklyContent .profile-stat{padding:5px 6px;gap:2px;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;min-width:0}
+#dashboard #homePanel #weeklyContent .profile-stat span{font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+#dashboard #homePanel #weeklyContent .profile-stat strong{font-size:clamp(16px,2vw,21px);line-height:1.25}
+#dashboard #homePanel #weeklyContent details summary{padding:4px 0;line-height:1.35}
+#dashboard #homePanel #weeklyMissedList p{margin:4px 0}
+#dashboard #homePanel .home-auction-wins{gap:5px}
+@media(max-width:600px){
+ #dashboard #homePanel{margin:8px 0}
+ #dashboard #homePanel .home-dkp-personal{padding-left:0;padding-top:6px}
+ #dashboard #homePanel .weekly-navigation{grid-template-columns:40px minmax(0,1fr) 40px;grid-template-areas:". caption ." "prev date next" "today today today";gap:4px 5px}
+ #dashboard #homePanel .weekly-navigation>#weeklyToday{justify-self:end;width:auto;min-width:min(100%,130px)}
+ #dashboard #homePanel #weeklyContent .profile-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+}
+/* All nickname buttons, including same-guild dialogs, are text links, not action-card buttons. */
+#dashboard button.member-link,#dashboard .member-link,dialog button.member-link,button.member-link{
+ display:inline-block!important;flex:0 1 auto!important;width:auto!important;min-width:0!important;max-width:100%;height:auto!important;min-height:28px!important;margin:0 2px!important;padding:3px 4px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--cyan,var(--ink))!important;font:inherit;line-height:1.35;text-align:left;white-space:normal!important;overflow-wrap:anywhere;word-break:normal;text-decoration:none
+}
+#dashboard .member-link:hover,button.member-link:hover{text-decoration:underline;text-underline-offset:3px}
+#dashboard .member-link:focus-visible,button.member-link:focus-visible{outline:2px solid var(--cyan,var(--accent));outline-offset:2px}
