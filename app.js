@@ -6,7 +6,38 @@ const errors={INVALID:'Проверьте введённые данные.',AUTH
 let busy=false, current=null;
 const iconEdits=new Map();
 const iconValid=x=>typeof x==='string'&&x.length<=24576&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(x);
-function iconTag(icon,className='catalog-icon'){if(!iconValid(icon))return null;const img=el('img',undefined,className);img.alt='';img.src=icon;img.loading='lazy';return img}
+// Fit uploaded icons to the square, removing transparent margins only.
+const rfIconDisplayCache=new Map();
+function rfIconCrop(image){
+ const w=image.naturalWidth,h=image.naturalHeight;if(!w||!h)return null;
+ const sample=document.createElement('canvas'),sw=Math.min(w,128),sh=Math.min(h,128);sample.width=sw;sample.height=sh;
+ const ctx=sample.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0,sw,sh);
+ const a=ctx.getImageData(0,0,sw,sh).data;let left=sw,top=sh,right=-1,bottom=-1;
+ for(let y=0;y<sh;y++)for(let x=0;x<sw;x++)if(a[(y*sw+x)*4+3]>8){left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y)}
+ if(right<left||bottom<top){const side=Math.min(w,h);return {x:(w-side)/2,y:(h-side)/2,w:side,h:side}}
+ const bx=left*w/sw,by=top*h/sh,bw=(right-left+1)*w/sw,bh=(bottom-top+1)*h/sh;
+ const side=Math.min(bw,bh);return {x:bx+(bw-side)/2,y:by+(bh-side)/2,w:side,h:side};
+}
+function rfSetIconSource(img,icon){
+ if(!iconValid(icon)){img.removeAttribute('src');return}
+ if(rfIconDisplayCache.has(icon)){img.src=rfIconDisplayCache.get(icon);return}
+ img.addEventListener('load',()=>{
+  if(img.getAttribute('src')!==icon)return;
+  try{
+   let display=rfIconDisplayCache.get(icon);
+   if(!display){const crop=rfIconCrop(img);display=icon;
+    if(crop&&(crop.x>0||crop.y>0||crop.w<img.naturalWidth||crop.h<img.naturalHeight)){
+     const canvas=document.createElement('canvas');canvas.width=canvas.height=Math.min(128,Math.max(1,Math.round(crop.w)));
+     const ctx=canvas.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(img,crop.x,crop.y,crop.w,crop.h,0,0,canvas.width,canvas.height);display=canvas.toDataURL('image/webp',.94);
+    }
+    if(rfIconDisplayCache.size>=512)rfIconDisplayCache.delete(rfIconDisplayCache.keys().next().value);rfIconDisplayCache.set(icon,display);
+   }
+   if(display!==icon)img.src=display;
+  }catch{ /* Keep the original icon if local rendering is unavailable. */ }
+ },{once:true});
+ img.src=icon;
+}
+function iconTag(icon,className='catalog-icon'){if(!iconValid(icon))return null;const img=el('img',undefined,className);img.alt='';img.loading='lazy';rfSetIconSource(img,icon);return img}
 function iconTitle(text,icon,cls){const title=el('strong',text,cls||'icon-title');const img=iconTag(icon);if(img){title.textContent='';title.append(img,el('span',text))}return title}
 // Display-only icon lookup. A history snapshot may retain its own icon;
 // otherwise use the exact entity ID in the current authenticated guild.
@@ -34,12 +65,12 @@ function rfPaintEntityPreview(select){
 }
 function rfClearEntityPreviews(){for(const box of rfEntityPreviewNodes){if(box.isConnected===false){rfEntityPreviewNodes.delete(box);continue}box.replaceChildren();box.hidden=true}}
 
-function iconPreview(prefix,icon){const img=$(prefix+'Preview');img.hidden=!iconValid(icon);if(iconValid(icon))img.src=icon;else img.removeAttribute('src')}
+function iconPreview(prefix,icon){const img=$(prefix+'Preview');img.hidden=!iconValid(icon);rfSetIconSource(img,icon)}
 function iconReset(prefix,icon,visible=true){const value=iconValid(icon)?icon:null;iconEdits.set(prefix,{value,changed:false,busy:false,error:false,rev:(iconEdits.get(prefix)?.rev||0)+1});$(prefix+'Box').hidden=!visible;$(prefix+'File').value='';$(prefix+'Remove').disabled=!value;$(prefix+'State').textContent=value?'Текущая иконка. Можно заменить или удалить.':'Картинка необязательна.';iconPreview(prefix,value)}
 function iconPayload(prefix){const st=iconEdits.get(prefix);if(!st)return {};if(st.busy||st.error){$(prefix+'State').textContent=st.busy?'Дождитесь обработки файла.':'Выберите допустимую картинку или уберите её.';return null}return st.changed?{icon:st.value}:{}}
-async function iconCompress(file){if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>12*1024*1024)throw Error('IMAGE');const url=URL.createObjectURL(file);let image;try{image=new Image();image.src=url;await image.decode();if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>50000000)throw Error('IMAGE');for(const size of [96,72,48]){const canvas=document.createElement('canvas');canvas.width=canvas.height=size;const g=canvas.getContext('2d');const scale=Math.min(size/image.naturalWidth,size/image.naturalHeight),w=image.naturalWidth*scale,h=image.naturalHeight*scale;g.drawImage(image,(size-w)/2,(size-h)/2,w,h);for(const q of [.9,.75,.5]){const data=canvas.toDataURL('image/webp',q);if(iconValid(data))return data}}throw Error('IMAGE')}finally{URL.revokeObjectURL(url)}}
+async function iconCompress(file){if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>12*1024*1024)throw Error('IMAGE');const url=URL.createObjectURL(file);let image;try{image=new Image();image.src=url;await image.decode();if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>50000000)throw Error('IMAGE');const crop=rfIconCrop(image);if(!crop)throw Error('IMAGE');for(const size of [96,72,48]){const canvas=document.createElement('canvas');canvas.width=canvas.height=size;const g=canvas.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(image,crop.x,crop.y,crop.w,crop.h,0,0,size,size);for(const q of [.9,.75,.5]){const data=canvas.toDataURL('image/webp',q);if(iconValid(data))return data}}throw Error('IMAGE')}finally{URL.revokeObjectURL(url)}}
 function bindIconEditor(prefix){iconReset(prefix,null);$(prefix+'File').onchange=async()=>{const file=$(prefix+'File').files?.[0];if(!file)return;const st=iconEdits.get(prefix);const rev=++st.rev;st.busy=true;st.error=false;$(prefix+'State').textContent='Обработка изображения…';try{const icon=await iconCompress(file);if(iconEdits.get(prefix)!==st||st.rev!==rev)return;st.value=icon;st.changed=true;iconPreview(prefix,icon);$(prefix+'Remove').disabled=false;$(prefix+'State').textContent='Иконка готова, сохраните запись.'}catch{if(iconEdits.get(prefix)!==st||st.rev!==rev)return;st.error=true;$(prefix+'Remove').disabled=false;$(prefix+'State').textContent='Не удалось обработать файл. Выберите PNG, JPEG или WebP до 12 МБ.'}finally{if(iconEdits.get(prefix)===st&&st.rev===rev)st.busy=false}};$(prefix+'Remove').onclick=()=>{const st=iconEdits.get(prefix);st.rev++;st.busy=false;st.error=false;st.changed=true;st.value=null;$(prefix+'File').value='';$(prefix+'Remove').disabled=true;$(prefix+'State').textContent='Иконка будет удалена при сохранении.';iconPreview(prefix,null)}}
-function showGuildIcon(icon){const img=$('portalGuildIcon');img.hidden=!iconValid(icon);if(iconValid(icon))img.src=icon;else img.removeAttribute('src')}
+function showGuildIcon(icon){const img=$('portalGuildIcon');img.hidden=!iconValid(icon);rfSetIconSource(img,icon)}
 function getStorage(store,key){try{return store.getItem(key)}catch{return null}}
 function putStorage(store,key,value){try{store.setItem(key,value);return true}catch{return false}}
 function delStorage(store,key){try{store.removeItem(key)}catch{}}
@@ -113,7 +144,7 @@ let rankingRows=[],rankingRevision=0,rankingSort='combatPower',rankingDirection=
 const rankFields=[['combatPower','sortPower','БМ'],['level','sortLevel','Уровень'],['attack','sortAttack','Атака'],['defense','sortDefense','Защита'],['accuracy','sortAccuracy','Меткость'],['evasion','sortEvasion','Уклонение'],['equipment','sortEquipment','Экипировка']];
 function myGuild(){const m=guildData?.membership;return current&&current.role!=='guest'&&m?.guildId&&m.status!=='suspended'?m:null}
 function clearHome(){rankingRevision++;rankingGuildId=null;rankingOwner=null;rankingRows=[];$('rankingRows').replaceChildren();$('homeRanking').hidden=true;$('rankingState').textContent='';$('rankingRefresh').disabled=false;$('homeGuildIcon').hidden=true;$('homeGuildIcon').removeAttribute('src');$('homeGuildName').textContent='Загрузка гильдии…';$('homeGuildRole').textContent='';$('homeNoGuild').hidden=true;}
-function showHomeIdentity(m,mine){if(rankingGuildId!==m?.guildId||rankingOwner!==current){rankingGuildId=null;rankingOwner=null;rankingRows=[];$('rankingRows').replaceChildren()}$('homeNickname').textContent=current?.nickname||'—';$('homeGuildName').textContent=m?'Гильдия: '+m.name:'Вы не состоите в гильдии';$('homeGuildRole').textContent=m?(m.status==='suspended'?'Гильдия приостановлена':({leader:'Глава гильдии',officer:'Офицер',member:'Участник'}[m.role]||'Участник')):'';const img=$('homeGuildIcon'),icon=m?.icon||mine?.icon;img.hidden=!iconValid(icon);if(iconValid(icon))img.src=icon;else img.removeAttribute('src');$('homeNoGuild').hidden=!!m;$('homeRanking').hidden=!myGuild();if(!myGuild()){rankingRevision++;rankingRows=[];$('rankingRows').replaceChildren()}else if(!$('guildPanel').hidden)loadRanking()}
+function showHomeIdentity(m,mine){if(rankingGuildId!==m?.guildId||rankingOwner!==current){rankingGuildId=null;rankingOwner=null;rankingRows=[];$('rankingRows').replaceChildren()}$('homeNickname').textContent=current?.nickname||'—';$('homeGuildName').textContent=m?'Гильдия: '+m.name:'Вы не состоите в гильдии';$('homeGuildRole').textContent=m?(m.status==='suspended'?'Гильдия приостановлена':({leader:'Глава гильдии',officer:'Офицер',member:'Участник'}[m.role]||'Участник')):'';const img=$('homeGuildIcon'),icon=m?.icon||mine?.icon;img.hidden=!iconValid(icon);rfSetIconSource(img,icon);$('homeNoGuild').hidden=!!m;$('homeRanking').hidden=!myGuild();if(!myGuild()){rankingRevision++;rankingRows=[];$('rankingRows').replaceChildren()}else if(!$('guildPanel').hidden)loadRanking()}
 function memberLink(nickname,id){const b=el('button',nickname,'compact member-link');b.type='button';b.setAttribute('aria-label','Профиль '+nickname);b.onclick=()=>window.RFOpenMember?.(id,nickname);return b}
 function memberListLinks(prefix,members,cls='muted'){const node=el('p',prefix,cls);if(!members.length)node.append(el('span','—'));for(const [i,m] of members.entries()){if(i)node.append(el('span',', '));node.append(memberLink(m.nickname,m.userId))}return node}
 function rankingGearRows(){
@@ -428,7 +459,7 @@ async function raidMutation(action,payload,success,after){
  finally{raidBusy=false;if(who===current&&rev===raidVersion)$('raidSubmit').disabled=raidOCRBusy||!(raidData?.types||[]).some(t=>t.status==='active')}
 }
 function raidDecision(r,selection){if(!selection.size){$('raidState').textContent=raidErrors.INVALID_ROSTER;return}const awards=new Map((r.bonusRoster||r.awards||[]).map(a=>[a.userId,a.amount])),total=[...selection].reduce((sum,id)=>sum+Number(awards.get(id)??r.dkp),0);if(!window.confirm(r.bmBonus?'Начислить '+selection.size+' участникам базовые '+r.dkp+' DKP + индивидуальный БМ-бонус? Всего '+total.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP.':'Начислить '+r.dkp+' DKP каждому из '+selection.size+' участников?'))return;raidMutation('raidDecide',{id:r.id,decision:'approve',members:[...selection]},'Рейд подтверждён, DKP начислено.')}
-function drawRaidIcon(){const img=$('raidSelectedIcon'),icon=raidData?.types?.find(t=>t.id===$('raidSelect').value)?.icon;img.hidden=!iconValid(icon);if(iconValid(icon))img.src=icon;else img.removeAttribute('src')}
+function drawRaidIcon(){const img=$('raidSelectedIcon'),icon=raidData?.types?.find(t=>t.id===$('raidSelect').value)?.icon;img.hidden=!iconValid(icon);rfSetIconSource(img,icon)}
 $('raidSelect').onchange=drawRaidIcon;
 $('manageRaidRefresh').onclick=()=>loadRaids();$('dkpLedgerRefresh').onclick=()=>loadRaids();$('raidRefresh').onclick=loadRaids;
 $('raidFiles').onchange=selectRaidFiles;
