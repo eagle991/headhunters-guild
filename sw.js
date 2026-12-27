@@ -1,7 +1,3 @@
-/* Migration from old PWA only; no caching and no API interception. */
-self.addEventListener('install',()=>self.skipWaiting());
-self.addEventListener('activate',event=>event.waitUntil((async()=>{
-  for(const key of await caches.keys()) if(key.startsWith('rf-online-next-shell-')) await caches.delete(key);
-  await self.registration.unregister();
-  await self.clients.claim();
-})()));
+// Network-first app, never cache private state or API responses.
+self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',event=>{const r=event.request;if(r.method!=='GET'||r.mode!=='navigate'||new URL(r.url).origin!==self.location.origin)return;event.respondWith(fetch(r).catch(()=>new Response('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RF NEXT</title><body style="background:#0b1220;color:#fff;font:18px system-ui;padding:24px"><h1>Нет подключения</h1><p>Для рейдов, DKP и личного кабинета требуется интернет. Подключитесь к сети и обновите приложение.</p></body></html>',{headers:{'Content-Type':'text/html;charset=UTF-8'},status:503})))})
