@@ -31,7 +31,7 @@ async function load(force=false){
  const m=membership(),k=context();if(!m){clear();return}
  if(key!==k){clear();key=k}
  $('guildAbsenceHome').hidden=false;$('guildAbsenceManage').hidden=!manager(m);
- if(busy||loading||document.hidden||Date.now()<retryAt||(!force&&view&&Date.now()-loadedAt<90000))return;
+ if(busy||loading||document.hidden||Date.now()<retryAt||(!force&&view&&Date.now()-loadedAt<180000))return;
  if(!force&&$('raidsPanel').hidden&&($('managePanel').hidden||$('manageRaidsPane').hidden))return;
  const who=current,rev=++revision;loading=true;controls();if(!view)status('Загрузка…');
  try{const x=await api('guildAbsenceList',{token:token(),guildId:m.guildId});if(who===current&&k===context()&&rev===revision){render(x);retryAt=0;status('')}}catch(e){if(who===current&&k===context()&&rev===revision){if(['NO_GUILD','FORBIDDEN','EXPIRED'].includes(e?.code)){clear();return}retryAt=Date.now()+45000;status(e?.code==='SERVER_BUSY'?'Сервер занят. Повторите обновление через минуту.':errors[e?.code]||'Не удалось загрузить уведомления. Обновите список.',true)}}finally{if(who===current&&k===context()&&rev===revision){loading=false;controls()}}

@@ -91,6 +91,11 @@ const responses={
  logout:()=>({}),guildElectionSeen:()=>({})
 };
 function notice(text){const n=document.getElementById('demoNotice');if(n)n.textContent=text}
+// Synthetic read-only correction preview. The apply action remains blocked by demo transport.
+function demoLootCorrectionList(x,kind){for(const record of kind==='auction'?x.lots:x.contests){const pending=kind==='auction'?record.status==='awaiting_settlement':record.status==='awaiting_delivery',history=kind==='auction'?record.status==='settled':record.status==='delivered';if(!pending&&!history)continue;const w=kind==='auction'?record.settlement||record.leader:record.winner;if(!w)continue;record.correction={canCorrect:manager,mode:history?'history':'pending',participants:[{userId:w.userId,nickname:w.nickname,excluded:false,bidCount:1,throwCount:1}],entries:[],winnerExcluded:false}}return x}
+const demoAuctionBase=responses.auctionList,demoDiceBase=responses.diceList;responses.auctionList=p=>demoLootCorrectionList(demoAuctionBase(p),'auction');responses.diceList=p=>demoLootCorrectionList(demoDiceBase(p),'dice');
+function demoLootCorrectionPreview(p,kind){const record=(kind==='auction'?responses.auctionList().lots:responses.diceList().contests).find(x=>x.id===p[kind==='auction'?'lotId':'contestId']),c=record?.correction;if(!manager||!c?.canCorrect||!c.participants.some(x=>x.userId===p.userId)||typeof p.reason!=='string'||p.reason.trim().length<2)return {ok:false,code:'FORBIDDEN'};const before=kind==='auction'?record.settlement||record.leader:record.winner;return {[kind==='auction'?'lotId':'contestId']:record.id,guildId:g.id,userId:p.userId,nickname:before.nickname,reason:p.reason.trim(),mode:c.mode,digest:'demo-read-only',beforeWinner:before,afterWinner:c.mode==='history'?before:null,afterStatus:c.mode==='history'?'delivered':'empty',nextRoundEligible:[],excludedBidCount:1,physicalDeliveryUnchanged:true}}
+responses.auctionCorrectionPreview=p=>demoLootCorrectionPreview(p,'auction');responses.diceCorrectionPreview=p=>demoLootCorrectionPreview(p,'dice');
 window.fetch=async (_url,options={})=>{
  let p={};try{p=JSON.parse(options.body||'{}')}catch{}
  // No fallback to native fetch. Allow only enumerated synthetic responses.

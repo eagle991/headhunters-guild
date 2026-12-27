@@ -1183,3 +1183,79 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 }
 #dashboard .member-link:hover,button.member-link:hover{text-decoration:underline;text-underline-offset:3px}
 #dashboard .member-link:focus-visible,button.member-link:focus-visible{outline:2px solid var(--cyan,var(--accent));outline-offset:2px}
+
+/* Auditable loot correction: never conceal the recorded delivery. */
+.loot-correction-dialog{width:min(590px,94vw);max-width:94vw;max-height:90vh;overflow:auto;background:var(--panel,#151515);color:var(--ink,#fff);border:1px solid var(--line,#75654b);border-radius:8px;padding:14px;box-sizing:border-box}
+.loot-correction-dialog::backdrop{background:#0009}.loot-correction-dialog label{display:block;margin:8px 0 3px;font-size:13px;font-weight:650}
+.loot-correction-dialog :is(select,textarea){display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;margin-bottom:8px}
+.loot-correction-dialog textarea{resize:vertical}.loot-correction-preview{display:grid;gap:4px;margin:9px 0;overflow-wrap:anywhere}
+.loot-correction-preview p,.loot-correction-entry p{margin:2px 0}
+.loot-correction-history{margin:7px 0;border-top:1px solid var(--line);padding-top:5px}
+.loot-correction-entry{padding:5px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.loot-correction-mark{color:var(--negative,var(--accent));font-weight:650;overflow-wrap:anywhere}
+.loot-correction-excluded{color:var(--muted)}
+.loot-correction-action{margin:5px 0}
+
+/* Compact account actions: same native logout behavior and accessible focus. */
+.dashboard-header-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;min-width:0;margin-inline-start:auto}
+#dashboard .dashboard-header-actions #logout{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;min-width:36px;min-height:36px;padding:4px;margin:0}
+#logout svg{width:21px;height:21px;pointer-events:none}
+#dashboard .dashboard-header-actions #notifyBell{margin:0}
+@media(max-width:600px){#dashboard .dashboard-header-actions #logout{width:44px;height:44px;min-width:44px;min-height:44px;flex-basis:44px}.dashboard-header-actions #notifyBell span{display:none}}
+
+/* Keep names readable and distinguish the guild role, not the entire row. */
+#dashboard #memberDirectory .roster-nick{color:var(--ink)!important}
+#dashboard #memberDirectory .roster-role-member{color:var(--muted)!important}
+#dashboard #memberDirectory .roster-role-leader{color:#f3cd73!important;font-weight:700}
+#dashboard #memberDirectory .roster-role-officer{color:#8ed6fd!important;font-weight:700}
+:is([data-portal-theme="comic-bright"],[data-portal-theme="win98-lite"],[data-portal-theme="retro-60"]) #dashboard #memberDirectory .roster-role-leader{color:#7b5100!important}
+:is([data-portal-theme="comic-bright"],[data-portal-theme="win98-lite"],[data-portal-theme="retro-60"]) #dashboard #memberDirectory .roster-role-officer{color:#035d90!important}
+
+/* Raid catalogue: dense adaptive cards with fixed, legible cost. */
+#dashboard #raidCatalogReadRows{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:5px!important;align-items:start}
+#dashboard #raidCatalogReadRows>.raid-catalog-compact{display:flex!important;align-items:center;gap:6px;flex-wrap:wrap;min-height:0!important;padding:5px 8px!important;margin:0!important}
+#dashboard .raid-catalog-compact .icon-title{display:flex;align-items:center;gap:5px;flex:1;min-width:0;overflow-wrap:anywhere}
+#dashboard .raid-catalog-compact .icon-title img{width:26px;height:26px;object-fit:contain}
+#dashboard .raid-catalog-compact .raid-catalog-cost{font-size:.9em;color:var(--ink);white-space:nowrap;flex-shrink:0}
+#dashboard .raid-catalog-compact small{font-size:10px;flex-basis:100%;margin:0;line-height:1.15}
+/* DKP roles use consistent semantics; digits and headers retain text labels. */
+#dashboard .home-dkp-table{--dkp-balance:#8bd5ff;--dkp-available:#9cddab;--dkp-reserved:#f1d376;--dkp-spent:#ffadad;--dkp-adjustment:#efb394}
+:is([data-portal-theme="comic-bright"],[data-portal-theme="retro-60"],[data-portal-theme="win98-lite"]) #dashboard .home-dkp-table{--dkp-balance:#075f98;--dkp-available:#146636;--dkp-reserved:#785400;--dkp-spent:#a51b26;--dkp-adjustment:#864212}
+#dashboard .home-dkp-table :is(th,td):nth-child(2){color:var(--dkp-balance)!important}
+#dashboard .home-dkp-table :is(th,td):nth-child(3){color:var(--dkp-available)!important}
+#dashboard .home-dkp-table :is(th,td):nth-child(4){color:var(--dkp-reserved)!important}
+#dashboard .home-dkp-table :is(th,td):nth-child(5){color:var(--dkp-spent)!important}
+#dashboard .home-dkp-table :is(th,td):nth-child(6){color:var(--dkp-adjustment)!important}
+#dashboard .home-dkp-table tbody tr:not(.home-dkp-detail) td:nth-child(n+2):nth-child(-n+6){font-weight:650;font-variant-numeric:tabular-nums}
+/* The actual item stays visually bigger than the 36/44px owner-action icon. */
+#dashboard .catalog-item-compact>.rf-entity-title>.catalog-icon,
+#dashboard :is(#guildGearReport,#equipmentReportRows,#auctionEligibilityRows,#guildWishlistRows,#ownWishlistRows,#directAwardHomeList,#directAwardOwnList,#directAwardHistoryList,#aucLots,#aucHistory,#diceActive,#diceHistory,#homeAuctionMine,#homeAuctionPending,#notifyWinsRows,.home-dkp-history,.gear-rating-table) .rf-entity-title>.catalog-icon,
+:is(.gear-slot-dialog,.item-owners-dialog,.raid-loot-dialog,.loot-correction-dialog) .rf-entity-title>.catalog-icon{width:50px;height:50px;min-width:50px;flex:0 0 50px;object-fit:contain}
+#dashboard :is(.home-auction-icon,.direct-award-icon,.raid-loot-icon,.dice-icon,.notify-prize-icon){width:50px;height:50px;min-width:50px;object-fit:contain}
+.rf-gear-tile{--rf-slot-icon:68px}
+.rf-gear-tile.rf-gear-hero{--rf-slot-icon:82px}
+.rf-gear-tile.rf-gear-small{--rf-slot-icon:56px}
+@media(max-width:560px){.rf-gear-tile{--rf-slot-icon:64px}.rf-gear-tile.rf-gear-hero{--rf-slot-icon:74px}.rf-gear-tile.rf-gear-small{--rf-slot-icon:54px}}
+@container(max-width:500px){.rf-gear-tile{--rf-slot-icon:64px}.rf-gear-tile.rf-gear-hero{--rf-slot-icon:74px}.rf-gear-tile.rf-gear-small{--rf-slot-icon:54px}}
+/* Compact auction display; retain all bid controls and historical records. */
+#dashboard #aucLots{gap:7px}
+#dashboard #aucLots>.auc-lot{padding:9px!important;margin:0!important;gap:6px;min-width:0}
+#dashboard .auc-lot :is(.auc-title,.auc-item-title,.auc-clock-grid,.auc-leader,.hint){margin-block:3px!important}
+#dashboard .auc-lot .auc-item-title .catalog-icon{width:50px;height:50px;min-width:50px;object-fit:contain}
+#dashboard .auc-clock-grid{gap:5px!important}
+#dashboard .auc-clock{padding:5px 8px!important;min-height:0!important}
+#dashboard .auc-clock strong{font-size:clamp(16px,2vw,20px)}
+#dashboard .auc-lot :is(.auc-cancel,.auc-settlement){padding:6px!important;margin:4px 0!important;gap:5px}
+#dashboard #aucHistory>.guild-card{padding:6px 8px!important;margin:0!important;min-height:0}
+#dashboard #aucHistory>.guild-card p{margin:3px 0!important}
+#dashboard #auctionEligibilityRows{display:block!important;min-width:0}
+.auction-admission-scroll{overflow-x:auto;max-width:100%;min-width:0}
+.auction-admission-table{--attendance-yes:#9cddab;--attendance-no:#ffadad;--attendance-excused:#f1d376;--attendance-neutral:var(--ink);width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:12px}
+:is([data-portal-theme="comic-bright"],[data-portal-theme="retro-60"],[data-portal-theme="win98-lite"]) .auction-admission-table{--attendance-yes:#146636;--attendance-no:#a51b26;--attendance-excused:#785400}
+.auction-admission-table :is(th,td){padding:5px 6px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.auction-admission-table :is(th,td):first-child{text-align:left;white-space:normal;min-width:95px}
+.auction-admission-table .admission-yes{color:var(--attendance-yes)!important}
+.auction-admission-table .admission-no{color:var(--attendance-no)!important}
+.auction-admission-table .admission-excused{color:var(--attendance-excused)!important}
+.auction-admission-table .admission-neutral{color:var(--attendance-neutral)!important}
+.auction-admission-status{display:inline-block;font-size:16px;font-weight:800;line-height:1}

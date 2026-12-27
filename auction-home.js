@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-let scope=null,generation=0,loading=false,lastPoll=0,expanded=false,latest=null;
+let scope=null,generation=0,loading=false,lastPoll=0,expanded=false,latest=null,memo=null;
 const manager=r=>r==='leader'||r==='officer';
 const identity=()=>{const m=myGuild();return current?.userId&&m?{who:current,gid:m.guildId,role:m.role,uid:current.userId}:null};
 const same=(a,b)=>a&&b&&a.who===b.who&&a.gid===b.gid&&a.role===b.role;
@@ -9,7 +9,7 @@ const eligible=()=>visible()&&identity()&&!$('homePanel').hidden;
 const date=t=>{const d=new Date(t);return Number.isFinite(d.getTime())?d.toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК':'—'};
 const money=n=>Number.isFinite(Number(n))?Number(n).toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP':'—';
 function clear(){generation++;scope=null;latest=null;loading=false;expanded=false;lastPoll=0;for(const id of ['homeAuctionMine','homeAuctionPending'])$(id).replaceChildren();for(const id of ['homeAuctionWins','homeAuctionDelivery','homeAuctionBadge','homeAuctionMore'])$(id).hidden=true;$('homeAuctionState').textContent='';$('homeAuctionBadge').textContent='';$('homeAuctionPendingCount').textContent='0';$('homeAuctionRefresh').disabled=false}
-function sync(){const n=identity();if(!same(n,scope)){clear();scope=n;if(n)$('homeAuctionWins').hidden=false}return scope}
+function sync(){const n=identity();if(!same(n,scope)){clear();scope=n;if(n){$('homeAuctionWins').hidden=false;if(memo&&same(n,memo.scope)){const at=memo.at;render(memo.data);lastPoll=at;memo.at=at}else memo=null}}return scope}
 function link(id){if(!identity())return;if(typeof window.RFOpenAuctionLot==='function'&&id)window.RFOpenAuctionLot(id);else $('auctionsTab').onclick()}
 function icon(item){return rfEntityIcon(item,'item','home-auction-icon')}
 function card(item,r,pending){
@@ -21,7 +21,7 @@ function card(item,r,pending){
 }
 function render(x){
  const n=sync();if(!n||!x||x.guildId!==n.gid)return;
- window.RFHomeDkpAuction?.(x);latest=x;lastPoll=Date.now();$('homeAuctionWins').hidden=false;$('homeAuctionState').textContent='';
+ window.RFHomeDkpAuction?.(x);latest=x;lastPoll=Date.now();memo={scope:n,data:x,at:lastPoll};$('homeAuctionWins').hidden=false;$('homeAuctionState').textContent='';
  const lots=Array.isArray(x.lots)?x.lots:[],byLot=new Map(lots.map(l=>[l.id,l])),history=Array.isArray(x.history)?x.history:[];
  const completed=new Set(history.filter(h=>h.status==='completed').map(h=>h.lotId));
  const pending=lots.filter(l=>l.status==='awaiting_settlement'&&l.settlement?.userId&&!completed.has(l.id)).map(l=>({item:l.item,record:{...l.settlement,lotId:l.id},endsAt:l.endsAt})).sort((a,b)=>a.endsAt-b.endsAt);
@@ -36,7 +36,7 @@ function render(x){
  if(canManage){for(const x of pending)queue.append(card(x.item,x.record,true));if(!pending.length)queue.append(el('p','Нет предметов, ожидающих выдачи.','muted'))}
 }
 async function load(force=false){
- const n=sync();if(!n||!eligible()||loading||(!force&&Date.now()-lastPoll<90000))return;
+ const n=sync();if(!n||!eligible()||loading||(!force&&Date.now()-lastPoll<180000))return;
  // Auction tab has its own polling; the bridge below reuses those results.
  if(!$('auctionsPanel').hidden&&!force)return;
  loading=true;const rev=++generation;$('homeAuctionRefresh').disabled=true;
@@ -45,13 +45,14 @@ async function load(force=false){
  finally{if(rev===generation){loading=false;$('homeAuctionRefresh').disabled=false}}
 }
 $('homeAuctionRefresh').onclick=()=>load(true);$('homeAuctionOpen').onclick=()=>link(null);
-$('homeAuctionMore').onclick=()=>{expanded=!expanded;if(latest)render(latest)};
+$('homeAuctionMore').onclick=()=>{expanded=!expanded;if(latest){const at=lastPoll;render(latest);lastPoll=at;if(memo)memo.at=at}};
+const priorAuth=showAuth;showAuth=function(...a){memo=null;return priorAuth(...a)};
 const prevClear=clearHome;clearHome=function(...args){clear();return prevClear(...args)};
 const prevIdentity=showHomeIdentity;showHomeIdentity=function(...args){const result=prevIdentity(...args);sync();if(eligible())load();return result};
 const prevSwitch=switchDashboardTab;switchDashboardTab=function(...args){const result=prevSwitch(...args);if(args[0]==='home')load();return result};
 window.RFAuctionHomeUpdate=x=>{const n=sync();if(!n||x.guildId!==n.gid)return;generation++;loading=false;$('homeAuctionRefresh').disabled=false;render(x)};
-setInterval(()=>{if(eligible())load()},90000);
+setInterval(()=>{if(eligible())load()},180000);
 document.addEventListener('visibilitychange',()=>{if(eligible())load()});
-const rfIconsPriorCatalog=renderCatalog;renderCatalog=function(...a){const result=rfIconsPriorCatalog(...a);if(latest&&same(scope,identity())){const last=lastPoll;render(latest);lastPoll=last}return result};
+const rfIconsPriorCatalog=renderCatalog;renderCatalog=function(...a){const result=rfIconsPriorCatalog(...a);if(latest&&same(scope,identity())){const last=lastPoll;render(latest);lastPoll=last;if(memo)memo.at=last}return result};
 if(eligible())load(true);
 })();

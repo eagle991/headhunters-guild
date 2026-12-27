@@ -28,10 +28,10 @@ function render(x){const n=scope;if(!n||!same(n,identity())||x.guildId!==n.gid||
  const own=x.rows.find(r=>r.userId===n.uid);personal(own||{spent:null});drawRows();info(own?'':'Данные о вашем DKP не найдены.');
 }
 async function load(force=false){
- const n=sync();if(!n||!visible()||loading||(!force&&!dirty&&Date.now()-lastPoll<60000))return;
+ const n=sync();if(!n||!visible()||loading||(!force&&!dirty&&Date.now()-lastPoll<180000))return;
  loading=true;const rev=++revision;$('homeDkpRefresh').disabled=true;$('homeDkpGuildRefresh').disabled=true;info(view?'Обновляем DKP…':'Загружаем DKP…');let stale=false;
  try{const x=await api('guildDkpSummary',{token:token(),guildId:n.gid});if(rev===revision&&same(n,identity())&&x.guildId===n.gid){if(Number(x.serverTime||0)<latestAuctionAt){dirty=true;stale=true}else render(x)}}
- catch(e){if(rev===revision&&same(n,identity())){if(['FORBIDDEN','NO_GUILD','EXPIRED'].includes(e?.code)){clear();return}info(view?'Не удалось обновить. Показаны последние успешно полученные данные.':'Не удалось загрузить баланс. Обновите список.');lastPoll=Date.now()}}
+ catch(e){if(rev===revision&&same(n,identity())){if(['FORBIDDEN','NO_GUILD','EXPIRED'].includes(e?.code)){clear();return}info(view?'Не удалось обновить. Показаны последние успешно полученные данные.':'Не удалось загрузить баланс. Обновите список.');lastPoll=Date.now();dirty=false}}
  finally{if(rev===revision){loading=false;$('homeDkpRefresh').disabled=false;$('homeDkpGuildRefresh').disabled=false;if(stale&&visible())setTimeout(()=>load(true),250)}}
 }
 window.RFHomeDkpLoading=()=>{sync();if(current&&current.role!=='guest')info('Загружаем DKP…')};window.RFHomeDkpGuildFailed=()=>{if(current&&current.role!=='guest'){sync();info('Не удалось загрузить гильдию и DKP. Обновите список гильдий.')}};$('homeDkpRefresh').onclick=()=>load(true);$('homeDkpGuildRefresh').onclick=()=>load(true);
@@ -42,8 +42,8 @@ window.RFHomeDkpAuction=x=>{const n=sync();if(!n||x.guildId!==n.gid)return;const
 window.RFHomeDkpChanged=()=>{const n=sync();if(!n)return;dirty=true;revision++;loading=false;$('homeDkpRefresh').disabled=false;$('homeDkpGuildRefresh').disabled=false;if(visible())load(true)};
 const prevClear=clearHome;clearHome=function(...a){clear();return prevClear(...a)};
 const prevHome=showHomeIdentity;showHomeIdentity=function(...a){const r=prevHome(...a);const n=sync(),bundle=guildData?.dkpSummary;if(guildData&&Object.prototype.hasOwnProperty.call(guildData,'dkpSummary'))delete guildData.dkpSummary;if(n&&bundle?.guildId===n.gid&&Array.isArray(bundle.rows)&&Number(bundle.serverTime||0)>=latestAuctionAt&&(!view||Number(bundle.serverTime||0)>=Number(view.serverTime||0))){revision++;loading=false;$('homeDkpRefresh').disabled=false;$('homeDkpGuildRefresh').disabled=false;render(bundle)}if(visible())load(false);return r};
-const prevSwitch=switchDashboardTab;switchDashboardTab=function(...a){const r=prevSwitch(...a);if(['home','dkp'].includes(a[0])){sync();load(true)}return r};
-setInterval(()=>{if(visible()&&Date.now()-lastPoll>=60000)load()},30000);
+const prevSwitch=switchDashboardTab;switchDashboardTab=function(...a){const r=prevSwitch(...a);if(['home','dkp'].includes(a[0])){sync();load(false)}return r};
+setInterval(()=>{if(visible()&&Date.now()-lastPoll>=180000)load()},30000);
 document.addEventListener('visibilitychange',()=>{if(visible())load(false)});
 sync();if(visible())load(false);
 })();
