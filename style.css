@@ -1436,3 +1436,16 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 #customStatsPanel,#customStatsManager,#customStatsRank{padding:9px;margin:7px 0;min-width:0}
 
 #customStatsHistory{padding:9px;margin:7px 0;min-width:0}#customStatsHistory>summary{cursor:pointer;font-weight:650}.custom-stat-history-filters{display:flex;flex-wrap:wrap;gap:6px;align-items:end}.custom-stat-history-filters label{flex:1 1 125px;min-width:0;margin:0}.custom-stat-history-filters input{width:100%;min-width:0}.custom-stat-history-entry{padding:5px 0;border-bottom:1px solid var(--line);margin:3px 0}.custom-stat-history-entry strong{font-size:12px;color:var(--muted)}
+
+/* Guild skills: one row per skill, missing members only, scalable roster. */
+#dashboard #guildSkillsList{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#dashboard #guildSkillsList .guild-skill-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;line-height:1.35}
+#dashboard #guildSkillsList .guild-skill-table :is(th,td){padding:6px 8px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--line);overflow-wrap:anywhere;white-space:normal}
+#dashboard #guildSkillsList .guild-skill-table :is(th,td):first-child{width:30%}
+#dashboard #guildSkillsList .guild-skill-table :is(th,td):last-child{width:12%;text-align:right;font-variant-numeric:tabular-nums}
+#dashboard #guildSkillsList .guild-skill-table .rf-entity-title{display:flex;align-items:center;gap:6px;font-size:13px;min-width:0}
+#dashboard #guildSkillsList .guild-skill-table .catalog-icon{width:32px;height:32px;flex:0 0 32px}
+#dashboard #guildSkillsList .skill-table-missing-count{font-weight:700;color:var(--ink);margin-right:5px}
+#dashboard #guildSkillsList .skill-table-names{display:inline;margin:0;font:inherit;line-height:1.55}
+#dashboard #guildSkillsList .skill-table-count{font-weight:650;white-space:normal}
+@media(max-width:600px){#dashboard #guildSkillsList .guild-skill-table :is(th,td){padding:5px 3px;font-size:12px}#dashboard #guildSkillsList .guild-skill-table :is(th,td):first-child{width:36%}#dashboard #guildSkillsList .guild-skill-table :is(th,td):last-child{width:16%}#dashboard #guildSkillsList .guild-skill-table .catalog-icon{width:25px;height:25px;flex:0 0 25px}}
