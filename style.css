@@ -410,3 +410,31 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 .rf-gear-grid>.rf-gear-heroes[hidden],.rf-gear-grid>.rf-gear-body[hidden],.rf-gear-grid>.rf-gear-extras[hidden]{display:none}
 .rf-gear-body,.rf-gear-heroes{grid-template-areas:none;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
 .rf-gear-body>.rf-gear-zone,.rf-gear-heroes>.rf-gear-zone{grid-area:auto;min-width:0}
+
+/* Compact cards: short records share a row; complex forms/tables stay wide. */
+:is(#guildContactsList,#guildContactsEditRows,#guildGearCatalog,#catalogAuctionItems,#guildItemManagerList,#guildSkillManagerList,#guildWishlistRows,#ownWishlistRows,#guildSkillsList,#ownSkillsList,#guildGearReport,#equipmentReportRows,#auctionEligibilityRows,#memberDirectory,#guildList,#raidCatalog,#professionList,#guildColorRows,#tierColorRows,#homeAuctionMine,#homeAuctionPending,#directAwardHomeList,#directAwardOwnList,#aucHistory,#directAwardHistoryList,#raidLedger,#guildAbsenceOwn,#guildAbsenceNotices){
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start;min-width:0;
+}
+:is(#guildContactsList,#guildContactsEditRows,#guildGearCatalog,#catalogAuctionItems,#guildItemManagerList,#guildSkillManagerList,#guildWishlistRows,#ownWishlistRows,#guildSkillsList,#ownSkillsList,#guildGearReport,#equipmentReportRows,#auctionEligibilityRows,#memberDirectory,#guildList,#raidCatalog,#professionList,#guildColorRows,#tierColorRows,#homeAuctionMine,#homeAuctionPending,#directAwardHomeList,#directAwardOwnList,#aucHistory,#directAwardHistoryList,#raidLedger,#guildAbsenceOwn,#guildAbsenceNotices)>*{
+ min-width:0;max-width:100%;margin-block:0;overflow-wrap:anywhere;
+}
+:is(#guildSkillsList,#ownSkillsList)>:is(h4,details,p),:is(#guildContactsList,#guildContactsEditRows,#guildGearCatalog,#catalogAuctionItems,#guildItemManagerList,#guildSkillManagerList,#guildWishlistRows,#ownWishlistRows,#guildGearReport,#equipmentReportRows,#auctionEligibilityRows,#memberDirectory,#guildList,#raidCatalog,#professionList,#guildColorRows,#tierColorRows,#homeAuctionMine,#homeAuctionPending,#directAwardHomeList,#directAwardOwnList,#aucHistory,#directAwardHistoryList,#raidLedger,#guildAbsenceOwn,#guildAbsenceNotices)>p{grid-column:1/-1}
+#guildContactsList>.guild-card{display:grid;gap:6px;align-content:start;height:100%}
+#guildContactsList>.guild-card p,#guildContactsList>.guild-card .guild-actions{margin:0}
+#guildContactsList>.guild-card .guild-actions{align-items:center}
+#guildContactsList .guild-actions>.compact{flex:1 1 auto;min-width:0}
+#dashboard .guild-title{flex-wrap:wrap;min-width:0}
+#dashboard .guild-title>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#dashboard .guild-title>button{flex-shrink:0}
+#dashboard :is(.guild-card,.moderation-section,.guild-panel,.application,.guild-list,.profile-summary,.guild-actions,.ranking-scroll,.gear-rating-scroll){min-width:0;max-width:100%}
+#dashboard :is(.guild-card,.moderation-section,.application,.guild-actions,.guild-title){overflow-wrap:anywhere}
+#dashboard :is(.guild-actions,.home-review-action,.guild-card-title){flex-wrap:wrap}
+#dashboard :is(button,input,select,textarea){max-width:100%;min-width:0}
+#dashboard :is(.compact,.primary,.secondary,.member-link,summary){white-space:normal;overflow-wrap:anywhere}
+#dashboard .home-auction-row .home-auction-item{min-width:min(100%,160px);flex:1 1 160px}
+#dashboard .direct-award-row-main{min-width:0;overflow-wrap:anywhere}
+#dashboard :is(.ranking-scroll,.weekly-table-wrap,.gear-rating-scroll,.home-dkp-table-wrap){max-width:100%;overflow-x:auto}
+#dashboard .auc-form-grid,#dashboard .auc-clock-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}
+@media(max-width:740px){
+ :is(#guildContactsList,#guildContactsEditRows,#guildGearCatalog,#catalogAuctionItems,#guildItemManagerList,#guildSkillManagerList,#guildWishlistRows,#ownWishlistRows,#guildSkillsList,#ownSkillsList,#guildGearReport,#equipmentReportRows,#auctionEligibilityRows,#memberDirectory,#guildList,#raidCatalog,#professionList,#guildColorRows,#tierColorRows,#homeAuctionMine,#homeAuctionPending,#directAwardHomeList,#directAwardOwnList,#aucHistory,#directAwardHistoryList,#raidLedger,#guildAbsenceOwn,#guildAbsenceNotices){grid-template-columns:minmax(0,1fr)}
+}
