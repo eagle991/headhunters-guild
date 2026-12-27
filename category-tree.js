@@ -8,7 +8,7 @@ const option=(value,label)=>{const o=el('option',label);o.value=value;return o};
 const cat=id=>data?.categories?.find(c=>c.id===id);
 const parentOf=(id,parent)=>{const seen=new Set();while(id&&!seen.has(id)){if(id===parent)return true;seen.add(id);id=cat(id)?.parentId}return false};
 function available(){return (data?.categories||[]).filter(c=>c.effectiveStatus==='active')}
-function fill(select,first,records,value){select.replaceChildren(...first.map(x=>option(...x)),...records.map(c=>option(c.id,c.path+(c.effectiveStatus==='archived'?' · архив':''))));select.value=[...first.map(x=>x[0]),...records.map(c=>c.id)].includes(value)?value:first[0][0]}
+function fill(select,first,records,value,count){select.replaceChildren(...first.map(x=>option(...x)),...records.map(c=>option(c.id,c.path+(c.effectiveStatus==='archived'?' · архив':'')+(count?' ('+count(c.id)+')':''))));select.value=[...first.map(x=>x[0]),...records.map(c=>c.id)].includes(value)?value:first[0][0]}
 function colorSelect(id,value,defaultLabel){
  const records=(data?.colors||[]).filter(c=>c.status==='active'||c.id===value);
  const select=$(id);select.replaceChildren(option('',defaultLabel),...records.map(c=>option(c.id,c.label+' · сила '+c.rank+(c.status==='archived'?' · архив':''))));
@@ -21,12 +21,13 @@ function categoryParents(value){const current=cat(editing);const records=availab
 function reset(){editing=null;$('categoryTreeName').value='';$('categoryTreeReset').hidden=true;$('categoryTreeSubmit').textContent='Добавить раздел';categoryParents('')}
 function edit(c){editing=c.id;$('categoryTreeName').value=c.name;categoryParents(c.parentId||'');$('categoryTreeSubmit').textContent='Сохранить раздел';$('categoryTreeReset').hidden=false}
 function clear(){data=null;editing=null;$('categoryTreeManager').hidden=true;$('categoryTreeRows').replaceChildren();$('tierColorRows').replaceChildren();$('guildColorRows').replaceChildren();$('tierColorTier').value='';colorReset();colorSelect('tierColorValue','','Не настроен');colorSelect('guildItemColor','','По умолчанию для тира');$('categoryTreeState').textContent='';for(const [id] of filters)fill($(id),[['all','Все разделы'],['none','Без раздела']],[],'all');itemSelect('');reset()}
-function drawItems(){if(!data)return;for(const [fid,lid,manage] of filters){const container=$(lid),choice=$(fid).value;container.replaceChildren();if(manage&&data.role!=='leader')continue;const items=(data.items||[]).filter(x=>(manage||x.status==='active')&&(choice==='all'||choice==='none'&&!x.categoryId||choice!=='none'&&parentOf(x.categoryId,choice)));for(const x of items)container.append(catalogLine('item',x,manage,lid==='catalogAuctionItems'));if(!items.length)container.append(el('p','В выбранном разделе нет предметов.','muted'))}}
+function matchingItems(choice,manage){return (data.items||[]).filter(x=>(manage||x.status==='active')&&(choice==='all'||choice==='none'&&!x.categoryId||choice!=='none'&&parentOf(x.categoryId,choice)))}
+function drawItems(only){if(!data)return;for(const [fid,lid,manage] of filters){if(only&&only!==fid)continue;const container=$(lid),choice=$(fid).value;if(manage&&data.role!=='leader'){container.replaceChildren();continue}const items=matchingItems(choice,manage);const cards=items.map(x=>catalogLine('item',x,manage,lid==='catalogAuctionItems'));container.replaceChildren(...(cards.length?cards:[el('p','В выбранном разделе нет предметов.','muted')]))}}
 const RF_HEAD_CATEGORY_UI_ORDER=['Оружие','Шея','Грудь','Штаны','Колени','Венец','Серьга','Ожерелье','Браслет','Кольцо','Привод','Звездочет','Руки','Биокостюм','Ровер','Материал','Дифлектор'];
 function draw(dataIn){data=dataIn;let categories=data.categories||[];if(rfHeadSectionsUi_()){
  const rank=c=>{const n=RF_HEAD_CATEGORY_UI_ORDER.indexOf(c.path.split(' / ')[0]);return n<0?999:n};
  categories=categories.slice().sort((a,b)=>Number(a.effectiveStatus!=='active')-Number(b.effectiveStatus!=='active')||rank(a)-rank(b)||a.path.localeCompare(b.path,'ru'));data={...data,categories};
- }for(const [id] of filters){const sel=$(id),value=sel.value;fill(sel,[['all','Все разделы'],['none','Без раздела']],rfHeadSectionsUi_()?categories.filter(c=>c.effectiveStatus==='active'):categories,value||'all')}
+ }for(const [id,,manage] of filters){const sel=$(id),value=sel.value,count=branch=>matchingItems(branch,manage).length;fill(sel,[['all','Все разделы ('+count('all')+')'],['none','Без раздела ('+count('none')+')']],rfHeadSectionsUi_()?categories.filter(c=>c.effectiveStatus==='active'):categories,value||'all',count)}
  itemSelect($('guildItemCategory').value);colorSelect('guildItemColor',$('guildItemColor').value,'По умолчанию для тира');colorSelect('tierColorValue',$('tierColorValue').value,'Не настроен');categoryParents($('categoryTreeParent').value);$('categoryTreeManager').hidden=data.role!=='leader';const list=$('categoryTreeRows');list.replaceChildren();
  if(data.role==='leader'){const colors=$('tierColorRows'),dict=$('guildColorRows');colors.replaceChildren();dict.replaceChildren();
  for(const c of data.colors||[]){const row=el('article',undefined,'guild-card');row.append(tierBadge('Сила '+c.rank,c.id,c.label,c.hex),catalogButton('Редактировать',()=>colorEdit(c)),catalogButton(c.status==='active'?'Архивировать':'Восстановить',async()=>{if(await catalogMutate('guildColorStatus',{id:c.id,active:c.status!=='active'},'Цвет обновлён.'))colorReset()}));dict.append(row)}
@@ -37,7 +38,7 @@ $('categoryTreeForm').onsubmit=async e=>{e.preventDefault();if(await catalogMuta
 $('guildColorForm').onsubmit=async e=>{e.preventDefault();if(await catalogMutate('guildColorSave',{id:colorEditing||undefined,label:$('guildColorLabel').value,hex:$('guildColorHex').value,rank:Number($('guildColorRank').value)},'Цвет сохранён.'))colorReset()};
 $('guildColorReset').onclick=colorReset;
 $('tierColorForm').onsubmit=async e=>{e.preventDefault();await catalogMutate('guildTierColorSave',{tier:$('tierColorTier').value,colorId:$('tierColorValue').value||null},'Цвет тира сохранён.')};
-$('categoryTreeReset').onclick=reset;for(const [id] of filters)$(id).onchange=drawItems;
+$('categoryTreeReset').onclick=reset;for(const [id] of filters)$(id).onchange=()=>drawItems(id);
 Object.assign(catalogMessages,{INVALID_CATEGORY:'Проверьте название раздела.',CATEGORY_NOT_FOUND:'Раздел не найден.',CATEGORY_EXISTS:'Такое название уже есть в этой ветке.',CATEGORY_TREE:'Раздел не может быть собственным потомком.',CATEGORY_DEPTH:'Допускается до пяти уровней разделов.',CATEGORY_ARCHIVED:'Сначала восстановите родительский раздел.',CATEGORY_LIMIT:'Достигнут лимит разделов.',INVALID_COLOR:'Проверьте тир, цвет и целое число силы 1–1000.',COLOR_EXISTS:'Такое название или сила уже используются.',COLOR_NOT_FOUND:'Цвет не найден или в архиве.',COLOR_LIMIT:'Достигнут лимит цветов.'});
 const prevClear=catalogClear;catalogClear=function(...args){clear();return prevClear(...args)};
 const prevEdit=catalogEdit;catalogEdit=function(kind,x){const out=prevEdit(kind,x);if(kind==='item'){itemSelect(x.categoryId||'');colorSelect('guildItemColor',x.colorOverrideId||'','По умолчанию для тира')}return out};
@@ -50,5 +51,5 @@ const prevEqRender=eqRender;eqRender=function(dataIn){const result=prevEqRender(
 const prevEq=eqRenderReport;eqRenderReport=function(...args){const result=prevEq(...args);comparison('equipmentReportRows','equipmentTarget');return result};
 const prevGear=renderGuildGearReport;renderGuildGearReport=function(...args){const result=prevGear(...args);comparison('guildGearReport','guildGearTarget');return result};
 $('guildGearTarget').onchange=renderGuildGearReport;$('equipmentTarget').onchange=eqRenderReport;
-if(catalogData)draw(catalogData);else clear();
+window.RFCatalogTreeOwnsLists=true;if(catalogData)draw(catalogData);else clear();
 })();

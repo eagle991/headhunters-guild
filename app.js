@@ -726,12 +726,14 @@ function rfHeadSlotLabel_(label){const value=String(label||'');if(!rfHeadSection
 function rfItemType(item){const x=item||{},path=String(x.categoryPath||'').split(' / ').filter(Boolean);return rfHeadSlotLabel_(String(x.slot||path.at(-1)||x.slotLabel||'Предмет'))}
 function rfItemColor(item){return item?.reference?.colorLabel||item?.colorLabel||item?.reference?.colorHex||item?.colorHex||''}
 function rfItemBase(item){return [rfItemType(item),item?.tier,rfItemColor(item)].filter(Boolean).join(' · ')}
+let rfItemVariantCache=new WeakMap();
 function rfItemVariant(item,records){
  const list=records||(typeof catalogData!=='undefined'?catalogData?.items:[])||[],id=item?.id||item?.itemId;
- const isPrime=x=>x?.reference?.prime===true,prime=isPrime(item);
+ const isPrime=x=>x?.reference?.prime===true,prime=isPrime(item),key=x=>JSON.stringify([rfItemBase(x),isPrime(x)]);
  if(!id)return prime?'Прайм':'';
- const peers=list.filter(x=>rfItemBase(x)===rfItemBase(item)&&isPrime(x)===prime).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
- const at=peers.findIndex(x=>x.id===id);
+ let index=rfItemVariantCache.get(list);
+ if(!index||index.length!==list.length){const groups=new Map();for(const x of list){const k=key(x);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)}for(const peers of groups.values())peers.sort((a,b)=>String(a.id).localeCompare(String(b.id)));index={length:list.length,groups};rfItemVariantCache.set(list,index)}
+ const peers=index.groups.get(key(item))||[],at=peers.findIndex(x=>x.id===id);
  return [prime?'Прайм':'',peers.length>1&&at>=0?'Вариант '+(at+1):''].filter(Boolean).join(' · ');
 }
 function rfItemShort(item,upgrade,records){
@@ -785,11 +787,12 @@ function rfUnpackCatalogReports(data){
 
 function renderCatalog(data){
  rfUnpackCatalogReports(data);
+ rfItemVariantCache=new WeakMap();
  catalogData=data;renderAuctionRules(data);eqRender(data);$('ownSkillsPanel').hidden=false;$('guildSkillsOverview').hidden=false;$('guildCatalogManager').hidden=data.role!=='leader';
  const items=$('catalogAuctionItems'),own=$('ownSkillsList'),overview=$('guildSkillsList'),itemList=$('guildItemManagerList'),skillList=$('guildSkillManagerList');
  for(const x of [items,own,overview,itemList,skillList])x.replaceChildren();
  const activeItems=data.items.filter(x=>x.status==='active'),activeSkills=data.skills.filter(x=>x.status==='active');
- for(const x of activeItems)items.append(catalogLine('item',x,false,true));if(!activeItems.length)items.append(el('p','Каталог предметов ещё пуст.','muted'));
+ if(!window.RFCatalogTreeOwnsLists){for(const x of activeItems)items.append(catalogLine('item',x,false,true));if(!activeItems.length)items.append(el('p','Каталог предметов ещё пуст.','muted'))}
  const my=new Set(data.own);for(const type of ['active','passive']){
   own.append(el('h4',type==='active'?'Активные':'Пассивные'));overview.append(el('h4',type==='active'?'Активные':'Пассивные'));
   const group=activeSkills.filter(x=>x.type===type);if(!group.length){own.append(el('p','Пока нет навыков.','muted'));overview.append(el('p','Пока нет навыков.','muted'));continue}
@@ -802,7 +805,7 @@ function renderCatalog(data){
   }
  }
  if(data.role==='leader'){
-  for(const x of data.items)itemList.append(catalogLine('item',x,true));if(!data.items.length)itemList.append(el('p','Нет предметов.','muted'));
+  if(!window.RFCatalogTreeOwnsLists){for(const x of data.items)itemList.append(catalogLine('item',x,true));if(!data.items.length)itemList.append(el('p','Нет предметов.','muted'))}
   for(const x of data.skills)skillList.append(catalogLine('skill',x,true));if(!data.skills.length)skillList.append(el('p','Нет навыков.','muted'));
  }
 }
@@ -1039,7 +1042,7 @@ function eqRender(data){
 function renderGuildGear(data){
  const panel=$('guildGearOverview'),catalog=$('guildGearCatalog'),target=$('guildGearTarget'),memberList=$('guildGearMembers'),prev=target.value;
  panel.hidden=false;catalog.replaceChildren();target.replaceChildren();memberList.replaceChildren();
- const active=data.items.filter(x=>x.status==='active');for(const x of active)catalog.append(catalogLine('item',x));if(!active.length)catalog.append(el('p','Каталог предметов пока пуст.','hint'));
+ const active=data.items.filter(x=>x.status==='active');if(!window.RFCatalogTreeOwnsLists){for(const x of active)catalog.append(catalogLine('item',x));if(!active.length)catalog.append(el('p','Каталог предметов пока пуст.','hint'))}
  for(const report of data.equipment.reports){const x=active.find(y=>y.id===report.itemId);if(x)target.append(eqOption(x.id,rfItemShort(x,null,data.items)))}
  if(data.equipment.reports.some(x=>x.itemId===prev))target.value=prev;
  for(const r of data.equipment.rows){const box=el('details',undefined,'guild-card'),content=el('div');box.append(el('summary','Экипировка: '+r.nickname),memberLink(r.nickname,r.userId),content);box.ontoggle=()=>{if(box.open&&!content.children.length)gearGridRender(content,data,r,false)};memberList.append(box)}
