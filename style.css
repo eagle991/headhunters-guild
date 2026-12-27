@@ -199,3 +199,51 @@ html{background:var(--bg)}body{background:radial-gradient(ellipse at 70% 0,#2949
 
 /* guild contacts */
 .guild-contacts-panel{margin-block:14px;min-width:0}.guild-contact-edit{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}.guild-contact-edit>select,.guild-contact-edit>input,.guild-contacts-panel input{box-sizing:border-box;min-width:0;max-width:100%;width:100%;margin:0}.guild-contacts-panel .guild-actions a{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;white-space:normal}.guild-contacts-panel .guild-card{min-width:0}
+
+/* Guild schedule */
+.schedule-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}.schedule-event{min-width:0;display:grid;gap:4px;overflow-wrap:anywhere;align-content:start}.schedule-clock{font-size:clamp(16px,2.1vw,22px);color:var(--cyan);font-variant-numeric:tabular-nums;line-height:1.35}.schedule-event p{margin:0}.guild-schedule-panel[hidden]{display:none}
+
+/* Retro 90s: original static arcade/terminal style, no animation, no downloaded fonts. */
+:root[data-portal-theme="retro-90"]{color-scheme:dark;--bg:#080d16;--panel:#111b26;--ink:#edf8ec;--muted:#b6c8c0;--accent:#b5f77b;--line:#58726d;--cyan:#80dbff;--positive:#b5f77b;--negative:#ff9fae;--theme-action-ink:#111b19}
+[data-portal-theme="retro-90"] body{background:#080d16;color:var(--ink);font-family:Consolas,'Courier New',monospace;font-size:15px}
+[data-portal-theme="retro-90"] .field{background:linear-gradient(180deg,#131e30 0,#080d16 65%);opacity:1}
+[data-portal-theme="retro-90"] .field:after{background:repeating-linear-gradient(90deg,transparent 0 39px,#63867c14 40px),repeating-linear-gradient(0deg,transparent 0 39px,#63867c14 40px);mask-image:none}
+[data-portal-theme="retro-90"] .topbar{background:#101a24;border:2px solid #58726d;border-top:0}
+[data-portal-theme="retro-90"] .brand{font-family:Consolas,'Courier New',monospace;color:#e3f7de;letter-spacing:1px}
+[data-portal-theme="retro-90"] .brand small{color:#b6c8c0}[data-portal-theme="retro-90"] .signal{color:#b5f77b}
+[data-portal-theme="retro-90"] .mark{clip-path:none;background:#132d25;border:3px double #b5f77b;color:#b5f77b;box-shadow:3px 3px #020507;transform:none}
+[data-portal-theme="retro-90"] .hero-crest{background:linear-gradient(150deg,#1b3440 0,#10232c 42%,#0a111c 100%);border:3px solid #708a7e;box-shadow:4px 4px #030607,inset 0 0 0 3px #0e1821;clip-path:none}
+[data-portal-theme="retro-90"] .hero-crest:before{background:repeating-linear-gradient(0deg,transparent 0 3px,#07121955 3px 4px);opacity:.37}
+[data-portal-theme="retro-90"] .hero-crest:after{background:linear-gradient(90deg,#b5f77b 0 12px,transparent 12px calc(100% - 12px),#f6c463 calc(100% - 12px));height:3px;inset:auto 10px 10px;mask-image:none;opacity:1}
+[data-portal-theme="retro-90"] .hero .eyebrow{font-family:Consolas,'Courier New',monospace;background:#b5f77b;color:#152019;border:2px solid #0b130e;box-shadow:3px 3px #0b130e;transform:none;font-weight:900;letter-spacing:1px}
+[data-portal-theme="retro-90"] .hero h1{font-family:Consolas,'Courier New',monospace;font-size:clamp(22px,4.6vw,54px);font-weight:900;font-style:normal;letter-spacing:.015em;color:#e9ffda;text-shadow:3px 3px #070d10,-1px -1px #0d191a;-webkit-text-stroke:0;overflow-wrap:anywhere;line-height:1.13}
+[data-portal-theme="retro-90"] .hero .lead{background:#101d25;color:#d2e8dd;font-family:Consolas,'Courier New',monospace;border:1px solid #73958b;box-shadow:2px 2px #05090b}
+[data-portal-theme="retro-90"] .panel{border:2px solid #66877f;background:#111b26;box-shadow:4px 4px #020607,inset 0 0 0 2px #0b141e}
+[data-portal-theme="retro-90"] .panel:before{height:4px;background:linear-gradient(90deg,#b5f77b 0 38%,#f6c463 38% 58%,#80dbff 58% 100%)}
+[data-portal-theme="retro-90"] .panel h2,[data-portal-theme="retro-90"] .panel h3,[data-portal-theme="retro-90"] .panel h4{font-family:Consolas,'Courier New',monospace;letter-spacing:0;font-weight:900;color:#edf8ec;overflow-wrap:anywhere}
+[data-portal-theme="retro-90"] .badge{background:#182c22;color:#b5f77b;border:1px solid #82ad76}
+[data-portal-theme="retro-90"] .tab,[data-portal-theme="retro-90"] .dashboard-tabs button{background:#182737;color:#e0eae8;border:2px solid #526d68;box-shadow:2px 2px #05090c}
+[data-portal-theme="retro-90"] .tab.active,[data-portal-theme="retro-90"] .dashboard-tabs button.active,[data-portal-theme="retro-90"] .admin-subnav .compact.active{background:#b5f77b;color:#111b19;border-color:#0b130e;box-shadow:2px 2px #020507;font-weight:900}
+[data-portal-theme="retro-90"] .guild-card,[data-portal-theme="retro-90"] .application,[data-portal-theme="retro-90"] .profile-stat,[data-portal-theme="retro-90"] .dashcards article,[data-portal-theme="retro-90"] .raid-roster label{background:#172331;border-color:#526d68;box-shadow:2px 2px #060b10;border-radius:0}
+[data-portal-theme="retro-90"] .profile-stat strong,[data-portal-theme="retro-90"] .auc-leader{color:#b5f77b}
+[data-portal-theme="retro-90"] input:not([type=checkbox]),[data-portal-theme="retro-90"] select,[data-portal-theme="retro-90"] textarea{background:#0b131e!important;color:#edf8ec;border-color:#73958b!important;border-radius:0}
+[data-portal-theme="retro-90"] input::placeholder{color:#a1b7b1}[data-portal-theme="retro-90"] form label:not(.check){color:#d8e9de}
+[data-portal-theme="retro-90"] .primary,[data-portal-theme="retro-90"] .install-app{background:#b5f77b;color:#111b19;border:2px solid #0b130e;box-shadow:3px 3px #030709;border-radius:0;font-weight:900}
+[data-portal-theme="retro-90"] .primary:hover{background:#d0ffad}
+[data-portal-theme="retro-90"] .compact,[data-portal-theme="retro-90"] .secondary,[data-portal-theme="retro-90"] .guest{background:#223447;color:#e1f4ef;border:2px solid #73958b;box-shadow:2px 2px #030709;border-radius:0}
+[data-portal-theme="retro-90"] .compact:hover,[data-portal-theme="retro-90"] .secondary:hover,[data-portal-theme="retro-90"] .guest:hover{background:#304657}
+[data-portal-theme="retro-90"] .ranking-table thead th,[data-portal-theme="retro-90"] .ranking-table th:nth-child(2),[data-portal-theme="retro-90"] .auc-table th{background:#243c3b;color:#e9ffe8}
+[data-portal-theme="retro-90"] .ranking-table tbody tr:nth-child(even){background:#1b2b35}
+[data-portal-theme="retro-90"] .ranking-table th,[data-portal-theme="retro-90"] .ranking-table td{border-color:#58726d}
+[data-portal-theme="retro-90"] .ranking-table thead button{color:#80dbff}
+[data-portal-theme="retro-90"] .auc-clock,[data-portal-theme="retro-90"] .auc-cancel,[data-portal-theme="retro-90"] .auc-settlement,[data-portal-theme="retro-90"] .election-ballot{background:#101e2b;border-color:#73958b}
+[data-portal-theme="retro-90"] .auc-clock strong,[data-portal-theme="retro-90"] .auc-preview{color:#b5f77b}
+[data-portal-theme="retro-90"] .auc-warning{color:#ffcb78}
+[data-portal-theme="retro-90"] .install-dialog,[data-portal-theme="retro-90"] .screenshot-dialog,[data-portal-theme="retro-90"] .zoom-toolbar{background:#111b26;color:#edf8ec}
+[data-portal-theme="retro-90"] .install-dialog p,[data-portal-theme="retro-90"] footer{color:#b6c8c0}
+[data-portal-theme="retro-90"] footer{border-color:#58726d}
+[data-portal-theme="retro-90"] .message.error{color:#ff9fae}
+.sample-retro-90{background:#080d16;border-color:#73958b}
+.sample-retro-90 b{font:900 24px Consolas,'Courier New',monospace;background:repeating-linear-gradient(0deg,#172e2b 0 4px,#10201d 4px 5px);color:#b5f77b;border-color:#73958b;text-shadow:2px 2px #05090c}
+.sample-retro-90 i{background:#223447;border-color:#80dbff}.sample-retro-90 i:last-child{background:#f6c463;border-color:#73958b}
+@media(max-width:600px){[data-portal-theme="retro-90"] body{font-size:14px}[data-portal-theme="retro-90"] .hero h1{font-size:clamp(21px,5.5vw,33px);letter-spacing:0}[data-portal-theme="retro-90"] .hero-crest{box-shadow:3px 3px #030607}[data-portal-theme="retro-90"] .panel{box-shadow:3px 3px #030607}[data-portal-theme="retro-90"] .dashboard-tabs button{overflow-wrap:anywhere}}
