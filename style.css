@@ -582,3 +582,5 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 #guildColorForm :is(label,input),#tierColorForm :is(label,input,select){margin:0;min-width:0}
 #guildColorForm>.guild-actions,#tierColorForm>button{grid-column:1/-1;margin:0}
 @media(max-width:720px){#guildColorRows,#tierColorRows,#guildColorForm,#tierColorForm{grid-template-columns:minmax(0,1fr)}}
+
+#tierColorForm>.tier-default-check{grid-column:1/-1;min-width:0;white-space:normal}#tierColorRows>.guild-card>small{font-size:.75rem;margin:0;flex:0 1 auto}#tierColorFilter{max-width:380px;margin:0}
