@@ -799,7 +799,7 @@ function renderCatalog(data){
   for(const s of group){
    const label=el('label',undefined,'catalog-skill-check'),box=el('input');box.type='checkbox';box.checked=my.has(s.id);box.disabled=catalogBusy;
    box.onchange=async()=>{const expected=box.checked;if(!await catalogMutate('guildSkillMark',{id:s.id,have:expected},'Навык сохранён.'))box.checked=!expected};
-   label.append(box);label.append(rfEntityIcon(s,'skill'));label.append(el('span',s.name));if(s.description)label.append(el('small',s.description,'hint'));own.append(label);
+   label.append(box);label.append(rfEntityIcon(s,'skill'));label.append(el('span',s.name));own.append(label);
    const yes=data.members.filter(m=>m.have.includes(s.id)),no=data.members.filter(m=>!m.have.includes(s.id));
    const c=el('article',undefined,'guild-card');c.append(rfEntityTitle(s.name+' · '+yes.length+' из '+data.members.length,s,'skill'),memberListLinks('Есть: ',yes),memberListLinks('Нет: ',no));overview.append(c);
   }
