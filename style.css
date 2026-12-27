@@ -1036,3 +1036,33 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 #characterPanel #ownSkillsList .catalog-skill-check{padding:6px;gap:6px;margin:0;font-size:13px}
 #characterPanel #ownSkillsList .catalog-skill-check input[type=checkbox]{width:17px;height:17px}
 @media(max-width:600px){#characterPanel .character-subnav{grid-template-columns:repeat(2,minmax(0,1fr))}#characterPanel #profileConfirmed,#characterPanel #profilePendingValues{grid-template-columns:repeat(2,minmax(0,1fr))}#characterPanel .character-info-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Compact SVG action controls: no new assets, no custom tooltip, accessible native buttons. */
+#dashboard button.rf-icon-action,button.rf-icon-action{
+ display:inline-grid!important;place-items:center;flex:0 0 auto!important;box-sizing:border-box;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important;min-height:36px!important;max-height:36px!important;padding:5px!important;margin:0!important;line-height:1!important;vertical-align:middle;
+}
+.rf-icon-action svg{display:block;width:20px;height:20px;max-width:100%;pointer-events:none;flex:none}
+.rf-icon-action:focus-visible{outline:2px solid var(--cyan,var(--accent,#83d6de));outline-offset:3px}
+#dashboard .guild-actions:has(>.rf-icon-action){display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#dashboard .catalog-item-compact>.guild-actions:has(>.rf-icon-action){flex:0 0 auto;min-width:0;max-width:100%;gap:5px}
+#dashboard .catalog-item-compact>.item-owners-link.rf-icon-action{flex:0 0 auto}
+#dashboard #guildSkillManagerList>.guild-card,#dashboard #guildSkillsList>.guild-card{min-width:0;padding:8px;margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-content:start}
+#dashboard #guildSkillManagerList>.guild-card:has(>.guild-actions){grid-template-columns:minmax(0,1fr) auto;align-items:start}
+#dashboard #guildSkillManagerList>.guild-card>.rf-entity-title{min-width:0;grid-column:1;overflow-wrap:anywhere}
+#dashboard #guildSkillManagerList>.guild-card>.guild-actions{grid-column:2;grid-row:1;justify-self:end;max-width:100%}
+#dashboard #guildSkillManagerList>.guild-card>p{grid-column:1/-1}
+#dashboard :is(#guildSkillManagerList,#guildSkillsList)>.guild-card p{margin:0;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+#dashboard :is(#guildSkillManagerList,#guildSkillsList)>.guild-card .rf-entity-title{font-size:13px;font-weight:650;line-height:1.35;min-width:0}
+#dashboard :is(#guildSkillManagerList,#guildSkillsList)>.guild-card .rf-entity-title .catalog-icon{width:26px;height:26px;flex:0 0 26px}
+#dashboard #guildSkillsList>.guild-card .member-link{padding:3px 6px;min-height:28px;font-size:12px;margin:2px 2px 0;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:740px){
+ #dashboard button.rf-icon-action,button.rf-icon-action{width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:9px!important}
+ #dashboard #guildSkillManagerList>.guild-card:has(>.guild-actions){grid-template-columns:minmax(0,1fr)}
+ #dashboard #guildSkillManagerList>.guild-card>.guild-actions{grid-column:1;grid-row:auto;justify-self:start}
+}
+
+/* The character's equipment comes first; total rating stays visible and calculations are optional. */
+#gearRatingOwnResult .gear-rating-own-overview{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0;min-width:0}
+#gearRatingOwnResult .gear-rating-own-overview p{margin:0;min-width:0;overflow-wrap:anywhere}
+#gearRatingOwnResult .gear-rating-own-details{margin-top:5px;max-width:100%;min-width:0}
+#gearRatingOwnResult .gear-rating-own-details>summary{cursor:pointer;padding:7px 0;line-height:1.35;overflow-wrap:anywhere}

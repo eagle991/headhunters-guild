@@ -766,7 +766,7 @@ $('reviewsRefresh').onclick=()=>loadReviews(true);
 $('profileWithdraw').onclick=async()=>{if(profileBusy||!profileData?.latest)return;profileSetBusy(true);try{const r=await api('profileWithdraw',{token:token(),reviewId:profileData.latest.id});resetManagerReads('review');renderProfile({...r,guildRole:profileData.guildRole,guildName:profileData.guildName});message('Заявка отозвана.',false,'profileMessage')}catch(e){message(profileError(e),true,'profileMessage')}finally{profileSetBusy(false)}};
 // Guild catalogs and an auction placeholder.
 let catalogData=null,catalogGuildId=null,catalogRevision=0,catalogBusy=false,catalogItemEdit=null,catalogSkillEdit=null;
-const catalogMessages={NO_GUILD:'Вступите в гильдию, чтобы пользоваться каталогами.',INVALID_ICON:'Неверная иконка. Загрузите другое изображение.',INVALID_CATALOG:'Проверьте название, тип или выбранную запись.',CATALOG_EXISTS:'Такая запись уже существует.',FORBIDDEN:'Недостаточно прав.',RATE:'Слишком много изменений, попробуйте позже.',INVALID_DATE:'Проверьте начальную и конечную дату.'};
+const catalogMessages={INVALID_MANUAL_ROSTER:'Выберите только действующих участников своей гильдии. Обновите состав.',SKILL_DELETED:'Этот навык ранее удалён. Создайте новый навык вручную, если хотите вернуть его без старых отметок.',NO_GUILD:'Вступите в гильдию, чтобы пользоваться каталогами.',INVALID_ICON:'Неверная иконка. Загрузите другое изображение.',INVALID_CATALOG:'Проверьте название, тип или выбранную запись.',CATALOG_EXISTS:'Такая запись уже существует.',FORBIDDEN:'Недостаточно прав.',RATE:'Слишком много изменений, попробуйте позже.',INVALID_DATE:'Проверьте начальную и конечную дату.'};
 const RF_CATALOG_STATUS_IDS=['catalogOwnState','catalogGuildState','catalogManagerState','catalogAuctionState','catalogItemsState','manageLootState'];
 function catalogStatusTarget(){if(activeDashboardTab==='character')return 'catalogOwnState';if(activeDashboardTab==='guild')return 'catalogGuildState';if(activeDashboardTab==='items')return 'catalogItemsState';if(activeDashboardTab==='auctions')return 'catalogAuctionState';if(activeDashboardTab==='manage')return manageChoice==='catalog'?'catalogManagerState':manageChoice==='loot'?'manageLootState':null;return null}
 function catalogStatus(s,error=false,target=catalogStatusTarget()){if(!s){for(const id of RF_CATALOG_STATUS_IDS)message('',false,id);return}if(RF_CATALOG_STATUS_IDS.includes(target))message(s,error,target)}
@@ -774,7 +774,7 @@ function catalogResetForm(kind){iconReset(kind==='item'?'itemIcon':'skillIcon',n
  if(kind==='item'){catalogItemEdit=null;for(const id of ['guildItemName','guildItemSlot','guildItemTier','guildItemDescription'])$(id).value='';$('guildItemSubmit').textContent='Добавить предмет';$('guildItemReset').hidden=true}
  else{catalogSkillEdit=null;for(const id of ['guildSkillName','guildSkillDescription'])$(id).value='';$('guildSkillType').value='active';$('guildSkillSubmit').textContent='Добавить навык';$('guildSkillReset').hidden=true}
 }
-function catalogClear(){rfClearEntityPreviews();eqClear();
+function catalogClear(){auctionManualDraft.clear();auctionManualMembers=[];$('auctionManualRows').replaceChildren();rfClearEntityPreviews();eqClear();
  catalogRevision++;catalogData=null;catalogGuildId=null;catalogBusy=false;$('ownSkillsPanel').hidden=true;$('guildSkillsOverview').hidden=true;$('guildCatalogManager').hidden=true;
  $('auctionSettingsForm').hidden=true;$('auctionEligibilitySummary').textContent='';for(const id of ['ownSkillsList','guildSkillsList','guildItemManagerList','guildSkillManagerList','catalogAuctionItems','auctionEligibilityRows'])$(id).replaceChildren();
  catalogResetForm('item');catalogResetForm('skill');catalogStatus('');
@@ -785,7 +785,26 @@ function catalogGuildSync(data){
  if(catalogGuildId!==m.guildId||(catalogData&&catalogData.role!==m.role)){catalogClear();catalogGuildId=m.guildId}
  loadCatalog();
 }
-function catalogButton(label,fn){const b=el('button',label,'compact');b.type='button';b.disabled=catalogBusy;b.onclick=fn;return b}
+// Catalog action pictograms. Native button semantics and existing handlers stay unchanged.
+const RF_ACTION_PATHS={
+ 'Редактировать':['M4 20h4L20 8l-4-4L4 16v4z','M14 6l4 4'],
+ 'Изменить':['M4 20h4L20 8l-4-4L4 16v4z','M14 6l4 4'],
+ 'Архивировать':['M3 4h18v4H3z','M5 8v12h14V8','M12 10v6m-3-3 3 3 3-3'],
+ 'Восстановить':['M4 10a8 8 0 1 1 2 7','M4 4v6h6','M12 15V8m-3 3 3-3 3 3'],
+ 'Удалить':['M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7'],
+ 'У кого есть':['M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2','M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z','M17 11a4 4 0 0 0 0-8m3 18v-2a4 4 0 0 0-3-4'],
+};
+function rfCatalogActionIcon(button,label,aria=label){
+ const paths=Object.hasOwn(RF_ACTION_PATHS,label)?RF_ACTION_PATHS[label]:null;if(!paths)return button;
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:'20',height:'20',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'}))svg.setAttribute(k,v);
+ for(const d of paths){const p=document.createElementNS(ns,'path');p.setAttribute('d',d);svg.append(p)}
+ button.replaceChildren(svg);button.classList.add('rf-icon-action');button.setAttribute('title',aria);button.setAttribute('aria-label',aria);button.dataset.catalogAction=label;
+ if(label==='Удалить')button.classList.add('rf-icon-danger');
+ return button;
+}
+
+function catalogButton(label,fn){const b=el('button',label,'compact');b.type='button';b.disabled=catalogBusy;b.onclick=fn;return rfCatalogActionIcon(b,label)}
 function catalogType(type){return type==='active'?'Активный':'Пассивный'}
 function catalogEdit(kind,x){iconReset(kind==='item'?'itemIcon':'skillIcon',x.icon);
  if(kind==='item'){catalogItemEdit=x.id;$('guildItemName').value=x.name;$('guildItemSlot').value=x.slot||'';$('guildItemTier').value=x.tier||'';$('guildItemDescription').value=x.description||'';$('guildItemSubmit').textContent='Сохранить предмет';$('guildItemReset').hidden=false}
@@ -823,7 +842,7 @@ function catalogLine(kind,x,manager=false,auctionFull=false){
  c.append(rfEntityTitle((item&&!auctionFull?rfItemType(x):x.name)+(x.status==='archived'?' · архив':''),x,kind));
  if(meta)c.append(el('p',meta,'muted catalog-item-meta'));
  // Item provenance and descriptions remain in the stored record and editing form.
- if(!item&&x.description)c.append(el('p',x.description,'guild-description'));
+ // Skill description/provenance stays in edit form; list cards are compact.
  if(item){
   const r=x.reference||{},hasSourceColor=Boolean(r.colorLabel||r.colorHex),label=hasSourceColor?(r.colorLabel||r.colorHex):(x.colorLabel||x.colorHex||''),hex=hasSourceColor?r.colorHex:x.colorHex;
   const p=el('p',undefined,'hint game-ref-color catalog-item-color');
@@ -831,17 +850,22 @@ function catalogLine(kind,x,manager=false,auctionFull=false){
   p.append(el('span',[label?'Цвет: '+label:'Цвет не указан',auctionFull?r.rarity:'',auctionFull&&r.prime===true&&!rfItemVariant(x).includes('Прайм')?'Prime':''].filter(Boolean).join(' · ')));c.append(p);
  }
  if(manager){const a=el('div',undefined,'guild-actions');
- a.append(catalogButton('Редактировать',()=>catalogEdit(kind,x)),catalogButton(x.status==='active'?'Архивировать':'Восстановить',()=>catalogMutate('guildCatalogStatus',{kind,id:x.id,active:x.status!=='active'},'Каталог обновлён.')));c.append(a)}
+ a.append(catalogButton('Редактировать',()=>catalogEdit(kind,x)),catalogButton(x.status==='active'?'Архивировать':'Восстановить',()=>catalogMutate('guildCatalogStatus',{kind,id:x.id,active:x.status!=='active'},'Каталог обновлён.')));
+ if(!item)a.append(catalogButton('Удалить',async()=>{if(!window.confirm('Удалить навык «'+x.name+'»? Он исчезнет из каталога и отметок участников. История сохранится; восстановить его через архив нельзя.'))return;if(await catalogMutate('guildSkillDelete',{id:x.id,confirm:true},'Навык удалён.')){if(catalogSkillEdit===x.id)catalogResetForm('skill')}}));c.append(a)}
  return c;
 }
-function auctionFields(){const custom=$('auctionPeriod').value==='custom';$('auctionCustomDates').hidden=!custom;$('auctionFrom').required=custom;$('auctionTo').required=custom;$('auctionMinimum').disabled=$('auctionMode').value!=='threshold'}
+let auctionManualDraft=new Set(),auctionManualMembers=[];
+function auctionManualPaint(){const root=$('auctionManualRows');root.replaceChildren();for(const x of auctionManualMembers){const l=el('label',undefined,'catalog-skill-check'),c=el('input');c.type='checkbox';c.checked=auctionManualDraft.has(x.userId);c.onchange=()=>{if(c.checked)auctionManualDraft.add(x.userId);else auctionManualDraft.delete(x.userId);auctionManualCount()};l.append(c,el('span',x.nickname));root.append(l)}auctionManualCount()}
+function auctionManualCount(){$('auctionManualCount').textContent='Допущено: '+auctionManualDraft.size+' из '+auctionManualMembers.length+(auctionManualDraft.size?'':' · Никто не сможет сделать новую ставку.')}
+function auctionFields(){const mode=$('auctionMode').value,custom=mode!=='manual'&&$('auctionPeriod').value==='custom';$('auctionCustomDates').hidden=!custom;$('auctionFrom').required=custom;$('auctionTo').required=custom;$('auctionPeriod').disabled=mode==='manual';$('auctionMinimum').disabled=mode!=='threshold';$('auctionManualPanel').hidden=mode!=='manual';if(mode==='manual')auctionManualPaint()}
 function renderAuctionRules(data){
  const s=data.auction,elig=data.eligibility;if(!s||!elig)return;
+ auctionManualMembers=elig.rows.map(x=>({userId:x.userId,nickname:x.nickname}));auctionManualDraft=new Set((s.manualUserIds||[]).filter(id=>auctionManualMembers.some(x=>x.userId===id)));
  $('auctionSettingsForm').hidden=!['leader','officer'].includes(data.role);$('auctionMode').value=s.mode;$('auctionPeriod').value=s.period;$('auctionMinimum').value=s.minimum;$('auctionFrom').value=s.from||'';$('auctionTo').value=s.to||'';auctionFields();
- $('auctionEligibilitySummary').textContent=(s.mode==='everyone'?'Допуск: все участники':'Допуск: не менее '+s.minimum+'%')+' · '+elig.from+' — '+elig.to+' · подтверждённых рейдов: '+elig.events;
+ $('auctionEligibilitySummary').textContent=s.mode==='manual'?'Допуск: вручную · '+auctionManualDraft.size+' из '+elig.rows.length+' участников':(s.mode==='everyone'?'Допуск: все участники':'Допуск: не менее '+s.minimum+'%')+' · '+elig.from+' — '+elig.to+' · подтверждённых рейдов: '+elig.events;
  const list=$('auctionEligibilityRows');list.replaceChildren();
- for(const x of elig.rows){const c=el('article',undefined,'guild-card'),status=x.eligible===true?'Условие посещаемости выполнено':x.eligible===false?'Условие посещаемости не выполнено':'Недостаточно данных';
-  c.append(memberLink(x.nickname,x.userId),el('strong',(x.percent===null?'—':x.percent+'%')+' · '+status),el('p','Присутствовал: '+x.present+' · пропустил: '+x.absent+' · уважительно: '+(x.excused??0)+' · неизвестно: '+x.unknown+' · вне состава: '+x.notInRoster,'muted'));list.append(c)}
+ for(const x of elig.rows){const c=el('article',undefined,'guild-card'),status=s.mode==='manual'?(x.eligible?'Выбран менеджером':'Не выбран менеджером'):s.mode==='everyone'?'Допущен общими правилами':x.eligible===true?'Условие посещаемости выполнено':x.eligible===false?'Условие посещаемости не выполнено':'Недостаточно данных';
+ c.append(memberLink(x.nickname,x.userId),el('strong',(x.percent===null?'—':x.percent+'%')+' · '+status),el('p','Присутствовал: '+x.present+' · пропустил: '+x.absent+' · уважительно: '+(x.excused??0)+' · неизвестно: '+x.unknown+' · вне состава: '+x.notInRoster,'muted'));list.append(c)}
 }
 // Wire format v1: only selected comparison's complete rows are materialized.
 // Legacy/full catalog responses need no transformation.
@@ -904,7 +928,8 @@ $('guildItemForm').onsubmit=e=>{e.preventDefault();const ic=iconPayload('itemIco
 $('guildSkillForm').onsubmit=e=>{e.preventDefault();const ic=iconPayload('skillIcon');if(!ic)return;catalogMutate('guildSkillSave',{...ic,id:catalogSkillEdit||undefined,name:$('guildSkillName').value,type:$('guildSkillType').value,description:$('guildSkillDescription').value},'Навык сохранён.','skill')};
 
 $('auctionMode').onchange=auctionFields;$('auctionPeriod').onchange=auctionFields;
-$('auctionSettingsForm').onsubmit=e=>{e.preventDefault();catalogMutate('guildAuctionSettingsSave',{mode:$('auctionMode').value,period:$('auctionPeriod').value,minimum:Number($('auctionMinimum').value),from:$('auctionFrom').value,to:$('auctionTo').value},'Настройки допуска сохранены.')};
+$('auctionManualAll').onclick=()=>{auctionManualDraft=new Set(auctionManualMembers.map(x=>x.userId));auctionManualPaint()};$('auctionManualNone').onclick=()=>{auctionManualDraft.clear();auctionManualPaint()};
+$('auctionSettingsForm').onsubmit=e=>{e.preventDefault();const mode=$('auctionMode').value;if(mode==='manual'&&!auctionManualDraft.size&&!window.confirm('Сохранить пустой список? Никто не сможет сделать новую ставку.'))return;catalogMutate('guildAuctionSettingsSave',{mode,period:$('auctionPeriod').value,minimum:Number($('auctionMinimum').value),from:$('auctionFrom').value,to:$('auctionTo').value,...(mode==='manual'?{manualUserIds:[...auctionManualDraft]}:{})},'Настройки допуска сохранены.')};
 
 let eqCurrent=null,eqTarget=null;
 function eqClear(){gearGridClear();gearAutoClear();eqCurrent=null;eqTarget=null;$('guildGearOverview').hidden=true;for(const id of ['guildGearCatalog','guildGearTarget','guildGearReport','guildGearMembers'])$(id).replaceChildren();$('guildGearSummary').textContent='';$('ownEquipmentPanel').hidden=true;$('auctionEquipmentPanel').hidden=true;$('ownEquipmentRows').replaceChildren();$('equipmentReportRows').replaceChildren();$('equipmentTarget').replaceChildren()}

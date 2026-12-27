@@ -36,11 +36,11 @@ function open(item){
 }
 window.RFOpenItemOwners=open;
 window.RFItemOwnersButton=function(item,label='У кого есть'){
- if(!item?.id||!identity())return null;const n=identity(),safe={...item,id:String(item.id)};const b=el('button',label,'compact item-owners-link');b.type='button';b.setAttribute('aria-label','У кого есть '+rfItemShort(item));b.onclick=()=>{if(same(n,identity()))open(safe)};return b
+ if(!item?.id||!identity())return null;const n=identity(),safe={...item,id:String(item.id)};const b=el('button',label,'compact item-owners-link');b.type='button';const aria='У кого есть '+rfItemShort(item);b.setAttribute('aria-label',aria);if(label==='У кого есть')rfCatalogActionIcon(b,label,aria);b.onclick=()=>{if(same(n,identity()))open(safe)};return b
 };
 $('itemOwnersClose').onclick=close;modal.addEventListener('close',()=>{if(modal.open)return;selected=null;scope=null;$('itemOwnersLists').hidden=true;for(const id of ['itemOwnersHave','itemOwnersOther','itemOwnersUnknown'])$(id).replaceChildren()});
 $('itemOwnersRefresh').onclick=async()=>{if(!same(scope,identity())){close();return}$('itemOwnersState').textContent='Обновляем каталог…';await loadCatalog();if(same(scope,identity())&&selected){render();if(!activeData())$('itemOwnersState').textContent='Не удалось загрузить каталог. Повторите попытку.'}};
-$('guildGearExact').onclick=()=>{const data=activeData(),item=data?.items.find(i=>i.id===$('guildGearTarget').value);if(item)open(item)};
+rfCatalogActionIcon($('guildGearExact'),'У кого есть','У кого есть именно этот предмет');$('guildGearExact').onclick=()=>{const data=activeData(),item=data?.items.find(i=>i.id===$('guildGearTarget').value);if(item)open(item)};
 const prevLine=catalogLine;catalogLine=function(kind,x,...args){const c=prevLine(kind,x,...args);if(kind==='item'){const b=window.RFItemOwnersButton(x);if(b)c.append(b)}return c};
 const prevRender=renderCatalog;renderCatalog=function(...a){const r=prevRender(...a);if(selected)render();return r};
 const prevClear=catalogClear;catalogClear=function(...a){close();return prevClear(...a)};
