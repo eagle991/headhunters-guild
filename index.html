@@ -2,10 +2,10 @@
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RF NEXT · Гильдейский портал</title>
-<meta name="theme-color" content="#16110e">
+<meta name="theme-color" content="#0b1220">
 <meta name="description" content="Портал гильдии RF Online Next">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'; object-src 'none'">
-<link rel="stylesheet" href="style.css?v=11-progression1"><script src="config.js?v=6" defer></script><script src="app.js?v=12" defer></script><script src="progression.js?v=1" defer></script><script src="ocr.js?v=3" defer></script>
+<link rel="stylesheet" href="style.css?v=13-comic"><script src="config.js?v=6" defer></script><script src="app.js?v=13" defer></script><script src="progression.js?v=2" defer></script><script src="ocr.js?v=3" defer></script>
 </head><body>
 <div class="field" aria-hidden="true"></div>
 <header class="topbar"><a href="./" class="brand"><span class="mark">R<span>✦</span></span><span>RF NEXT<small>ГИЛЬДЕЙСКИЙ ПОРТАЛ</small></span></a><span id="connection" class="signal" role="status">● ПРЕДПРОСМОТР</span></header>
@@ -46,6 +46,7 @@
 <form id="guildCreateForm" hidden><label for="guildName">Название гильдии</label><input id="guildName" minlength="2" maxlength="40" required placeholder="Название">
 <label for="guildDescription">Описание (необязательно)</label><textarea id="guildDescription" maxlength="500" rows="3" placeholder="Кого ищете и чем занимаетесь"></textarea><button type="submit" class="primary">Создать <span>→</span></button></form></div>
 <div id="guildRoster" hidden><h4>Состав гильдии и офицеры</h4><div id="guildRosterList"></div></div><div id="guildApplications" hidden><h4>Заявки на вступление</h4><div id="guildApplicants"></div></div>
+<section class="guild-card" id="guildGearOverview" hidden><div class="guild-title"><div><h4>Предметы и экипировка гильдии</h4><p class="hint">Доступно всем участникам своей гильдии. Сравните предметы и посмотрите, что носит каждый игрок.</p></div><button id="guildGearRefresh" class="compact" type="button">↻</button></div><details><summary>Каталог предметов</summary><div id="guildGearCatalog" class="guild-list"></div></details><label for="guildGearTarget">Сравнить по предмету</label><select id="guildGearTarget"></select><p id="guildGearSummary" class="hint"></p><div id="guildGearReport" class="guild-list"></div><details><summary>Экипировка каждого игрока</summary><div id="guildGearMembers" class="guild-list"></div></details></section>
 <section class="guild-card" id="guildSkillsOverview" hidden><div class="guild-title"><h4>Навыки участников гильдии</h4><button id="catalogGuildRefresh" class="compact" type="button">↻</button></div><div id="guildSkillsList"></div><p class="message" id="catalogGuildState" role="status"></p></section>
 <h4>Каталог гильдий</h4><div id="guildList" class="guild-list"></div>
 <p class="message" id="guildMessage" role="status" aria-live="polite"></p>

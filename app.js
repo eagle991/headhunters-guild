@@ -679,7 +679,7 @@ $('auctionMode').onchange=auctionFields;$('auctionPeriod').onchange=auctionField
 $('auctionSettingsForm').onsubmit=e=>{e.preventDefault();catalogMutate('guildAuctionSettingsSave',{mode:$('auctionMode').value,period:$('auctionPeriod').value,minimum:Number($('auctionMinimum').value),from:$('auctionFrom').value,to:$('auctionTo').value},'Настройки допуска сохранены.')};
 
 let eqCurrent=null,eqTarget=null;
-function eqClear(){eqCurrent=null;eqTarget=null;$('ownEquipmentPanel').hidden=true;$('auctionEquipmentPanel').hidden=true;$('ownEquipmentRows').replaceChildren();$('equipmentReportRows').replaceChildren();$('equipmentTarget').replaceChildren()}
+function eqClear(){eqCurrent=null;eqTarget=null;$('guildGearOverview').hidden=true;for(const id of ['guildGearCatalog','guildGearTarget','guildGearReport','guildGearMembers'])$(id).replaceChildren();$('guildGearSummary').textContent='';$('ownEquipmentPanel').hidden=true;$('auctionEquipmentPanel').hidden=true;$('ownEquipmentRows').replaceChildren();$('equipmentReportRows').replaceChildren();$('equipmentTarget').replaceChildren()}
 function eqOption(value,label){const x=el('option',label);x.value=value;return x}
 function eqLabel(row){return row.status==='same'?'Тот же слот и тир':row.status==='different'?'Другой тир':row.status==='missing'?'Слот пуст':'Нет сведений'}
 function eqRenderReport(){
@@ -694,7 +694,7 @@ function eqRenderReport(){
  list.append(card)}
 }
 function eqRender(data){
- if(!data.equipment)return;eqCurrent=data;$('ownEquipmentPanel').hidden=false;$('auctionEquipmentPanel').hidden=false;
+ if(!data.equipment)return;eqCurrent=data;renderGuildGear(data);$('ownEquipmentPanel').hidden=false;$('auctionEquipmentPanel').hidden=false;
  const list=$('ownEquipmentRows');list.replaceChildren();
  const own=data.equipment.rows.find(r=>r.userId===current?.userId);
  for(const slot of data.equipment.slots){const card=el('article',undefined,'guild-card'),pick=own?.slots.find(x=>x.key===slot.key),select=el('select'),upgrade=el('input');select.setAttribute('aria-label',slot.label);upgrade.setAttribute('aria-label','Заточка '+slot.label);upgrade.type='number';upgrade.min='0';upgrade.max='999';upgrade.step='1';upgrade.placeholder='Заточка';
@@ -712,6 +712,18 @@ function eqRender(data){
  const target=$('equipmentTarget');target.replaceChildren();for(const report of data.equipment.reports){const x=data.items.find(y=>y.id===report.itemId);target.append(eqOption(report.itemId,x.name+' · '+x.slot+' · '+x.tier))}
  if(data.equipment.reports.some(x=>x.itemId===eqTarget))target.value=eqTarget;eqRenderReport();
 }
+// Read-only guild comparison is available to every active member, not only managers.
+function renderGuildGear(data){
+ const panel=$('guildGearOverview'),catalog=$('guildGearCatalog'),target=$('guildGearTarget'),memberList=$('guildGearMembers'),prev=target.value;
+ panel.hidden=false;catalog.replaceChildren();target.replaceChildren();memberList.replaceChildren();
+ const active=data.items.filter(x=>x.status==='active');for(const x of active)catalog.append(catalogLine('item',x));if(!active.length)catalog.append(el('p','Каталог предметов пока пуст.','hint'));
+ for(const report of data.equipment.reports){const x=active.find(y=>y.id===report.itemId);if(x)target.append(eqOption(x.id,x.name+' · '+x.slot+' · '+x.tier))}
+ if(data.equipment.reports.some(x=>x.itemId===prev))target.value=prev;
+ for(const r of data.equipment.rows){const box=el('details',undefined,'guild-card');box.append(el('summary',r.nickname));for(const x of r.slots){let text=x.label+': ';if(x.item)text+=x.item.name+(x.item.tier?' · '+x.item.tier:'')+(x.upgrade==null?'':' · +'+x.upgrade);else text+=x.status==='empty'?'Пустой слот':'Не указано';box.append(el('p',text,'hint'))}if(!r.slots.length)box.append(el('p','В каталоге пока нет слотов.','hint'));memberList.append(box)}
+ renderGuildGearReport();
+}
+function renderGuildGearReport(){const list=$('guildGearReport'),summary=$('guildGearSummary');list.replaceChildren();const report=eqCurrent?.equipment?.reports.find(x=>x.itemId===$('guildGearTarget').value);if(!report){summary.textContent='Для сравнения нужен предмет с указанным слотом и тиром.';return}const rows=report.rows;summary.textContent='Есть этот слот и тир: '+rows.filter(r=>r.status==='same').length+' · Нет этого тира: '+rows.filter(r=>['different','missing'].includes(r.status)).length+' · Не указано: '+rows.filter(r=>r.status==='unknown').length;for(const r of rows){const box=el('article',undefined,'guild-card');box.append(el('strong',r.nickname),el('p',r.status==='same'?'Есть этот слот и тир':r.status==='different'?'Другой тир':r.status==='missing'?'Пустой слот':'Не указано','gear-status '+(r.status==='same'?'is-present':r.status==='unknown'?'is-unknown':'is-missing')));if(r.item)box.append(el('p',r.item.name+' · '+r.item.tier+(r.upgrade==null?'':' · +'+r.upgrade),'hint'));list.append(box)}}
+$('guildGearRefresh').onclick=()=>loadCatalog();$('guildGearTarget').onchange=renderGuildGearReport;
 $('equipmentRefresh').onclick=()=>loadCatalog();$('equipmentTarget').onchange=eqRenderReport;
 $('auctionControlsForm').onsubmit=e=>{e.preventDefault();catalogMutate('guildAuctionControlsSave',{excludeSame:$('auctionExcludeSame').checked,priorityEnabled:$('auctionPriorityEnabled').checked,multiplierEnabled:$('auctionMultiplierEnabled').checked},'Правила сохранены.')};
 $('equipmentPrioritySave').onclick=()=>catalogMutate('guildAuctionPrioritySave',{itemId:$('equipmentTarget').value,users:[...$('equipmentReportRows').querySelectorAll('input[data-priority-user]:checked')].map(x=>x.dataset.priorityUser)},'Приоритет сохранён.');
