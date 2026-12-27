@@ -584,3 +584,103 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 @media(max-width:720px){#guildColorRows,#tierColorRows,#guildColorForm,#tierColorForm{grid-template-columns:minmax(0,1fr)}}
 
 #tierColorForm>.tier-default-check{grid-column:1/-1;min-width:0;white-space:normal}#tierColorRows>.guild-card>small{font-size:.75rem;margin:0;flex:0 1 auto}#tierColorFilter{max-width:380px;margin:0}
+
+/* Windows 98 light refined — calm desk, compact title bars, readable controls. */
+:root[data-portal-theme="win98-lite"]{
+ --bg:#c6d9d9;--panel:#f1f3f4;--ink:#182d3a;--muted:#43545e;--accent:#25516b;--cyan:#25516b;--line:#8599a4;--positive:#165b37;--negative:#982929;--theme-action-ink:#fff;
+ background:#c6d9d9;font-family:Tahoma,"Segoe UI",Arial,sans-serif;font-size:15px;line-height:1.48;
+}
+[data-portal-theme="win98-lite"] body{background:var(--bg);color:var(--ink);font-family:Tahoma,"Segoe UI",Arial,sans-serif;line-height:1.48}
+[data-portal-theme="win98-lite"] :is(.topbar,footer){background:#f1f3f4;color:#182d3a;border:1px solid #8599a4;border-top-color:#fff;border-radius:4px;padding:12px clamp(10px,2.1vw,22px);gap:10px;flex-wrap:wrap}
+[data-portal-theme="win98-lite"] .brand{color:#182d3a;font-size:15px;line-height:1.25;gap:8px;max-width:100%;min-width:0}
+[data-portal-theme="win98-lite"] .brand>span{min-width:0;overflow-wrap:anywhere}
+[data-portal-theme="win98-lite"] .brand small{color:#43545e;font-size:11px;line-height:1.3}
+[data-portal-theme="win98-lite"] .mark{background:#25516b;color:#fff;border:1px solid #183b50;border-radius:3px;flex:0 0 36px;width:36px;height:36px;font-size:26px}
+[data-portal-theme="win98-lite"] .signal{color:#165b37;font-weight:600;white-space:normal;font-size:11px;overflow-wrap:anywhere}
+[data-portal-theme="win98-lite"] .signal.offline{color:#982929}
+[data-portal-theme="win98-lite"] .shell{gap:14px;margin:14px auto 28px;padding:0 clamp(10px,1.9vw,22px)}
+[data-portal-theme="win98-lite"] .hero-crest{background:#f1f3f4;border:1px solid #8599a4;border-radius:5px;padding:0 12px 12px;min-height:0;max-width:100%;overflow:visible}
+[data-portal-theme="win98-lite"] .hero .eyebrow{background:#25516b;color:#fff;font-size:12px;font-weight:700;line-height:1.35;letter-spacing:.025em;padding:6px 10px;margin:0 -12px 10px;width:calc(100% + 24px);border-radius:4px 4px 0 0}
+[data-portal-theme="win98-lite"] .hero-title-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-width:0;max-width:100%}
+[data-portal-theme="win98-lite"] .hero h1{font-size:clamp(22px,3.8vw,36px);line-height:1.16;font-weight:700;color:#182d3a;margin:5px 0;max-width:100%;overflow-wrap:anywhere}
+[data-portal-theme="win98-lite"] .hero .lead{font-size:clamp(13px,1.4vw,16px);line-height:1.42;color:#43545e;max-width:100%;overflow-wrap:anywhere}
+[data-portal-theme="win98-lite"] .panel{background:#f1f3f4;color:#182d3a;border:1px solid #8599a4;border-radius:5px;padding:clamp(12px,2.1vw,24px);min-width:0}
+[data-portal-theme="win98-lite"] .panel :is(h2,h3,h4){color:#182d3a;font-weight:700;line-height:1.28;letter-spacing:0;overflow-wrap:anywhere}
+[data-portal-theme="win98-lite"] .panel h2{font-size:clamp(22px,2.6vw,29px);margin:14px 0 9px}
+[data-portal-theme="win98-lite"] .panel h3{font-size:clamp(19px,2.2vw,24px)}
+[data-portal-theme="win98-lite"] .panel h4{font-size:16px;margin-block:14px 8px}
+[data-portal-theme="win98-lite"] :is(.guild-card,.application,.profile-stat,.dashcards article,.raid-roster label,.election-options label,.skill-scope-options label,.auc-settlement,.auc-cancel,.auc-clock,.election-ballot,.gear-rating-member,.roll-roster){background:#fff;color:#182d3a;border:1px solid #aebdc3;border-radius:4px;min-width:0}
+[data-portal-theme="win98-lite"] :is(.guild-card strong,.application strong,.guild-description,.profile-stat strong){color:#182d3a}
+[data-portal-theme="win98-lite"] .guild-card{padding:12px}
+[data-portal-theme="win98-lite"] .guild-card p{font-size:13px;line-height:1.45}
+[data-portal-theme="win98-lite"] :is(.guild-title,.panelhead,.guild-actions,.admin-subnav,.application,.top-actions,.member-directory-row){min-width:0;max-width:100%;flex-wrap:wrap;gap:8px}
+[data-portal-theme="win98-lite"] :is(.guild-title,.panelhead,.guild-actions,.admin-subnav,.application,.top-actions,.member-directory-row)>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+[data-portal-theme="win98-lite"] #dashboard .guild-title>button{flex:0 1 auto;min-width:0;max-width:100%}
+[data-portal-theme="win98-lite"] :is(.guild-actions,.admin-subnav,.top-actions)>button{flex:0 1 auto;min-width:0;max-width:100%}
+/* Text is never constrained by fixed button heights; even unbroken Cyrillic labels may wrap. Keep grid/flex composition of special buttons. */
+[data-portal-theme="win98-lite"] :is(button:not(.eye),[role="button"],.compact,.primary,.secondary,.guest){
+ box-sizing:border-box;min-width:0;max-width:100%;height:auto;max-height:none;white-space:normal!important;overflow-wrap:anywhere;word-break:normal;line-height:1.35;letter-spacing:0;overflow:visible;
+}
+[data-portal-theme="win98-lite"] :is(button:not(.eye),[role="button"],.compact,.primary,.secondary,.guest)>*{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+[data-portal-theme="win98-lite"] :is(.compact,.secondary,.guest,.primary,.install-app,.tab,.dashboard-tabs button,.theme-choice,.raid-loot-choice,.rf-gear-tile){background:#e5eaed;color:#182d3a;border:1px solid #879da7;border-top-color:#fff;border-radius:4px;font-family:Tahoma,"Segoe UI",Arial,sans-serif;font-weight:600}
+[data-portal-theme="win98-lite"] :is(.compact,.secondary,.guest,.primary,.install-app,.tab,.dashboard-tabs button,.theme-choice,.raid-loot-choice,.rf-gear-tile):hover{background:#d7e3e7;color:#182d3a;border-color:#587986}
+[data-portal-theme="win98-lite"] :is(.compact,.secondary,.guest,.primary,.install-app,.tab,.dashboard-tabs button,.theme-choice,.raid-loot-choice,.rf-gear-tile):active{background:#c9dbe1;border-color:#587986}
+[data-portal-theme="win98-lite"] .compact{padding:9px 11px;font-size:13px;min-height:36px;text-align:center}
+[data-portal-theme="win98-lite"] :is(.primary,.secondary,.guest){min-height:44px;padding:10px 12px;font-size:14px;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;text-align:center}
+[data-portal-theme="win98-lite"] .primary{background:#25516b;color:#fff;border:1px solid #183d53;font-weight:700}
+[data-portal-theme="win98-lite"] .primary:hover{background:#1b4058;color:#fff;border-color:#163448}
+[data-portal-theme="win98-lite"] .primary:active{background:#163448;color:#fff}
+[data-portal-theme="win98-lite"] :is(.tab.active,.dashboard-tabs button.active,.admin-subnav .compact.active,.theme-choice[aria-pressed=true],.raid-loot-choice[aria-pressed=true]){background:#25516b;color:#fff;border:1px solid #183d53;font-weight:700}
+[data-portal-theme="win98-lite"] :is(.tab.active,.dashboard-tabs button.active,.admin-subnav .compact.active,.theme-choice[aria-pressed=true],.raid-loot-choice[aria-pressed=true]):hover{background:#1b4058;color:#fff}
+[data-portal-theme="win98-lite"] .theme-choice[aria-pressed=true] :is(strong,small){color:#fff}
+[data-portal-theme="win98-lite"] .theme-choice small{font-size:12px;color:#43545e;line-height:1.4}
+[data-portal-theme="win98-lite"] :is(button,.compact,.primary,.secondary,.guest):disabled{background:#e5eaed;color:#52636d;border:1px solid #a2b1b8;opacity:1;cursor:not-allowed}
+[data-portal-theme="win98-lite"] :is(.badge,.auc-status){background:#25516b;color:#fff;border:1px solid #183d53;border-radius:3px;white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding:5px 7px;letter-spacing:0}
+[data-portal-theme="win98-lite"] .auc-status.closed{background:#e5eaed;color:#182d3a;border-color:#a2b1b8}
+[data-portal-theme="win98-lite"] :is(.home-auction-badge,.profile-review-badge){display:inline-flex;align-items:center;justify-content:center;max-width:100%;min-width:1.45em;background:#d7e3e7;color:#25516b;border:1px solid #9aafb7;border-radius:3px;line-height:1.2}
+[data-portal-theme="win98-lite"] .dashboard-tabs button.active :is(.home-auction-badge,.profile-review-badge){background:#fff;color:#25516b;border-color:#fff}
+[data-portal-theme="win98-lite"] .notify-bell{white-space:normal;flex-wrap:wrap;min-width:0;max-width:100%}
+[data-portal-theme="win98-lite"] .notify-bell strong{background:#982929;color:#fff;border-radius:3px}
+[data-portal-theme="win98-lite"] :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:#fff!important;color:#182d3a!important;border:1px solid #8599a4!important;border-radius:4px!important;max-width:100%;min-width:0;font:inherit;line-height:1.35}
+[data-portal-theme="win98-lite"] select{text-overflow:ellipsis}
+[data-portal-theme="win98-lite"] input::placeholder{color:#576772}
+[data-portal-theme="win98-lite"] :is(input[type=checkbox],input[type=radio],progress){accent-color:#25516b}
+[data-portal-theme="win98-lite"] form label:not(.check){color:#304650;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+[data-portal-theme="win98-lite"] :is(.link,.eye,.guild-tag,.guild-count,a:not(.brand):not(.compact):not(.primary):not(.secondary),summary,.ranking-table thead button){color:#25516b}
+[data-portal-theme="win98-lite"] :is(button,input,select,textarea,a,summary):focus-visible{outline:2px solid #25516b;outline-offset:3px}
+[data-portal-theme="win98-lite"] :is(.muted,.hint,.progress-role,.gear-status.is-unknown,.gear-rating-partial,.install-dialog p){color:#43545e}
+[data-portal-theme="win98-lite"] :is(.auc-leader,.auc-success,.election-winner,.progress-increase,.gear-status.is-present,.dice-mine,.dice-winner){color:#165b37}
+[data-portal-theme="win98-lite"] :is(.auc-warning,.auc-invalid,.progress-decrease,.message.error,.gear-status.is-missing,.rf-gear-queue.is-error){color:#982929}
+[data-portal-theme="win98-lite"] :is(.auc-clock strong,.auc-preview,.gear-rating-score,.dice-timer,.weekly-period,.election-clock){color:#25516b}
+[data-portal-theme="win98-lite"] :is(.ranking-table thead th,.ranking-table th:nth-child(2),.auc-table th,.weekly-table thead th,.gear-rating-table thead th,.home-dkp-table thead th){background:#dbe5e8;color:#182d3a}
+[data-portal-theme="win98-lite"] :is(.ranking-table tbody tr:nth-child(even),.auc-table tbody tr:nth-child(even),.weekly-table tbody tr:nth-child(even),.gear-rating-table tbody tr:nth-child(even),.home-dkp-table tbody tr:nth-child(even)){background:#f1f5f6}
+[data-portal-theme="win98-lite"] :is(dialog,.zoom-toolbar,.member-profile-dialog,.gear-slot-dialog,.role-preview-dialog,.item-owners-dialog,.raid-correction-dialog,.raid-loot-dialog){background:#f1f3f4;color:#182d3a;border:1px solid #8599a4;border-radius:5px;max-width:calc(100vw - 18px);overflow-wrap:anywhere}
+[data-portal-theme="win98-lite"] :is(.profile-crop,.profile-preview,.raid-previews img,.catalog-icon,.guild-icon,.rf-gear-icon-square,.raid-loot-icon){background:#fff;color:#182d3a;border:1px solid #aebdc3;border-radius:3px}
+[data-portal-theme="win98-lite"] :is(.rf-gear-placeholder,.rf-entity-icon-placeholder){color:#43545e}
+[data-portal-theme="win98-lite"] .rf-gear-tile[aria-expanded=true]{background:#e4eef0;border-color:#25516b}
+[data-portal-theme="win98-lite"] :is(.rf-gear-text,.rf-gear-slot-name,.rf-entity-title,.rf-selected-icon-preview,.item-owners-link,.dice-result .member-link){min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+[data-portal-theme="win98-lite"] .dashboard-tabs{grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr))!important;gap:7px;align-items:stretch}
+[data-portal-theme="win98-lite"] #dashboard .dashboard-tabs button{min-height:46px;height:auto;max-height:none;font-size:13px;padding:9px 8px;text-align:center;line-height:1.35}
+[data-portal-theme="win98-lite"] .theme-options{grid-template-columns:repeat(auto-fit,minmax(min(100%,173px),1fr));gap:10px}
+[data-portal-theme="win98-lite"] .theme-choice{min-height:0;padding:10px;text-align:left;overflow-wrap:anywhere;align-content:start}
+[data-portal-theme="win98-lite"] .theme-choice[aria-pressed=true]{padding:10px}
+.sample-win98-lite{background:#c6d9d9;border:1px solid #879da7;border-radius:4px}
+.sample-win98-lite b{background:#25516b;color:#fff;border:1px solid #183d53;border-radius:3px;font:700 22px Tahoma,"Segoe UI",Arial,sans-serif}
+.sample-win98-lite i{background:#f1f3f4;border:1px solid #8599a4;border-radius:2px}
+.sample-win98-lite i:last-child{background:#e5eaed}
+@media(max-width:600px){
+ [data-portal-theme="win98-lite"] :is(.topbar,footer){padding:9px 10px;gap:7px}
+ [data-portal-theme="win98-lite"] .top-actions{flex:1 1 124px;flex-direction:row;align-items:center;justify-content:flex-end}
+ [data-portal-theme="win98-lite"] .shell{padding:0 8px;gap:10px;margin-top:8px}
+ [data-portal-theme="win98-lite"] .panel{padding:10px}
+ [data-portal-theme="win98-lite"] .hero-crest{padding:0 8px 8px}
+ [data-portal-theme="win98-lite"] .hero .eyebrow{margin-inline:-8px;width:calc(100% + 16px)}
+ [data-portal-theme="win98-lite"] .hero h1{font-size:clamp(21px,6.1vw,28px)}
+ [data-portal-theme="win98-lite"] .guild-card{padding:9px}
+ [data-portal-theme="win98-lite"] #dashboard .dashboard-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px}
+ [data-portal-theme="win98-lite"] #dashboard .dashboard-tabs button{font-size:13px;padding:9px 5px;line-height:1.35;min-height:44px}
+ [data-portal-theme="win98-lite"] :is(.compact,.install-app){min-height:36px;font-size:13px;line-height:1.35}
+ [data-portal-theme="win98-lite"] :is(.primary,.secondary,.guest){font-size:14px}
+ [data-portal-theme="win98-lite"] .theme-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+}
+@media(max-width:360px){[data-portal-theme="win98-lite"] .theme-options{grid-template-columns:minmax(0,1fr)}}
