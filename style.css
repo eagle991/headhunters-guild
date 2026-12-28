@@ -1502,3 +1502,8 @@ img:is(.catalog-icon,.hero-guild-icon,.guild-icon,.rf-gear-item-icon,.gear-inven
 .rf-bulk-danger{color:var(--danger,#d65050)!important}
 .rf-bulk-toolbar .hint{white-space:normal;margin:0;align-self:center}
 @media(max-width:600px){#dashboard .rf-bulk-toolbar button,.rf-bulk-toolbar button{min-height:40px!important}}
+
+/* Guild character stat name/order fields share one baseline even when a label wraps. */
+#dashboard #customStatsManager .custom-stat-edit-fields{align-items:stretch}
+#dashboard #customStatsManager .custom-stat-edit-fields>label{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:4px;margin:0;min-width:0}
+#dashboard #customStatsManager .custom-stat-edit-fields>label>input{margin-top:auto!important;margin-bottom:0!important;box-sizing:border-box;width:100%;min-width:0}

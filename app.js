@@ -548,7 +548,7 @@ const RF_READ_ACTIONS=new Set(['health','guildList','guildCatalog','memberDirect
 // Apps Script serializes requests by a shared lock. Keep one authenticated request in flight per tab;
 // writes and interactive lists jump ahead of queued background reads. Never replay a mutation.
 const rfTransportQueue=[];let rfTransportActive=false;
-const RF_FOREGROUND_READS=new Set(['guildList','profileGet','profileReviewList','profileReviewImage','kickList','guildDkpSummary','raidImage','raidList','raidAttendanceHistory','raidLootList','characterStatCatalog','characterStatHistory']);
+const RF_FOREGROUND_READS=new Set(['guildList','guildContactList','profileGet','profileReviewList','profileReviewImage','kickList','guildDkpSummary','raidImage','raidList','raidAttendanceHistory','raidLootList','characterStatCatalog','characterStatHistory']);
 const RF_PAUSED_READS=new Set(['profileReviewList','kickList','guildAbsenceList','guildNotificationList','auctionList','diceList','guildElectionList','guildDkpSummary']);
 let rfPauseIdentity=null;const rfReadPause=new Map();
 function rfResetReadPause(){if(rfPauseIdentity!==current){rfPauseIdentity=current;rfReadPause.clear()}}
