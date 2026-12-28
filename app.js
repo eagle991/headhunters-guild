@@ -997,7 +997,7 @@ function rfAdminCatalogRow(kind,x){
  const item=kind==='item',row=el('tr');if(x.status==='archived')row.className='rf-admin-archived';
  // Reuse every existing management callback and any extension controls. No duplicate mutations.
  const card=catalogLine(kind,x,true),children=[...card.children],isClass=(n,k)=>String(n.className||'').split(/\s+/).includes(k),action=children.find(n=>isClass(n,'guild-actions'));
- const title=rfEntityTitle(x.name||rfItemShort(x),x,kind);title.setAttribute('title',x.name||'');const nameCell=rfAdminCell(row,title);if(!item)row.rfBulkEntry={node:row,cell:nameCell,name:x.name,action:'guildSkillDelete',payload:{id:x.id,confirm:true},after:()=>{if(catalogSkillEdit===x.id)catalogResetForm('skill')}};
+ const title=rfEntityTitle(x.name||rfItemShort(x),x,kind);title.setAttribute('title',x.name||'');const choice=item?title:el('span',undefined,'rf-admin-skill-pick');if(!item)choice.append(title);rfAdminCell(row,choice);if(!item)row.rfBulkEntry={node:row,cell:choice,name:x.name,action:'guildSkillDelete',payload:{id:x.id,confirm:true},after:()=>{if(catalogSkillEdit===x.id)catalogResetForm('skill')}};
  if(item){
   rfAdminCell(row,x.categoryPath||'Без раздела');rfAdminCell(row,rfHeadSlotLabel_(x.slot)||'—');rfAdminCell(row,x.tier||'—');
   const r=x.reference||{},color=r.colorLabel||r.colorHex||x.colorLabel||x.colorHex||'',hex=r.colorLabel||r.colorHex?r.colorHex:x.colorHex;
