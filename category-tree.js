@@ -103,7 +103,7 @@ const prevReset=catalogResetForm;catalogResetForm=function(kind){const out=prevR
 const prevRender=renderCatalog;renderCatalog=function(...args){const out=prevRender(...args);draw(args[0]);return out};
 // Preserve all existing fields and icon compression; inject only category assignment.
 const prevMutate=catalogMutate;catalogMutate=function(action,payload,...args){if(action==='guildItemSave')payload={...payload,categoryId:$('guildItemCategory').value||null,colorId:$('guildItemColor').value||null};return Promise.resolve(prevMutate(action,payload,...args)).finally(()=>drawItems())};
-const prevEqRender=eqRender;eqRender=function(dataIn){const result=prevEqRender(dataIn);for(const select of $('ownEquipmentRows').querySelectorAll('select'))for(const o of select.options){const item=(dataIn.items||[]).find(i=>i.id===o.value);if(item)o.textContent=rfItemShort(item,null,dataIn.items)}return result};
+const prevEqRender=eqRender;eqRender=function(dataIn){const result=prevEqRender(dataIn),index=rfCatalogIndex(dataIn.items||[])?.exact;for(const select of $('ownEquipmentRows').querySelectorAll('select'))for(const o of select.options){const item=index?.get(o.value);if(item)o.textContent=rfItemShort(item,null,dataIn.items)}return result};
 $('guildGearTarget').onchange=renderGuildGearReport;$('equipmentTarget').onchange=eqRenderReport;
 window.RFCatalogTreeOwnsLists=true;if(catalogData)draw(catalogData);else clear();
 })();

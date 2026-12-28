@@ -44,14 +44,19 @@ async function rfCatalogBulkDelete(list,reason,valid,progress){
  let done=0,last=null;catalogBusy=true;
  try{for(const entry of list){if(!valid()||who!==current||id!==catalogGuildId||rev!==catalogRevision)break;const x=await api(entry.action,{...entry.payload,token:token(),guildId:id,compactReports:1});if(!valid()||who!==current||id!==catalogGuildId||rev!==catalogRevision)break;last=x;done++;progress(done)}}
  catch(e){if(who===current&&id===catalogGuildId&&rev===catalogRevision){const why=catalogMessages[e?.code]||failure(e);progress(done,why);catalogStatus(why,true,target);if(['NO_GUILD','FORBIDDEN'].includes(e?.code))catalogClear()}}
- finally{if(who===current&&id===catalogGuildId&&rev===catalogRevision){catalogBusy=false;if(last){renderCatalog(last);for(const entry of list.slice(0,done))entry.after?.()}}}
+ finally{if(who===current&&id===catalogGuildId&&rev===catalogRevision){catalogBusy=false;if(last){renderCatalog(last);for(const entry of list.slice(0,done))entry.after?.()}else if(catalogDirty)loadCatalog(false)}}
  return done;
 }
 function rfCatalogBulkOptions(warning){return {allowed:()=>catalogData?.role==='leader'&&!!catalogGuildId,warning,typed:true,batch:rfCatalogBulkDelete,report:(s,e)=>catalogStatus(s,e,'catalogManagerState')};}
 
 const iconValid=x=>typeof x==='string'&&x.length<=24576&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(x);
 // Fit uploaded icons to the square, removing transparent margins only.
-const rfIconDisplayCache=new Map();
+const rfIconDisplayCache=new Map();let rfCatalogLookupCache=new WeakMap();
+function rfCatalogIndex(list){
+ if(!Array.isArray(list))return null;let index=rfCatalogLookupCache.get(list);
+ if(!index||index.length!==list.length){const exact=new Map(),strings=new Map();for(const x of list){if(!exact.has(x.id))exact.set(x.id,x);const key=String(x.id);if(!strings.has(key))strings.set(key,x)}index={length:list.length,exact,strings};rfCatalogLookupCache.set(list,index)}
+ return index;
+}
 function rfIconCrop(image){
  const w=image.naturalWidth,h=image.naturalHeight;if(!w||!h)return null;
  const sample=document.createElement('canvas'),sw=Math.min(w,128),sh=Math.min(h,128);sample.width=sw;sample.height=sh;
@@ -88,8 +93,7 @@ function iconTitle(text,icon,cls){const title=el('strong',text,cls||'icon-title'
 function rfEntityIcon(entity,kind='item',className='catalog-icon'){
  const guild=typeof myGuild==='function'?myGuild():null;
  const list=kind==='skill'?'skills':kind==='profession'?'professions':'items';
- const matched=entity?.id&&guild&&catalogData?.guildId===guild.guildId?catalogData[list]?.find(x=>String(x.id)===String(entity.id)):null;
- const img=iconTag(entity?.icon,className)||iconTag(matched?.icon,className);
+ let img=iconTag(entity?.icon,className);if(!img&&entity?.id&&guild&&catalogData?.guildId===guild.guildId){const matched=rfCatalogIndex(catalogData[list])?.strings.get(String(entity.id));img=iconTag(matched?.icon,className)}
  if(img)return img;
  const empty=el('span','◇',className+' rf-entity-icon-placeholder');empty.setAttribute('role','img');empty.setAttribute('aria-label','Иконка не загружена');return empty
 }
@@ -139,6 +143,7 @@ function selectCharacterSection(key){
  const activeGuild=!!myGuild();const allowed=k=>activeGuild||k==='overview';
  if(!Object.hasOwn(characterSections,key)||!allowed(key))key='overview';characterChoice=key;
  for(const [k,[bid,pid]] of Object.entries(characterSections)){const ok=allowed(k),selected=ok&&k===key;$(bid).hidden=!ok;$(pid).hidden=!selected;$(bid).classList.toggle('active',selected);$(bid).setAttribute('aria-pressed',String(selected))}
+ if(activeGuild&&activeDashboardTab==='character')loadCatalog(false);
 }
 for(const [key,[button]] of Object.entries(characterSections))$(button).onclick=()=>selectCharacterSection(key);
 
@@ -179,7 +184,7 @@ for(const [name,[button]] of Object.entries(dashboardSections))$(button).onclick
  if(name==='raids'||name==='dkp'){switchDashboardTab(name);if(activeDashboardTab===name)loadRaids(false);return}
  if(name==='items'){switchDashboardTab(name);if(activeDashboardTab===name&&!catalogData)loadCatalog();return}
  if(name==='loot'){const b=$(dashboardSections[lootChoice][0]);return b.onclick?.()}
- if(name==='auctions'){switchDashboardTab(name);if(activeDashboardTab===name)loadCatalog(false);return}
+ if(name==='auctions'){switchDashboardTab(name);if(activeDashboardTab===name)loadCatalog(false,true);return}
  if(name!=='manage'){switchDashboardTab(name);return}
  const who=current;if(!managementRole||!who||who.role==='guest')return;
  switchDashboardTab(name);const visit=navRevision;try{const x=await api('guildList',{token:token()});if(who!==current)return;renderGuilds(x);if(managementRole&&visit===navRevision)loadKicks()}catch(e){if(who===current&&['FORBIDDEN','EXPIRED','NO_GUILD'].includes(e?.code))setManagementRole(null);else if(who===current&&visit===navRevision)message('Не удалось обновить полномочия. Повторите проверку позже.',true,'guildManagementMessage')}
@@ -549,7 +554,7 @@ const RF_READ_ACTIONS=new Set(['health','guildList','guildCatalog','memberDirect
 // Apps Script serializes requests by a shared lock. Keep one authenticated request in flight per tab;
 // writes and interactive lists jump ahead of queued background reads. Never replay a mutation.
 const rfTransportQueue=[];let rfTransportActive=false;
-const RF_FOREGROUND_READS=new Set(['guildList','guildContactList','profileGet','profileReviewList','profileReviewImage','kickList','guildDkpSummary','raidImage','raidList','raidAttendanceHistory','raidLootList','characterStatCatalog','characterStatHistory']);
+const RF_FOREGROUND_READS=new Set(['guildList','guildCatalog','guildContactList','profileGet','profileReviewList','profileReviewImage','kickList','guildDkpSummary','raidImage','raidList','raidAttendanceHistory','raidLootList','characterStatCatalog','characterStatHistory']);
 const RF_PAUSED_READS=new Set(['profileReviewList','kickList','guildAbsenceList','guildNotificationList','auctionList','diceList','guildElectionList','guildDkpSummary']);
 let rfPauseIdentity=null;const rfReadPause=new Map();
 function rfResetReadPause(){if(rfPauseIdentity!==current){rfPauseIdentity=current;rfReadPause.clear()}}
@@ -562,7 +567,7 @@ function rfTransport(action,payload,read){
 function rfPumpTransport(){
  if(rfTransportActive)return;
  while(rfTransportQueue.length){
-  let at=0;for(let i=1;i<rfTransportQueue.length;i++)if(rfTransportQueue[i].priority<rfTransportQueue[at].priority)at=i;
+  const priority=j=>j.read&&j.action==='guildCatalog'&&!catalogData&&activeDashboardTab==='character'?0.5:j.priority;let at=0;for(let i=1;i<rfTransportQueue.length;i++)if(priority(rfTransportQueue[i])<priority(rfTransportQueue[at]))at=i;
   const j=rfTransportQueue.splice(at,1)[0];if(j.who!==current){j.reject(err('EXPIRED'));continue}
   rfResetReadPause();if(j.read&&RF_PAUSED_READS.has(j.action)&&(rfReadPause.get(j.action)||0)>Date.now()){j.reject(err('SERVER_BUSY'));continue}
   rfTransportActive=true;
@@ -573,7 +578,7 @@ function rfPumpTransport(){
 }
 
 async function api(action,payload={}){
- if(!RF_READ_ACTIONS.has(action)){rfReadEpoch++;const who=current,result=await rfTransport(action,payload,false);if(who===current&&(['raidDecide','raidCorrectionApply','profileDecide','profileSubmit'].includes(action)))window.RFWeeklyChanged?.();if(who===current&&['auctionConfirm','auctionCancel','auctionCorrectionApply','diceDeliver','diceCancel','diceCorrectionApply','raidCorrectionApply','guildDirectAward'].includes(action))raidCacheAt=0;return result}
+ if(!RF_READ_ACTIONS.has(action)){rfReadEpoch++;const who=current,result=await rfTransport(action,payload,false);if(who===current&&(['raidDecide','raidCorrectionApply','profileDecide','profileSubmit'].includes(action)))window.RFWeeklyChanged?.();if(who===current&&['auctionConfirm','auctionCancel','auctionCorrectionApply','diceDeliver','diceCancel','diceCorrectionApply','raidCorrectionApply','guildDirectAward'].includes(action))raidCacheAt=0;catalogAfterWrite(action,who);return result}
  const key=JSON.stringify([rfReadEpoch,action,payload]);let pending=RF_READ_INFLIGHT.get(key);
  if(!pending){pending=rfTransport(action,payload,true);RF_READ_INFLIGHT.set(key,pending);const clear=()=>{if(RF_READ_INFLIGHT.get(key)===pending)RF_READ_INFLIGHT.delete(key)};pending.then(clear,clear)}
  // Independent copies preserve existing callers' object ownership.
@@ -689,7 +694,7 @@ async function loadGuilds(){
  $('guildCreateForm').hidden=true;$('guildCreateBox').hidden=true;$('guildApplications').hidden=true;$('guildRoster').hidden=true;$('guildIconPanel').hidden=true;
  $('guildState').textContent='Загрузка каталога…';$('guildList').replaceChildren();message('',false,'guildMessage');
  try{const data=await api('guildList',who?.role==='guest'?{}:{token:token(),withDkpSummary:true});if(revision===guildRevision&&current===who)renderGuilds(data)}
- catch(e){if(revision===guildRevision&&current===who){setManagementRole(null);syncTaskNavigation(null);$('homeGuildName').textContent='Не удалось загрузить гильдию';window.RFHomeDkpGuildFailed?.();$('guildState').textContent='Не удалось загрузить каталог.';message(guildError(e),true,'guildMessage')}}
+ catch(e){if(revision===guildRevision&&current===who){if(['NO_GUILD','FORBIDDEN','EXPIRED'].includes(e?.code))catalogClear();setManagementRole(null);syncTaskNavigation(null);$('homeGuildName').textContent='Не удалось загрузить гильдию';window.RFHomeDkpGuildFailed?.();$('guildState').textContent='Не удалось загрузить каталог.';message(guildError(e),true,'guildMessage')}}
 }
 function guildActionMessage(text,error,action){message(text,error,'guildMessage');if(['guildOfficer','guildTransferLeadership','guildDecide','guildIconSave'].includes(action))message(text,error,'guildManagementMessage')}
 async function guildAction(action,payload,success){
@@ -893,7 +898,7 @@ $('profileForm').onsubmit=submitProfile;
 $('reviewsRefresh').onclick=()=>loadReviews(true);
 $('profileWithdraw').onclick=async()=>{if(profileBusy||!profileData?.latest)return;profileSetBusy(true);try{const r=await api('profileWithdraw',{token:token(),reviewId:profileData.latest.id});resetManagerReads('review');renderProfile({...r,guildRole:profileData.guildRole,guildName:profileData.guildName});message('Заявка отозвана.',false,'profileMessage')}catch(e){message(profileError(e),true,'profileMessage')}finally{profileSetBusy(false)}};
 // Guild catalogs and an auction placeholder.
-let catalogData=null,catalogGuildId=null,catalogRevision=0,catalogBusy=false,catalogItemEdit=null,catalogSkillEdit=null;
+let catalogData=null,catalogGuildId=null,catalogGuildRole=null,catalogRevision=0,catalogBusy=false,catalogRead=null,catalogDirty=false,catalogLastGood=0,catalogItemEdit=null,catalogSkillEdit=null;
 const catalogMessages={INVALID_MANUAL_ROSTER:'Выберите только действующих участников своей гильдии. Обновите состав.',SKILL_DELETED:'Этот навык ранее удалён. Создайте новый навык вручную, если хотите вернуть его без старых отметок.',NO_GUILD:'Вступите в гильдию, чтобы пользоваться каталогами.',INVALID_ICON:'Неверная иконка. Загрузите другое изображение.',INVALID_CATALOG:'Проверьте название, тип или выбранную запись.',CATALOG_EXISTS:'Такая запись уже существует.',FORBIDDEN:'Недостаточно прав.',RATE:'Слишком много изменений, попробуйте позже.',INVALID_DATE:'Проверьте начальную и конечную дату.'};
 const RF_CATALOG_STATUS_IDS=['catalogOwnState','catalogGuildState','catalogManagerState','catalogAuctionState','catalogItemsState','manageLootState'];
 function catalogStatusTarget(){if(activeDashboardTab==='character')return 'catalogOwnState';if(activeDashboardTab==='guild')return 'catalogGuildState';if(activeDashboardTab==='items')return 'catalogItemsState';if(activeDashboardTab==='auctions')return 'catalogAuctionState';if(activeDashboardTab==='manage')return manageChoice==='catalog'?'catalogManagerState':manageChoice==='loot'?'manageLootState':null;return null}
@@ -903,14 +908,14 @@ function catalogResetForm(kind){iconReset(kind==='item'?'itemIcon':'skillIcon',n
  else{catalogSkillEdit=null;for(const id of ['guildSkillName','guildSkillDescription'])$(id).value='';$('guildSkillType').value='active';$('guildSkillSubmit').textContent='Добавить навык';$('guildSkillReset').hidden=true}
 }
 function catalogClear(){auctionManualDraft.clear();auctionManualMembers=[];$('auctionManualRows').replaceChildren();rfClearEntityPreviews();eqClear();
- catalogRevision++;catalogData=null;catalogGuildId=null;if(rankingGuildId)renderRanking();catalogBusy=false;$('ownSkillsPanel').hidden=true;$('guildSkillsOverview').hidden=true;$('guildCatalogManager').hidden=true;
+ catalogRevision++;catalogData=null;catalogGuildId=null;catalogGuildRole=null;catalogRead=null;catalogDirty=false;catalogLastGood=0;catalogEquipmentState('');if(rankingGuildId)renderRanking();catalogBusy=false;$('ownSkillsPanel').hidden=true;$('guildSkillsOverview').hidden=true;$('guildCatalogManager').hidden=true;
  $('auctionSettingsForm').hidden=true;$('auctionEligibilitySummary').textContent='';for(const id of ['ownSkillsList','guildSkillsList','guildItemManagerList','guildSkillManagerList','catalogAuctionItems','auctionEligibilityRows'])$(id).replaceChildren();
  catalogResetForm('item');catalogResetForm('skill');catalogStatus('');
 }
 function catalogGuildSync(data){
  const m=data?.membership,active=current&&current.role!=='guest'&&m&&m.status!=='suspended';
  if(!active){catalogClear();if(current&&current.role!=='guest')catalogStatus('Вступите в гильдию, чтобы увидеть её каталог предметов.');return}
- if(catalogGuildId!==m.guildId||(catalogData&&catalogData.role!==m.role)){catalogClear();catalogGuildId=m.guildId}
+ if(catalogGuildId!==m.guildId||catalogGuildRole!==m.role){catalogClear();catalogGuildId=m.guildId;catalogGuildRole=m.role}
  loadCatalog(false);
 }
 // Catalog action pictograms. Native button semantics and existing handlers stay unchanged.
@@ -948,7 +953,7 @@ function catalogEdit(kind,x){iconReset(kind==='item'?'itemIcon':'skillIcon',x.ic
 // Compact display only: retain exact item IDs, full names, source and all stored data.
 function rfItemDisplayData(item, records){
  const list=records||(typeof catalogData!=='undefined'?catalogData?.items:[])||[];
- const id=item?.id||item?.itemId,live=id?list.find(x=>x.id===id):null;
+ const id=item?.id||item?.itemId,live=id?rfCatalogIndex(list)?.exact.get(id):null;
  if(!live)return item||{};
  const out={...live};for(const [k,v] of Object.entries(item||{}))if(v!==undefined&&v!==null&&v!=='')out[k]=v;
  return out;
@@ -1071,11 +1076,9 @@ function rfUnpackCatalogReports(data){
  delete eq.reportEncoding;return data;
 }
 
-let catalogLastGood=0;
 function renderCatalog(data){
- catalogLastGood=Date.now();
  rfUnpackCatalogReports(data);
- rfItemVariantCache=new WeakMap();
+ catalogDirty=false;catalogLastGood=Date.now();catalogEquipmentState('');rfItemVariantCache=new WeakMap();rfCatalogLookupCache=new WeakMap();
  catalogData=data;if(rankingGuildId)renderRanking();renderAuctionRules(data);eqRender(data);$('ownSkillsPanel').hidden=false;$('guildSkillsOverview').hidden=false;$('guildCatalogManager').hidden=data.role!=='leader';
  const items=$('catalogAuctionItems'),own=$('ownSkillsList'),overview=$('guildSkillsList'),itemList=$('guildItemManagerList'),skillList=$('guildSkillManagerList');
  for(const x of [items,own,overview,itemList,skillList])x.replaceChildren();
@@ -1097,18 +1100,38 @@ function renderCatalog(data){
   skillList.append(rfAdminCatalogTable('skill',data.skills.map(x=>rfAdminCatalogRow('skill',x))));
  }
 }
-async function loadCatalog(force=true){
- if(!force&&catalogData&&Date.now()-catalogLastGood<180000)return;
- if(!current||current.role==='guest'||!catalogGuildId||catalogBusy)return;
- const who=current,id=catalogGuildId,rev=++catalogRevision;
- try{const x=await api('guildCatalog',{token:token(),guildId:id,compactReports:1});if(who!==current||id!==catalogGuildId||rev!==catalogRevision)return;renderCatalog(x);catalogStatus('')}
- catch(e){if(who===current&&id===catalogGuildId&&rev===catalogRevision){if(['NO_GUILD','FORBIDDEN'].includes(e?.code))catalogClear();catalogStatus(catalogMessages[e?.code]||failure(e),true)}}
+// Keep the confirmed in-memory snapshot for this login/guild/role. No time-based
+// polling or persistent storage. Explicit reloads and successful mutations replace it.
+function catalogEquipmentState(text='',error=false){const n=$('equipmentLoadStatus');if(!n)return;message(text,error,'equipmentLoadStatus');n.hidden=!text}
+function loadCatalog(force=true,allowAgeRefresh=false){
+ if(!current||current.role==='guest'||!catalogGuildId||catalogBusy)return Promise.resolve(false);
+ const who=current,id=catalogGuildId,role=catalogGuildRole;
+ if(catalogRead&&catalogRead.who===who&&catalogRead.id===id&&catalogRead.role===role&&catalogRead.rev===catalogRevision)return catalogRead.promise;
+ if(!force&&catalogData&&!catalogDirty&&(!allowAgeRefresh||Date.now()-catalogLastGood<180000))return Promise.resolve(true);
+ const rev=++catalogRevision,read={who,id,role,rev,promise:null},valid=()=>who===current&&id===catalogGuildId&&role===catalogGuildRole&&rev===catalogRevision;
+ catalogRead=read;if(!catalogData)$('ownEquipmentPanel').hidden=false;
+ catalogEquipmentState(catalogData?'Обновляем экипировку…':'Загрузка экипировки…');
+ read.promise=(async()=>{try{const x=await api('guildCatalog',{token:token(),guildId:id,compactReports:1});if(!valid())return false;
+  if(x.guildId!==id||x.role!==role)throw err('FORBIDDEN');
+  renderCatalog(x);catalogStatus('');return true
+ }catch(e){if(valid()){const why=catalogMessages[e?.code]||failure(e);if(['NO_GUILD','FORBIDDEN','EXPIRED'].includes(e?.code)){catalogClear();catalogStatus(why,true);return false}
+  catalogStatus(why,true);catalogEquipmentState(catalogData?'Не удалось обновить. Показаны ранее загруженные данные. Нажмите ↻.':'Не удалось загрузить экипировку. Нажмите ↻.',true)}return false
+ }finally{if(catalogRead===read)catalogRead=null}})();return read.promise
+}
+// Actions outside catalogMutate which can change guild eligibility, roster or
+// item ownership. A refresh is event-driven, not a periodic background request.
+const RF_CATALOG_AFTER_WRITES=new Set(['profileDecide','profileSubmit','raidDecide','raidCorrectionApply','auctionConfirm','auctionCancel','auctionCorrectionApply','diceDeliver','diceCancel','diceCorrectionApply','guildDirectAward','guildDirectAwardCreate','guildDirectAwardRetry','guildOfficer','guildDecide','kickVote','guildAbsenceDeclare','guildAbsenceCancel','guildAbsenceSettingsSave','characterStatDecide','raidLootDistribute']);
+function catalogAfterWrite(action,who){
+ if(who!==current||!catalogGuildId||!catalogData||!RF_CATALOG_AFTER_WRITES.has(action))return;
+ catalogDirty=true;if(catalogBusy)return;
+ catalogRevision++;const id=catalogGuildId,role=catalogGuildRole;
+ setTimeout(()=>{if(who===current&&id===catalogGuildId&&role===catalogGuildRole&&catalogDirty)loadCatalog(false)},0);
 }
 async function catalogMutate(action,payload,success,clearKind){
  if(catalogBusy||!current||!catalogGuildId)return false;const who=current,id=catalogGuildId,rev=++catalogRevision;catalogBusy=true;const statusTarget=catalogStatusTarget();
  try{const x=await api(action,{...payload,token:token(),guildId:id,compactReports:1});if(who!==current||id!==catalogGuildId||rev!==catalogRevision)return false;catalogBusy=false;if(clearKind)catalogResetForm(clearKind);renderCatalog(x);catalogStatus(success,false,statusTarget);return true}
  catch(e){if(who===current&&id===catalogGuildId&&rev===catalogRevision){catalogStatus(catalogMessages[e?.code]||failure(e),true,statusTarget);if(['NO_GUILD','FORBIDDEN'].includes(e?.code)){catalogClear();catalogStatus(catalogMessages[e.code],true,statusTarget)}}return false}
- finally{if(who===current&&id===catalogGuildId&&rev===catalogRevision)catalogBusy=false}
+ finally{if(who===current&&id===catalogGuildId&&rev===catalogRevision){catalogBusy=false;if(catalogDirty)loadCatalog(false)}}
 }
 for(const id of ['catalogOwnRefresh','catalogGuildRefresh','catalogManagerRefresh','catalogAuctionRefresh'])$(id).onclick=()=>loadCatalog();
 $('guildItemReset').onclick=()=>catalogResetForm('item');$('guildSkillReset').onclick=()=>catalogResetForm('skill');
@@ -1326,7 +1349,7 @@ function eqRender(data){
  gearGridRender(list,data,own,true);
  const rules=data.equipment.controls;$('auctionControlsForm').hidden=data.role!=='leader';$('auctionExcludeSame').checked=rules.excludeSame;$('auctionPriorityEnabled').checked=rules.priorityEnabled;$('auctionMultiplierEnabled').checked=rules.multiplierEnabled;
  $('auctionControlsSummary').textContent='Исключение совпадающего слота/тира: '+(rules.excludeSame?'да':'нет')+' · приоритет: '+(rules.priorityEnabled?'да':'нет')+' · коэффициент: '+(rules.multiplierEnabled?'включён':'выключен');
- const target=$('equipmentTarget');target.replaceChildren();for(const report of data.equipment.reports){const x=data.items.find(y=>y.id===report.itemId);if(x)target.append(eqOption(report.itemId,rfItemShort(x,null,data.items)))}
+ const target=$('equipmentTarget');target.replaceChildren();for(const report of data.equipment.reports){const x=rfCatalogIndex(data.items)?.exact.get(report.itemId);if(x)target.append(eqOption(report.itemId,rfItemShort(x,null,data.items)))}
  if(data.equipment.reports.some(x=>x.itemId===eqTarget))target.value=eqTarget;eqRenderReport();
 }
 // Read-only guild comparison is available to every active member, not only managers.
@@ -1334,7 +1357,7 @@ function renderGuildGear(data){
  const panel=$('guildGearOverview'),catalog=$('guildGearCatalog'),target=$('guildGearTarget'),memberList=$('guildGearMembers'),prev=target.value;
  panel.hidden=false;catalog.replaceChildren();target.replaceChildren();memberList.replaceChildren();
  const active=data.items.filter(x=>x.status==='active');if(!window.RFCatalogTreeOwnsLists)catalog.append(rfPublicCatalogTable('Каталог предметов гильдии',active.map(x=>rfPublicCatalogRow(x))))
- for(const report of data.equipment.reports){const x=active.find(y=>y.id===report.itemId);if(x)target.append(eqOption(x.id,rfItemShort(x,null,data.items)))}
+ for(const report of data.equipment.reports){const x=rfCatalogIndex(active)?.exact.get(report.itemId);if(x)target.append(eqOption(x.id,rfItemShort(x,null,data.items)))}
  if(data.equipment.reports.some(x=>x.itemId===prev))target.value=prev;
  for(const r of data.equipment.rows){const box=el('details',undefined,'gear-member-table-details'),content=el('div');box.append(el('summary',r.nickname),memberLink(r.nickname,r.userId),content);box.ontoggle=()=>{if(box.open&&!content.children.length)content.append(rfGuildGearTable(data,r))};memberList.append(box)}
  renderGuildGearReport();
