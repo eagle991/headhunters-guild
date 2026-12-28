@@ -133,10 +133,10 @@ const dashboardSections={home:['homeTab','homePanel'],character:['characterTab',
 const lootPages=new Set(['auctions','dice','awards']),guildTaskPages=new Set(['raids','dkp','items','loot','contacts',...lootPages]);
 const managementSections={people:['managePeopleTab','managePeoplePane'],raids:['manageRaidsTab','manageRaidsPane'],catalog:['manageCatalogTab','manageCatalogPane'],loot:['manageLootTab','manageLootPane'],settings:['manageSettingsTab','manageSettingsPane']};
 let managementRole=null,navRevision=0,activeDashboardTab=null,lootChoice='auctions',manageChoice='people',taskGuildKey=null,taskGuildReady=false;
-const characterSections={overview:['characterOverviewTab','characterOverviewPane'],skills:['characterSkillsTab','characterSkillsPane'],design:['characterDesignTab','characterDesignPane']};
+const characterSections={overview:['characterOverviewTab','characterOverviewPane'],skills:['characterSkillsTab','characterSkillsPane']};
 let characterChoice='overview';
 function selectCharacterSection(key){
- const activeGuild=!!myGuild();const allowed=k=>activeGuild||k==='overview'||k==='design';
+ const activeGuild=!!myGuild();const allowed=k=>activeGuild||k==='overview';
  if(!Object.hasOwn(characterSections,key)||!allowed(key))key='overview';characterChoice=key;
  for(const [k,[bid,pid]] of Object.entries(characterSections)){const ok=allowed(k),selected=ok&&k===key;$(bid).hidden=!ok;$(pid).hidden=!selected;$(bid).classList.toggle('active',selected);$(bid).setAttribute('aria-pressed',String(selected))}
 }
@@ -160,7 +160,7 @@ function syncTaskNavigation(m){
  if(changed&&taskGuildKey!==null)clearRaid();if(changed||!taskGuildReady)$('guildDiscovery').open=!active;taskGuildKey=key;taskGuildReady=true;
  $('guildTab').textContent=active?'Состав гильдии':'Гильдии';$('guildHeading').textContent=active?'Состав гильдии':'Гильдии';
  for(const id of ['raidsTab','dkpTab','itemsTab','lootTab','contactsTab','auctionsTab','diceTab','awardsTab'])$(id).hidden=!active;
- $('ownDescriptionPanel').hidden=!active;$('raidAttendancePanel').hidden=!active;selectCharacterSection(characterChoice);
+ $('ownDescriptionPanel').hidden=true;$('raidAttendancePanel').hidden=!active;selectCharacterSection(characterChoice);
  if(!active&&guildTaskPages.has(activeDashboardTab)){lootChoice='auctions';switchDashboardTab(current?.role==='guest'?'guild':'home')}
  if(changed&&active&&(['raids','dkp'].includes(activeDashboardTab)||activeDashboardTab==='manage'&&manageChoice==='raids'))loadRaids(false);
 }
@@ -525,7 +525,7 @@ $('raidForm').onsubmit=async e=>{
 
 function showDashboard(user,restore=false){taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';characterChoice='overview';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=user.role==='guest';
  const requested=restore?getStorage(sessionStorage,DASH_TAB_KEY):null;
- const legacyEquipment=requested==='equipment'||['#characterEquipmentPane','#characterEquipmentTab','#equipment'].includes(location.hash);
+ const legacyCharacterSubview=['equipment','design'].includes(requested)||['#characterEquipmentPane','#characterEquipmentTab','#equipment','#characterDesignPane','#characterDesignTab','#design'].includes(location.hash);
  current=user;$('sessionLoading').hidden=true;$('auth').hidden=true;$('dashboard').hidden=false;
  const guest=user.role==='guest';$('portalTitle').textContent='ГИЛЬДЕЙСКИЙ ПОРТАЛ';$('portalSubtitle').textContent='Твоя гильдия. Твой путь.';setManagementRole(null);clearAdmin();clearRaid();$('adminTab').hidden=user.role!=='admin';
  $('roleLabel').textContent=guest?'ГОСТЬ':user.role==='admin'?'АДМИНИСТРАТОР':'ИГРОК';
@@ -535,9 +535,9 @@ function showDashboard(user,restore=false){taskGuildKey=null;taskGuildReady=fals
  message('',false,'dashboardMessage');
  const guildLoad=loadGuilds();
  $('homeTab').hidden=guest;$('characterTab').hidden=guest;syncTaskNavigation(null);$('homeNickname').textContent=user.nickname||'—';clearProfileFiles();
- const selected=guest?'guild':legacyEquipment?'character':['home','character','guild'].includes(requested)||requested==='admin'&&user.role==='admin'?requested:'home';
+ const selected=guest?'guild':legacyCharacterSubview?'character':['home','character','guild'].includes(requested)||requested==='admin'&&user.role==='admin'?requested:'home';
  switchDashboardTab(selected);const navAtRestore=navRevision;
- if(!guest){loadProfile();if(selected==='admin')loadAdmin();if(!legacyEquipment&&(requested==='manage'||guildTaskPages.has(requested)))guildLoad.then(()=>{if(current===user&&navRevision===navAtRestore){if(requested==='manage'&&managementRole){switchDashboardTab('manage');loadKicks()}else if(guildTaskPages.has(requested)&&myGuild()){switchDashboardTab(requested);if(['raids','dkp'].includes(requested))loadRaids(false)}}})}
+ if(!guest){loadProfile();if(selected==='admin')loadAdmin();if(!legacyCharacterSubview&&(requested==='manage'||guildTaskPages.has(requested)))guildLoad.then(()=>{if(current===user&&navRevision===navAtRestore){if(requested==='manage'&&managementRole){switchDashboardTab('manage');loadKicks()}else if(guildTaskPages.has(requested)&&myGuild()){switchDashboardTab(requested);if(['raids','dkp'].includes(requested))loadRaids(false)}}})}
 
 }
 function setBusy(form,value){busy=value;for(const b of form.querySelectorAll('button[type="submit"]'))b.disabled=value}

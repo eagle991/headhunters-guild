@@ -1023,6 +1023,7 @@ button.rf-gear-tile:focus-visible{outline:2px solid var(--accent,#c89b5d);outlin
 #characterPanel .character-pane{min-width:0;max-width:100%;padding:0}
 #characterPanel .character-info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px;align-items:start;margin-top:12px}
 #characterPanel .character-info-grid>.guild-card{padding:10px;margin:0;min-width:0}
+#characterPanel .character-info-grid>#personalThemePanel{margin:0;min-width:0}
 #characterPanel .character-info-grid h4{margin:0 0 6px}
 #characterPanel .character-info-grid>.guild-card>label{margin:4px 0;font-size:13px}
 #characterPanel .character-info-grid textarea{min-height:60px;height:auto;max-width:100%;resize:vertical}
