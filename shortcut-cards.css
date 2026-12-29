@@ -1,0 +1,16 @@
+/* Preview: nine quick links, preserving existing route logic and the four existing card images. */
+:root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures{min-width:0;align-content:start;margin:0}
+:root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcuts:not([hidden]){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px;align-items:stretch!important;margin:0!important}
+:root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcut:not([hidden]){min-height:96px!important;height:100%;padding:10px 24px 10px 11px!important;justify-content:flex-end;min-width:0;background-size:cover;background-position:center;overflow:hidden}
+:root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcut strong{font-size:clamp(15px,1.4vw,20px);line-height:1.15;overflow-wrap:anywhere;min-width:0}
+:root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcut small{font-size:11px!important;line-height:1.2;overflow-wrap:anywhere;min-width:0}
+:root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcut svg{width:26px;height:26px;flex-shrink:0;margin-bottom:4px}
+:root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcut .rf-shortcut-arrow{right:10px;bottom:10px}
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcut[data-rf-portal-shortcut="character"]{background-image:url('shortcut-character.svg')}
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcut[data-rf-portal-shortcut="dkp"]{background-image:url('shortcut-dkp.svg')}
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcut[data-rf-portal-shortcut="items"]{background-image:url('shortcut-items.svg')}
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcut[data-rf-portal-shortcut="community"]{background-image:url('shortcut-community.svg')}
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcut[data-rf-portal-shortcut="messages"]{background-image:url('shortcut-messages.svg')}
+:root[data-rf-portal-layout="portal"] .rf-portal-home-topgrid:has(#homeAuctionWins:not([hidden])):has(#rfPortalRewardCarousel:not([hidden]))>.rf-portal-home-main{grid-template-rows:auto auto minmax(0,1fr)}
+@media(max-width:700px){:root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcuts:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px}:root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcut:not([hidden]){min-height:104px!important;padding:9px 18px 9px 9px!important}:root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcut strong{font-size:15px}:root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcut .rf-shortcut-arrow{right:6px;bottom:9px}}
+@media(max-width:300px){:root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcuts:not([hidden]){grid-template-columns:minmax(0,1fr)!important}}
