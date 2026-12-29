@@ -92,12 +92,24 @@ function iconTag(icon,className='catalog-icon'){if(!iconValid(icon))return null;
 function iconTitle(text,icon,cls){const title=el('strong',text,cls||'icon-title');const img=iconTag(icon);if(img){title.textContent='';title.append(img,el('span',text))}return title}
 // Display-only icon lookup. A history snapshot may retain its own icon;
 // otherwise use the exact entity ID in the current authenticated guild.
+// Only validated colors; prefer the guild-selected color, preserve supplied snapshot colors.
+function rfItemFrameHex(item,matched){
+ for(const c of [item?.colorHex,item?.reference?.colorHex,matched?.colorHex,matched?.reference?.colorHex])if(typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c))return c;
+ return '';
+}
+function rfItemFrame(node,hex,outer=false){
+ if(!node||!/^#[0-9a-f]{6}$/i.test(hex||''))return;
+ node.className+=' '+(outer?'rf-item-color-frame-outer':'rf-item-color-frame');node.style.setProperty('--rf-item-frame-color',hex);
+}
 function rfEntityIcon(entity,kind='item',className='catalog-icon'){
  const guild=typeof myGuild==='function'?myGuild():null;
- const list=kind==='skill'?'skills':kind==='profession'?'professions':'items';
- let img=iconTag(entity?.icon,className);if(!img&&entity?.id&&guild&&catalogData?.guildId===guild.guildId){const matched=rfCatalogIndex(catalogData[list])?.strings.get(String(entity.id));img=iconTag(matched?.icon,className)}
- if(img)return img;
- const empty=el('span','◇',className+' rf-entity-icon-placeholder');empty.setAttribute('role','img');(window.RFLocale?window.RFLocale.setAttr(empty,'aria-label','Иконка не загружена'):empty.setAttribute('aria-label','Иконка не загружена'));return empty
+ const list=kind==='skill'?'skills':kind==='profession'?'professions':'items',id=entity?.id||entity?.itemId;
+ const matched=id&&guild&&catalogData?.guildId===guild.guildId?rfCatalogIndex(catalogData[list])?.strings.get(String(id)):null;
+ let node=iconTag(entity?.icon,className)||iconTag(matched?.icon,className);
+ if(!node){node=el('span','◇',className+' rf-entity-icon-placeholder');node.setAttribute('role','img');(window.RFLocale?window.RFLocale.setAttr(node,'aria-label','Иконка не загружена'):node.setAttribute('aria-label','Иконка не загружена'))}
+ // Gear and reward art already have a single outer frame, so never draw a second inner frame.
+ if(kind==='item'&&!['rf-gear-item-icon','rf-portal-reward-icon'].includes(className))rfItemFrame(node,rfItemFrameHex(entity,matched));
+ return node;
 }
 function rfEntityTitle(text,entity,kind='item',className='icon-title'){
  const title=el('strong',undefined,className+' rf-entity-title');title.append(rfEntityIcon(entity,kind),el('span',text));return title
@@ -1412,7 +1424,7 @@ function gearGridRender(list,data,own,editable=false){
   const accessibleSlot=[rfHeadSlotLabel_(slot.label||slot.key),item?rfItemShort(item,upgrade,data.items):value==='empty'?'Пустой слот':value==='unknown'?'Не указано':'Предмет недоступен',queued==='error'?'Не сохранено':queued==='invalid'?'Ошибка заточки':queued==='saving'?'Сохраняем…':queued?'Ожидает сохранения':''].filter(Boolean).join(' · ');
   const fullLabel=editable&&item?.name?[accessibleSlot,item.name].filter(Boolean).join(' · '):accessibleSlot;tile.setAttribute('title',fullLabel);if(editable)tile.setAttribute('aria-label',fullLabel);
 
-  const hex=item?.reference?.colorHex||item?.colorHex;if(/^#[0-9a-f]{6}$/i.test(hex||'')){square.style.borderColor=hex;if(editable)square.style.setProperty('--rf-wheel-rarity',hex)}
+  const hex=rfItemFrameHex(item);if(hex){rfItemFrame(square,hex,true);square.style.borderColor=hex;if(editable)square.style.setProperty('--rf-wheel-rarity',hex)}
   tile.classList.toggle('is-empty',value==='empty');tile.classList.toggle('is-unknown',value==='unknown');
   if(queued)tile.append((window.RFLocale?.trackText||((x)=>x))(el('span',queued==='error'?'Не сохранено':queued==='invalid'?'Ошибка заточки':queued==='saving'?'Сохраняем…':'Ожидает сохранения','rf-gear-queue '+(['error','invalid'].includes(queued)?'is-error':''))));
  }

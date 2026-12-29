@@ -171,3 +171,10 @@
 #dashboard #ownEquipmentPanel #rfEquipmentSpecials{margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line);min-width:0}
 #dashboard #ownEquipmentPanel #rfEquipmentSpecials>h4{text-align:center;margin:0 0 6px}
 #dashboard #ownEquipmentPanel #rfEquipmentSpecials .rf-wheel-specials{grid-template-columns:repeat(auto-fit,minmax(min(100%,104px),112px));justify-content:center;gap:8px;align-items:start}
+
+/* Use the exact validated item color on the full frame, across themes and sizes. */
+.rf-item-color-frame{box-sizing:border-box;border:1px solid var(--rf-item-frame-color)!important}
+.rf-item-color-frame-outer{border-color:var(--rf-item-frame-color)!important}
+
+/* The colored equipment square is the only frame, even when its icon is missing. */
+.rf-item-color-frame-outer .rf-gear-item-icon.rf-entity-icon-placeholder{border:0!important}
