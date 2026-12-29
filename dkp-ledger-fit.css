@@ -1,0 +1,13 @@
+/* Personal DKP history must contribute its actual content height to the paired card. */
+:root[data-rf-portal-layout="portal"] #dashboard #dkpLedgerPanel{
+ min-height:min-content;max-height:none;
+}
+:root[data-rf-portal-layout="portal"] #dashboard #dkpLedgerPanel>.moderation-section:has(>#raidLedger){
+ flex:1 0 auto;min-height:min-content;max-height:none;height:auto;align-self:stretch;
+}
+:root[data-rf-portal-layout="portal"] #dashboard #dkpLedgerPanel #raidLedger{
+ min-height:min-content;max-height:none;height:auto;align-content:start;min-width:0;
+}
+:root[data-rf-portal-layout="portal"] #dashboard #dkpLedgerPanel #raidLedger>article.guild-card{
+ min-width:0;max-width:100%;height:auto;min-height:0;overflow-wrap:anywhere;box-sizing:border-box;
+}
