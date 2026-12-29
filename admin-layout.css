@@ -1,0 +1,50 @@
+/* Scope all nondefault portal geometry to local admin preview attribute; no theme changes. */
+.rf-layout-l10n{display:none!important}
+:root[lang="ru"] .rf-layout-l10n[lang="ru"],
+:root[lang="en"] .rf-layout-l10n[lang="en"],
+:root[lang="de"] .rf-layout-l10n[lang="de"],
+:root[lang="fr"] .rf-layout-l10n[lang="fr"]{display:inline!important}
+.rf-layout-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin:12px 0}
+#rfAdminLayoutPanel .rf-layout-option,.rf-layout-demo-toolbar .rf-layout-option{display:grid;grid-template-rows:auto auto 1fr;gap:7px;align-content:start;text-align:start;min-width:0;min-height:44px;padding:10px;background:var(--panel);color:var(--ink);border:1px solid var(--line,#526780);border-radius:8px;white-space:normal;overflow-wrap:anywhere}
+#rfAdminLayoutPanel .rf-layout-option[aria-pressed="true"],.rf-layout-demo-toolbar .rf-layout-option[aria-pressed="true"]{outline:2px solid var(--accent,#d6ad46);outline-offset:1px;border-color:var(--accent,#d6ad46)}
+.rf-layout-option strong{font-size:.96rem;line-height:1.35}.rf-layout-option small{font-size:.78rem;line-height:1.45;color:var(--muted,inherit)}
+.rf-layout-sample{display:grid;height:76px;border:1px solid currentColor;border-radius:4px;padding:5px;gap:4px;opacity:.78;grid-template-rows:10px 8px 1fr;grid-template-columns:1fr}
+.rf-layout-sample i,.rf-layout-sample b,.rf-layout-sample em{display:block;border:1px solid currentColor;border-radius:2px;background:color-mix(in srgb,currentColor 8%, transparent)}
+.rf-layout-sample i{grid-column:1/-1}.rf-layout-sample b{grid-column:1/-1}.rf-layout-sample em{grid-column:1/-1}
+.rf-layout-sample.centered{padding-inline:19%}.rf-layout-sample.wide{padding-inline:4%}
+.rf-layout-sample.sidebar{grid-template-columns:22% 1fr;grid-template-rows:10px 1fr}.rf-layout-sample.sidebar b{grid-column:1;grid-row:2}.rf-layout-sample.sidebar em{grid-column:2;grid-row:2}
+.rf-layout-sample.compact{grid-template-rows:6px 6px 1fr;padding-inline:5%}.rf-layout-sample.compact b{background:repeating-linear-gradient(90deg,transparent 0 15%,currentColor 15% 16%)}
+#rfAdminLayoutPanel .guild-actions{margin-top:8px}
+:root:is([data-rf-portal-layout="wide"],[data-rf-portal-layout="sidebar"],[data-rf-portal-layout="compact"]) .shell{
+ width:100%;max-width:none;min-width:0;margin-inline:auto;padding-inline:clamp(10px,1.65vw,32px);grid-template-columns:minmax(0,1fr)
+}
+:root:is([data-rf-portal-layout="wide"],[data-rf-portal-layout="sidebar"],[data-rf-portal-layout="compact"]) #dashboard{
+ width:100%;max-width:none;min-width:0;justify-self:stretch
+}
+:root[data-rf-portal-layout="wide"] #dashboard>.task-tabs{grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr))!important}
+@media(min-width:1000px){
+ :root[data-rf-portal-layout="sidebar"] #dashboard:not([hidden]){display:grid;grid-template-columns:clamp(170px,16vw,238px) minmax(0,1fr);column-gap:clamp(14px,1.6vw,28px);align-items:start}
+ :root[data-rf-portal-layout="sidebar"] #dashboard>*{grid-column:1/-1;min-width:0}
+ :root[data-rf-portal-layout="sidebar"] #dashboard>.task-tabs{grid-column:1;display:grid;grid-template-columns:minmax(0,1fr)!important;position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain;margin:20px 0 12px}
+ :root[data-rf-portal-layout="sidebar"] #dashboard>.task-tabs>button{text-align:start;min-height:44px;padding-inline:12px}
+ :root[data-rf-portal-layout="sidebar"] #dashboard>.guild-panel{grid-column:2;min-width:0;max-width:100%}
+}
+:root[data-rf-portal-layout="compact"] .shell{gap:12px;margin-block:12px 26px}
+:root[data-rf-portal-layout="compact"] .hero-crest{min-height:90px;padding:12px 4%;gap:4px}
+:root[data-rf-portal-layout="compact"] .hero h1{font-size:clamp(19px,3vw,32px);line-height:1.2}
+:root[data-rf-portal-layout="compact"] .hero .lead{font-size:.9rem;margin:4px 0}
+:root[data-rf-portal-layout="compact"] #dashboard{padding:clamp(10px,1.4vw,20px)}
+:root[data-rf-portal-layout="compact"] #dashboard>.task-tabs,
+:root[data-rf-portal-layout="compact"] #dashboard .task-subnav{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;min-width:0;gap:6px;padding:4px 4px 10px;overscroll-behavior-x:contain;scrollbar-width:thin}
+:root[data-rf-portal-layout="compact"] #dashboard>.task-tabs>button,
+:root[data-rf-portal-layout="compact"] #dashboard .task-subnav>button{flex:0 0 auto;min-width:88px;max-width:min(220px,70vw);min-height:44px;padding:8px 12px}
+@media(max-width:999px){
+ :root[data-rf-portal-layout="sidebar"] #dashboard>.task-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))!important;position:static}
+}
+@media(max-width:600px){
+ :root:is([data-rf-portal-layout="wide"],[data-rf-portal-layout="sidebar"]) #dashboard>.task-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .rf-layout-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .rf-layout-sample{height:60px}
+ .rf-layout-sample.centered{padding-inline:12%}
+}
+.rf-layout-demo-toolbar{max-width:1180px;padding:12px 16px;margin:12px auto;width:calc(100% - 24px);border:1px solid var(--line,#526780);background:var(--panel);color:var(--ink);border-radius:8px}

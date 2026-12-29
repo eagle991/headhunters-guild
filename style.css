@@ -1587,3 +1587,13 @@ img:is(.catalog-icon,.hero-guild-icon,.guild-icon,.rf-gear-item-icon,.gear-inven
 .rf-context-help .rf-help-locale{display:none!important}
 html:not([lang]) .rf-context-help .rf-help-locale[lang=ru],html[lang=ru] .rf-context-help .rf-help-locale[lang=ru],html[lang=en] .rf-context-help .rf-help-locale[lang=en],html[lang=de] .rf-context-help .rf-help-locale[lang=de],html[lang=fr] .rf-context-help .rf-help-locale[lang=fr]{display:revert!important}
 @media(max-width:600px){.rf-context-help>summary{min-height:32px;font-size:.82rem}.rf-context-help>.rf-help-content{font-size:.84rem}}
+
+/* One live editor below its selected record. The original form returns to its add anchor. */
+.rf-inline-home{display:contents}
+.rf-inline-edit-row{min-width:0;max-width:100%;margin:0 0 .6rem;padding:.7rem;border:1px solid var(--border,#7777);border-radius:.5rem;background:var(--panel-raised,var(--panel,#3332));}
+tr.rf-inline-edit-row{padding:0;border:0;border-radius:0;margin:0}
+.rf-inline-edit-cell{padding:.65rem!important;vertical-align:top!important;min-width:0!important;max-width:none!important}
+.rf-inline-edit-row form{margin:0!important;min-width:0;max-width:100%;width:100%;box-sizing:border-box;overflow-wrap:anywhere;}
+tr.rf-inline-edit-row form{position:sticky;left:.4rem;width:min(100%,calc(100vw - 3.2rem));max-width:100%;}
+.rf-inline-edit-row form input:not([type=checkbox]):not([type=radio]),.rf-inline-edit-row form select,.rf-inline-edit-row form textarea{max-width:100%;min-width:0;box-sizing:border-box}
+@media(max-width:600px){.rf-inline-edit-row{padding:.45rem}.rf-inline-edit-cell{padding:.35rem!important}tr.rf-inline-edit-row form{left:.2rem;width:min(100%,calc(100vw - 2.6rem));}.rf-inline-edit-row .profile-fields{grid-template-columns:1fr}}
