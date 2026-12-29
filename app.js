@@ -1,4 +1,5 @@
 'use strict';
+function rfResidualParts(node,parts,attr=null){if(window.RFLocale?.bindFormat)return window.RFLocale.bindFormat(node,'uiParts',parts,attr);const value=parts.map(x=>String(x[1]??'')).join('');if(attr)node.setAttribute(attr,value);else node.textContent=value;return node}
 const $=id=>document.getElementById(id);
 const config=window.RF_CONFIG;
 const SESSION_KEY='rfnext.v2.session', NICK_KEY='rfnext.v2.nickname', GUEST_KEY='rfnext.v2.guest', DASH_TAB_KEY='rfnext.v2.dashboardTab';
@@ -157,7 +158,7 @@ function setMode(mode){
  message('');
 }
 function showAuth(){window.RFImageEditor?.cancel();window.RFDialog?.cancel();window.RFRecruitmentRender?.(null);window.RFLocale?.setAccount(null);rfBulkSelection.clear();taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';characterChoice='overview';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=true;(window.RFLocale?window.RFLocale.setText($('portalTitle'),'ГИЛЬДЕЙСКИЙ ПОРТАЛ'):$('portalTitle').textContent='ГИЛЬДЕЙСКИЙ ПОРТАЛ');(window.RFLocale?window.RFLocale.setText($('portalSubtitle'),'Твоя гильдия. Твой путь.'):$('portalSubtitle').textContent='Твоя гильдия. Твой путь.');clearProfileFiles();setManagementRole(null);clearAdmin();clearRaid();current=null;$('sessionLoading').hidden=true;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
-const dashboardSections={home:['homeTab','homePanel'],character:['characterTab','characterPanel'],guild:['guildTab','guildPanel'],raids:['raidsTab','raidsPanel'],dkp:['dkpTab','dkpPanel'],items:['itemsTab','itemsPanel'],loot:['lootTab','lootPanel'],contacts:['contactsTab','contactsPanel'],auctions:['auctionsTab','auctionsPanel'],dice:['diceTab','dicePanel'],awards:['awardsTab','awardsPanel'],manage:['manageTab','managePanel'],admin:['adminTab','adminPanel']};
+const dashboardSections={home:['homeTab','homePanel'],character:['characterTab','characterPanel'],guild:['guildTab','guildPanel'],raids:['raidsTab','raidsPanel'],dkp:['dkpTab','dkpPanel'],items:['itemsTab','itemsPanel'],loot:['lootTab','lootPanel'],contacts:['contactsTab','contactsPanel'],community:['communityTab','communityPanel'],auctions:['auctionsTab','auctionsPanel'],dice:['diceTab','dicePanel'],awards:['awardsTab','awardsPanel'],manage:['manageTab','managePanel'],admin:['adminTab','adminPanel']};
 const lootPages=new Set(['auctions','dice','awards']),guildTaskPages=new Set(['raids','dkp','items','loot','contacts',...lootPages]);
 const managementSections={people:['managePeopleTab','managePeoplePane'],raids:['manageRaidsTab','manageRaidsPane'],catalog:['manageCatalogTab','manageCatalogPane'],loot:['manageLootTab','manageLootPane'],settings:['manageSettingsTab','manageSettingsPane']};
 let managementRole=null,navRevision=0,activeDashboardTab=null,lootChoice='auctions',manageChoice='people',taskGuildKey=null,taskGuildReady=false;
@@ -219,7 +220,7 @@ function myGuild(){const m=guildData?.membership;return current&&current.role!==
 function clearHome(){rankingRevision++;rankingGuildId=null;rankingOwner=null;rankingRows=[];$('rankingRows').replaceChildren();$('homeRanking').hidden=true;$('rankingState').textContent='';$('rankingRefresh').disabled=false;$('homeGuildIcon').hidden=true;$('homeGuildIcon').removeAttribute('src');(window.RFLocale?window.RFLocale.setText($('homeGuildName'),'Загрузка гильдии…'):$('homeGuildName').textContent='Загрузка гильдии…');$('homeGuildRole').textContent='';$('homeNoGuild').hidden=true;}
 function showHomeIdentity(m,mine){if(rankingGuildId!==m?.guildId||rankingOwner!==current){rankingGuildId=null;rankingOwner=null;rankingRows=[];$('rankingRows').replaceChildren()}$('homeNickname').textContent=current?.nickname||'—';$('homeGuildName').textContent=m?'Гильдия: '+m.name:'Вы не состоите в гильдии';$('homeGuildRole').textContent=m?(m.status==='suspended'?'Гильдия приостановлена':({leader:'Глава гильдии',officer:'Офицер',member:'Участник'}[m.role]||'Участник')):'';const img=$('homeGuildIcon'),icon=m?.icon||mine?.icon;img.hidden=!iconValid(icon);rfSetIconSource(img,icon);$('homeNoGuild').hidden=!!m;$('homeRanking').hidden=!myGuild();if(!myGuild()){rankingRevision++;rankingRows=[];$('rankingRows').replaceChildren()}else if(!$('guildPanel').hidden)loadRanking()}
 function memberLink(nickname,id){const b=el('button',nickname,'compact member-link');b.type='button';b.setAttribute('aria-label','Профиль '+nickname);b.onclick=()=>window.RFOpenMember?.(id,nickname);return b}
-function memberListLinks(prefix,members,cls='muted'){const node=el('p',prefix,cls);if(!members.length)node.append(el('span','—'));for(const [i,m] of members.entries()){if(i)node.append(el('span',', '));node.append(memberLink(m.nickname,m.userId))}return node}
+function memberListLinks(prefix,members,cls='muted'){const node=el('p',prefix,cls);if(['Были: ','Отсутствовали: ','Уважительное отсутствие: ','Добавлены: ','Убраны: '].includes(prefix))window.RFLocale?.trackText?.(node);if(!members.length)node.append(el('span','—'));for(const [i,m] of members.entries()){if(i)node.append(el('span',', '));node.append(memberLink(m.nickname,m.userId))}return node}
 function rankingGearRows(){
  const m=myGuild(),data=catalogData;
  if(!m||data?.guildId!==m.guildId||catalogGuildId!==m.guildId||data.role!==m.role||data.equipmentRating?.config?.enabled!==true)return null;
@@ -428,13 +429,13 @@ async function selectRaidFiles(){
  const names=new Map(),manual=$('raidOCRMode').value==='regions';let count=0,failed=0;
  for(let i=0;i<files.length;i++){
   if(generation!==raidGen||who!==current)return;
-  $('raidOcrState').textContent='Распознаём снимок '+(i+1)+' из '+files.length+'…';
+  rfResidualParts($('raidOcrState'),[['ui',"Распознаём снимок "],['raw',i+1],['ui'," из "],['raw',files.length],['raw',"…"]]);
   try{const x=manual?await window.RFOCR.chooseRegions(files[i],[{key:'names',label:'Позывные'}],{names:true,templateKey:JSON.stringify([current?.userId,myGuild()?.guildId,'raid'])}):await window.RFOCR.readRaid(files[i]);if(generation!==raidGen||who!==current)return;if(!x){failed++;continue}count+=x.count??x.names.length;for(const name of x.names)names.set(raidNorm(name),name);$('raidRaw').value=[...names.values()].join('\n');matchRaid(!manual)}
   catch{failed++}
  }
  if(generation!==raidGen||who!==current)return;
  $('raidRaw').value=[...names.values()].join('\n');matchRaid(true);
- $('raidOcrState').textContent='Найдено '+names.size+' уникальных позывных'+(manual?'.':' из '+count+' ячеек.')+(failed?' Некоторые снимки не распознаны.':'')+' Проверьте состав вручную.';
+ rfResidualParts($('raidOcrState'),[['ui',"Найдено "],['raw',names.size],['ui'," уникальных позывных"],...(manual?[['raw','.']]:[['ui'," из "],['raw',count],['ui'," ячеек."]]),...(failed?[['ui'," Некоторые снимки не распознаны."]]:[]),['ui'," Проверьте состав вручную."]]);
  raidOCRBusy=false;$('raidSkipOCR').hidden=true;$('raidSubmit').disabled=!!window.RFFreeze?.blocked('raid');
 }
 function clearRaidFilesExceptInput(){window.RFOCR?.cancelRegions();raidGen++;raidOCRBusy=false;$('raidSkipOCR').hidden=true;$('raidSubmit').disabled=!!window.RFFreeze?.blocked('raid');raidFiles=[];raidURLs.forEach(u=>URL.revokeObjectURL(u));raidURLs=[];raidSelected.clear();$('raidRaw').value='';$('raidPreviews').replaceChildren();$('raidOcrState').textContent='';$('raidMatchState').textContent='';drawRaidRoster()}
@@ -449,22 +450,22 @@ function drawCompletedRaids(){
  const x=raidCompletedData,list=$('raidCompletedList');list.replaceChildren();if(!x||!current||current.role==='guest')return;
  // Older server compatibility: keep approved records visible, but never infer payment from base or BM estimates.
  const rows=Array.isArray(x.completedRaids)?x.completedRaids:(x.submissions||[]).filter(r=>r.status==='approved').map(r=>({id:r.id,name:r.name,raidTypeId:r.raidTypeId,raidAt:r.submittedAt,dateSource:r.submittedAt?'submission':'unknown',rosterSource:'approved',bmBonus:r.bmBonus,participants:(r.approved||[]).map(p=>({...p,amount:null}))}));
- $('raidCompletedCount').textContent='Подтверждённых рейдов: '+rows.length;
- $('raidCompletedMore').hidden=rows.length<=raidCompletedLimit;$('raidCompletedMore').textContent='Показать ещё ('+Math.max(0,rows.length-raidCompletedLimit)+')';
+ rfResidualParts($('raidCompletedCount'),[['ui',"Подтверждённых рейдов: "],['raw',rows.length]]);
+ $('raidCompletedMore').hidden=rows.length<=raidCompletedLimit;rfResidualParts($('raidCompletedMore'),[['ui',"Показать ещё"],['raw'," ("],['raw',Math.max(0,rows.length-raidCompletedLimit)],['raw',")"]]);
  for(const r of rows.slice(0,raidCompletedLimit)){
   const card=el('article',undefined,'guild-card'),participants=r.participants||[],type=x.types?.find(t=>t.id===r.raidTypeId);
   card.append(iconTitle(r.name,type?.icon),el('p',r.raidAt?'Дата рейда: '+raidDate(r.raidAt)+' МСК'+(r.dateSource==='submission'?' (по отправке заявки)':' (по записи рейда)'):'Дата рейда не указана.','muted'));
-  if(r.calendarOccurrence)card.append(el('p','По календарю: '+r.calendarOccurrence.name+' · '+raidDate(r.calendarOccurrence.occurrenceAt)+' МСК','hint'));
+  if(r.calendarOccurrence)card.append(rfResidualParts(el('p',undefined,'hint'),[['ui','По календарю: '],['raw',r.calendarOccurrence.name+' · '+raidDate(r.calendarOccurrence.occurrenceAt)],['ui',' МСК']]));
    if(r.bmBonus)card.append((window.RFLocale?.trackText||((x)=>x))(el('p','Бонус БМ включён. Ниже — реальные начисления.','hint')));
-  card.append(el('p',r.rosterSource==='corrected'?'Исправленный состав: '+participants.length:r.rosterSource==='attendance'?'Состав по подтверждённым отметкам присутствия: '+participants.length:r.rosterSource==='unknown'?'Исторический состав неизвестен.':'Утверждённый состав: '+participants.length,'hint'));
+  card.append(rfResidualParts(el('p',undefined,'hint'),r.rosterSource==='unknown'?[['ui','Исторический состав неизвестен.']]:[['ui',r.rosterSource==='corrected'?'Исправленный состав: ':r.rosterSource==='attendance'?'Состав по подтверждённым отметкам присутствия: ':'Утверждённый состав: '],['raw',participants.length]]));
   const box=el('div',undefined,'raid-completed-roster');let total=0,unknown=0;
   for(const p of participants){const row=el('div',undefined,'raid-completed-player'),known=typeof p.amount==='number'&&Number.isFinite(p.amount);if(known)total+=p.amount;else unknown++;
    row.append(memberLink(p.nickname,p.userId),el('strong',known?'+'+p.amount.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP':'Нет записи о начислении',known?'raid-completed-credit':'hint'));box.append(row)
   }
-  if(participants.length){card.append(box);if(unknown<participants.length)card.append(el('p',(unknown?'Известно начислено: ':'Всего начислено: ')+total.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP'+(unknown?' · без сведений: '+unknown:''),'muted'))}
+  if(participants.length){card.append(box);if(unknown<participants.length)card.append(rfResidualParts(el('p',undefined,'muted'),[['ui',unknown?'Известно начислено: ':'Всего начислено: '],['raw',total.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP'],...(unknown?[['ui'," · без сведений: "],['raw',unknown]]:[])]))}
   card.append((window.RFLocale?.trackText||((x)=>x))(raidButton('Добыча рейда',()=>window.RFOpenRaidLoot?.(r))));
   if(r.canCorrect)card.append((window.RFLocale?.trackText||((x)=>x))(raidButton(r.correctionPending?'Завершить исправление':'Исправить состав',()=>window.RFOpenRaidCorrection?.(r))));
-  if(r.corrections?.length){const journal=el('details',undefined,'guild-card'),heading=el('summary','Журнал исправлений ('+r.corrections.length+')');journal.append(heading);for(const q of r.corrections){const row=el('article',undefined,'guild-card');row.append(el('strong',q.actor+' · '+raidDate(q.at)+' МСК'),(window.RFLocale?.trackText||((x)=>x))(el('p',q.mode==='dkp'?'Посещаемость + DKP':'Только посещаемость','hint')),el('p','Причина: '+q.reason));if(q.completedBy&&q.completedBy!==q.actor)row.append(el('p','Завершил(а): '+q.completedBy,'hint'));if(q.added.length)row.append(memberListLinks('Добавлены: ',q.added,'hint'));if(q.removed.length)row.append(memberListLinks('Убраны: ',q.removed,'hint'));for(const d of q.deltas||[])if(d.amount)row.append(el('p',d.nickname+' · '+(d.amount>0?'+':'')+d.amount.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP','hint'));journal.append(row)}card.append(journal)}
+  if(r.corrections?.length){const journal=el('details',undefined,'guild-card'),heading=rfResidualParts(el('summary'),[['ui','Журнал исправлений'],['raw',' ('+r.corrections.length+')']]);journal.append(heading);for(const q of r.corrections){const row=el('article',undefined,'guild-card');row.append(el('strong',q.actor+' · '+raidDate(q.at)+' МСК'),(window.RFLocale?.trackText||((x)=>x))(el('p',q.mode==='dkp'?'Посещаемость + DKP':'Только посещаемость','hint')),rfResidualParts(el('p'),[['ui','Причина: '],['raw',q.reason]]));if(q.completedBy&&q.completedBy!==q.actor)row.append(rfResidualParts(el('p',undefined,'hint'),[['ui','Завершил(а): '],['raw',q.completedBy]]));if(q.added.length)row.append(memberListLinks('Добавлены: ',q.added,'hint'));if(q.removed.length)row.append(memberListLinks('Убраны: ',q.removed,'hint'));for(const d of q.deltas||[])if(d.amount)row.append(el('p',d.nickname+' · '+(d.amount>0?'+':'')+d.amount.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP','hint'));journal.append(row)}card.append(journal)}
  
   list.append(card)
  }
@@ -497,9 +498,9 @@ function renderRaids(x){
  const list=$('raidRequests');list.replaceChildren();
  const nonapproved=(x.submissions||[]).filter(r=>r.status!=='approved');for(const r of nonapproved){
   const c=el('article',undefined,'guild-card'),status={pending:'Ожидает проверки',processing:'Начисляется',approved:'Подтверждён',rejected:'Отклонён',withdrawn:'Отозван'}[r.status]||r.status;
-  c.dataset.reviewId=String(r.id);c.append(iconTitle(r.name+' · '+r.dkp+' DKP'+(r.bmBonus?' + БМ-бонус':'')+' · '+status,x.types?.find(t=>t.id===r.raidTypeId)?.icon),el('p','Отправил(а): '+r.submittedBy+' · '+raidDate(r.submittedAt)+' МСК','muted'));
-  if(r.calendarOccurrence)c.append(el('p','По календарю: '+r.calendarOccurrence.name+' · '+raidDate(r.calendarOccurrence.occurrenceAt)+' МСК','hint'));
-   if(r.reviewedBy)c.append(el('p','Проверил(а): '+r.reviewedBy+' · '+raidDate(r.reviewedAt)+' МСК','hint'));
+  c.dataset.reviewId=String(r.id);c.append(iconTitle(r.name+' · '+r.dkp+' DKP'+(r.bmBonus?' + БМ-бонус':'')+' · '+status,x.types?.find(t=>t.id===r.raidTypeId)?.icon),rfResidualParts(el('p',undefined,'muted'),[['ui','Отправил(а): '],['raw',r.submittedBy+' · '+raidDate(r.submittedAt)],['ui',' МСК']]));
+  if(r.calendarOccurrence)c.append(rfResidualParts(el('p',undefined,'hint'),[['ui','По календарю: '],['raw',r.calendarOccurrence.name+' · '+raidDate(r.calendarOccurrence.occurrenceAt)],['ui',' МСК']]));
+   if(r.reviewedBy)c.append(rfResidualParts(el('p',undefined,'hint'),[['ui','Проверил(а): '],['raw',r.reviewedBy+' · '+raidDate(r.reviewedAt)],['ui',' МСК']]));
   const listed=['approved','processing'].includes(r.status)?r.approved:r.members;
   c.append(memberListLinks('Состав ('+listed.length+'): ',listed,'guild-description'));
   if(r.bmBonus){const amounts=new Map((r.awards||[]).map(a=>[a.userId,a.amount]));c.append(el('p',(r.correctedRoster?'DKP после исправления: ':'DKP по БМ на момент отправки: ')+listed.map(m=>m.nickname+' '+(r.correctedRoster&&amounts.get(m.userId)==null?'нет записи':Number(amounts.get(m.userId)??r.dkp).toLocaleString('ru-RU',{maximumFractionDigits:2}))).join(' · '),'hint'))}const actions=el('div',undefined,'guild-actions'),photos=el('div',undefined,'raid-previews');
@@ -551,7 +552,7 @@ $('raidCatalogForm').onsubmit=e=>{e.preventDefault();if(!['leader','officer'].in
 $('raidForm').onsubmit=async e=>{
  e.preventDefault();if(window.RFFreeze?.blocked('raid'))return;if(raidBusy||raidOCRBusy||!raidFiles.length||!raidSelected.size||!$('raidSelect').value){(window.RFLocale?window.RFLocale.setText($('raidState'),'Выберите рейд, снимки и участников.'):$('raidState').textContent='Выберите рейд, снимки и участников.');return}
  const who=current,gen=raidGen,raidTypeId=$('raidSelect').value,members=[...raidSelected],screenshots=[],calendarOccurrence=$('raidCalendarOccurrence').value?JSON.parse($('raidCalendarOccurrence').value):null;raidBusy=true;$('raidSubmit').disabled=true;
- try{for(let i=0;i<raidFiles.length;i++){if(who!==current||gen!==raidGen)return;$('raidState').textContent='Подготовка снимка '+(i+1)+' из '+raidFiles.length+'…';screenshots.push(await window.RFOCR.compress(raidFiles[i]))}if(who!==current||gen!==raidGen)return;raidBusy=false;await raidMutation('raidSubmit',{raidTypeId,members,screenshots,...(calendarOccurrence?{calendarOccurrence}:{})},'Заявка отправлена на проверку.',clearRaidFiles)}
+ try{for(let i=0;i<raidFiles.length;i++){if(who!==current||gen!==raidGen)return;rfResidualParts($('raidState'),[['ui','Подготовка снимка '],['raw',i+1],['ui',' из '],['raw',raidFiles.length+'…']]);screenshots.push(await window.RFOCR.compress(raidFiles[i]))}if(who!==current||gen!==raidGen)return;raidBusy=false;await raidMutation('raidSubmit',{raidTypeId,members,screenshots,...(calendarOccurrence?{calendarOccurrence}:{})},'Заявка отправлена на проверку.',clearRaidFiles)}
  catch(e){if(who===current&&gen===raidGen)(window.RFLocale?window.RFLocale.setText($('raidState'),'Не удалось подготовить снимки. Попробуйте ещё раз.'):$('raidState').textContent='Не удалось подготовить снимки. Попробуйте ещё раз.')}
  finally{raidBusy=false;if(who===current)$('raidSubmit').disabled=raidOCRBusy||!!window.RFFreeze?.blocked('raid')}
 };
@@ -568,7 +569,7 @@ function showDashboard(user,restore=false){window.RFRecruitmentRender?.(null);ta
  message('',false,'dashboardMessage');
  const guildLoad=loadGuilds();
  $('homeTab').hidden=guest;$('characterTab').hidden=guest;syncTaskNavigation(null);$('homeNickname').textContent=user.nickname||'—';clearProfileFiles();
- const selected=guest?'guild':legacyCharacterSubview?'character':['home','character','guild'].includes(requested)||requested==='admin'&&user.role==='admin'?requested:'home';
+ const selected=guest?'guild':legacyCharacterSubview?'character':['home','character','guild','community'].includes(requested)||requested==='admin'&&user.role==='admin'?requested:'home';
  switchDashboardTab(selected);const navAtRestore=navRevision;
  if(!guest){loadProfile();if(selected==='admin')loadAdmin();if(!legacyCharacterSubview&&(requested==='manage'||guildTaskPages.has(requested)))guildLoad.then(()=>{if(current===user&&navRevision===navAtRestore){if(requested==='manage'&&managementRole){switchDashboardTab('manage');loadKicks()}else if(guildTaskPages.has(requested)&&myGuild()){switchDashboardTab(requested);if(['raids','dkp'].includes(requested))loadRaids(false)}}})}
 
@@ -578,11 +579,11 @@ function failure(e){return errors[e&&e.code]||errors.NETWORK}
 function err(code){const e=new Error(code);e.code=code;return e}
 // Only share concurrent, identical read requests. No completed response or token is persisted.
 const RF_READ_INFLIGHT=new Map();let rfReadEpoch=0;
-const RF_READ_ACTIONS=new Set(['guildCardArtGet','guildBrandingGet','allianceList','guildDmInbox','guildDmThread','guildTeamList','guildWarehouseList','guildInventoryLayoutGet','guildRecruitmentGet','guildRecruitmentManage','guildToolList','guildGameConfigGet','health','guildList','guildCatalog','memberDirectory','memberHistory','personalThemeGet','siteThemeGet','guildRanking','guildAbsenceList','guildDirectAwardList','guildContactList','guildScheduleList','profileGet','profileReviewList','profileReviewImage','kickList','raidList','raidAttendanceHistory','raidImage','raidLootList','guildDkpSummary','auctionList','diceList','guildElectionList','guildNotificationList','adminList','adminLogList','gameReferenceList','characterStatCatalog','characterStatHistory']);
+const RF_READ_ACTIONS=new Set(['socialGet','socialSearch','siteAdsGet','guildCardArtGet','guildBrandingGet','allianceList','guildDmInbox','guildDmThread','guildTeamList','guildWarehouseList','guildInventoryLayoutGet','guildRecruitmentGet','guildRecruitmentManage','guildToolList','guildGameConfigGet','health','guildList','guildCatalog','memberDirectory','memberHistory','personalThemeGet','siteThemeGet','guildRanking','guildAbsenceList','guildDirectAwardList','guildContactList','guildScheduleList','profileGet','profileReviewList','profileReviewImage','kickList','raidList','raidAttendanceHistory','raidImage','raidLootList','guildDkpSummary','auctionList','diceList','guildElectionList','guildNotificationList','adminList','adminLogList','gameReferenceList','characterStatCatalog','characterStatHistory']);
 // Apps Script serializes requests by a shared lock. Keep one authenticated request in flight per tab;
 // writes and interactive lists jump ahead of queued background reads. Never replay a mutation.
 const rfTransportQueue=[];let rfTransportActive=false;
-const RF_FOREGROUND_READS=new Set(['guildList','guildCatalog','guildContactList','profileGet','profileReviewList','profileReviewImage','kickList','guildDkpSummary','raidImage','raidList','raidAttendanceHistory','raidLootList','characterStatCatalog','characterStatHistory']);
+const RF_FOREGROUND_READS=new Set(['socialGet','socialSearch','guildList','guildCatalog','guildContactList','profileGet','profileReviewList','profileReviewImage','kickList','guildDkpSummary','raidImage','raidList','raidAttendanceHistory','raidLootList','characterStatCatalog','characterStatHistory']);
 const RF_PAUSED_READS=new Set(['profileReviewList','kickList','guildAbsenceList','guildNotificationList','auctionList','diceList','guildElectionList','guildDkpSummary']);
 let rfPauseIdentity=null;const rfReadPause=new Map();
 function rfResetReadPause(){if(rfPauseIdentity!==current){rfPauseIdentity=current;rfReadPause.clear()}}

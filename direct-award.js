@@ -1,5 +1,6 @@
 (function(){
 'use strict';
+const rfResidualParts=(node,parts,attr=null)=>{if(window.RFLocale?.bindFormat)return window.RFLocale.bindFormat(node,'uiParts',parts,attr);const value=parts.map(x=>String(x[1]??'')).join('');if(attr)node.setAttribute(attr,value);else node.textContent=value;return node};
 let scope=null,view=null,revision=0,loading=false,busy=false,lastPoll=0,draft=null;
 const panelIds=['directAwardOwn','directAwardManage','directAwardHistory'];
 const stateIds=['directAwardOwnState','directAwardManageState','directAwardHistoryState'];
@@ -41,8 +42,8 @@ function drawRow(x,own=false){
  row.append(rfEntityIcon(i));body.append(el('strong',itemName(i)));
  if(!own)body.append(typeof memberLink==='function'?memberLink(x.nickname||'Игрок',x.userId):el('p',x.nickname||'Игрок'));
  body.append(el('p',(x.source==='auction'?'Аукцион':x.source==='dice'?'Кубик':'Ручная выдача')+' · '+date(x.completedAt??x.confirmedAt)+' · '+(Number(x.cost)===0?'Бесплатно':money(x.cost)),'muted'));
- if(x.source==='direct'){body.append(el('p','Коэффициент повторных покупок: '+(x.countForMultiplier?'учитывается':'не учитывается'),'hint'));if(x.actorName)body.append(el('p','Выдал(а): '+x.actorName,'hint'))}
- else if(x.source==='dice'){if(x.rollValue!=null)body.append(el('p','Бросок: '+x.rollValue+(x.round?' · тур '+x.round:''),'hint'));if(x.participantExcluded)body.append(el('p','Получатель отмечен в корректировке истории; фактическая выдача сохранена'+(x.exclusionReason?': '+x.exclusionReason:'.'),'hint'))}
+ if(x.source==='direct'){body.append(rfResidualParts(el('p',undefined,'hint'),[['ui',"Коэффициент повторных покупок: "],['ui',x.countForMultiplier?'учитывается':'не учитывается']]));if(x.actorName)body.append(rfResidualParts(el('p',undefined,'hint'),[['ui',"Выдал(а): "],['raw',x.actorName]]))}
+ else if(x.source==='dice'){if(x.rollValue!=null)body.append(rfResidualParts(el('p',undefined,'hint'),[['ui',"Бросок: "],['raw',x.rollValue],...(x.round?[['ui'," · тур "],['raw',x.round]]:[])]));if(x.participantExcluded)body.append(el('p','Получатель отмечен в корректировке истории; фактическая выдача сохранена'+(x.exclusionReason?': '+x.exclusionReason:'.'),'hint'))}
  else if(x.amount!=null)body.append(el('p','Ставка '+money(x.amount)+' · коэффициент ×'+String(x.multiplier??1),'hint'));
  const owners=window.RFItemOwnersButton?.(i);if(owners)body.append(owners);row.append(body);return row;
 }
@@ -94,7 +95,7 @@ $('directAwardSearch').oninput=drawHistory;$('directAwardSource').onchange=drawH
 for(const id of refreshIds)$(id).onclick=()=>load(true);
 $('directAwardHistoryOpen').onclick=()=>{$('awardsTab').onclick();$('directAwardHistory').scrollIntoView?.({behavior:'smooth'})};
 window.RFDirectAwardsChanged=()=>{lastPoll=0;if(identity()&&!busy&&!loading)load(true)};
-window.RFDirectProfile=uid=>{if(!view||!scope)return null;const rows=(view.history||[]).filter(x=>x.userId===uid),panel=el('details',undefined,'guild-card');panel.append(el('summary','Полученные предметы ('+rows.length+')'));for(const x of rows)panel.append(drawRow(x,true));if(!rows.length)panel.append((window.RFLocale?.trackText||((x)=>x))(el('p','Выдач пока нет.','hint')));return panel};
+window.RFDirectProfile=uid=>{if(!view||!scope)return null;const rows=(view.history||[]).filter(x=>x.userId===uid),panel=el('details',undefined,'guild-card');panel.append(rfResidualParts(el('summary',undefined),[['ui',"Полученные предметы"],['raw'," ("],['raw',rows.length],['raw',")"]]));for(const x of rows)panel.append(drawRow(x,true));if(!rows.length)panel.append((window.RFLocale?.trackText||((x)=>x))(el('p','Выдач пока нет.','hint')));return panel};
 const prevAuth=showAuth;showAuth=function(...a){clear();return prevAuth(...a)};
 const prevRender=renderGuilds;renderGuilds=function(...a){const out=prevRender(...a),old=scope;sync();if(scope&&(!old||!same(old,scope)||!view))load(true);return out};
 const prevSwitch=switchDashboardTab;switchDashboardTab=function(...a){const out=prevSwitch(...a);if(['home','character','guild','manage','auctions','awards'].includes(a[0])&&identity())load(a[0]==='awards');return out};

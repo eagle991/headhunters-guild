@@ -21,7 +21,7 @@ const errorText={DM_UNAVAILABLE:'Этому игроку нельзя напис
 async function call(a,p={},opts={}){
  const n=scope;if(!n||busy)return false;busy=true;const r=++seq;
  if(!opts.silent)showStatus('Загрузка…');
- try{const x=await api(a,{token:token(),guildId:n.gid,...p});if(r!==seq||!same(n,identity())||x.guildId!==n.gid)return false;view=x;local(bell,'✉ Сообщения',x.unread?' ('+x.unread+')':'');bell.setAttribute('data-unread',String(Math.max(0,Number(x.unread)||0)));bell.title=bell.textContent;if(x.thread)setThread(x.thread);if(modal.open&&!opts.silent){draw();showStatus('')}return true}
+ try{const x=await api(a,{token:token(),guildId:n.gid,...p});if(r!==seq||!same(n,identity())||x.guildId!==n.gid)return false;view=x;local(bell,'✉ Сообщения',x.unread?' ('+x.unread+')':'');bell.setAttribute('data-unread',String(Math.max(0,Number(x.unread)||0)));bell.title=bell.textContent;if(x.thread)setThread(x.thread);if(a==='guildDmBlock'||a==='guildDmPreference'){if(typeof CustomEvent!=='undefined')document.dispatchEvent?.(new CustomEvent('rf-dm-privacy-changed'))}if(modal.open&&!opts.silent){draw();showStatus('')}return true}
  catch(e){if(r===seq&&same(n,identity())){if(!opts.silent)showStatus(errorText[e?.code]||'Не удалось выполнить действие. Повторите запрос.');if(e?.code==='FORBIDDEN'&&thread){thread=null;draft='';reply=null;editing=null;request=null;threadRoot.replaceChildren()}}return false}
  finally{if(r===seq)busy=false}
 }
@@ -33,6 +33,8 @@ async function choose(k){if(thread&&(draft.trim()||editing)&&!(await window.RFDi
 async function resolve(nick){if(!nick.trim())return;const prev=thread;if(thread&&(draft.trim()||editing)&&!(await window.RFDialog.ask((window.RFLocale?.translate('Очистить черновик?')??'Очистить черновик?'))))return;
  thread=null;draft='';reply=null;editing=null;request=null;if(await call('guildDmResolve',{nickname:nick.trim()})){await ack()}else{thread=prev;draw()}}
 function open(){if(!sync())return;if(!modal.open)modal.showModal();load(false)}
+// Resolve by exact nickname through the existing privacy-checked DM API; never sends a message.
+window.RFCommunityContact=async function(nickname){if(typeof nickname!=='string'||!nickname.trim()||!sync()||window.RFFreeze?.blocked('directChat'))return false;if(busy){showStatus('Загрузка…');return false}if(!modal.open)modal.showModal();await resolve(nickname);return true};
 function draw(){
  inbox.replaceChildren();if(!view)return;
  const pref=el('details');pref.append((window.RFLocale?.trackText||((x)=>x))(el('summary','Кто может писать мне личные сообщения')));

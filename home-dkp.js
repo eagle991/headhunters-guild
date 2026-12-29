@@ -1,5 +1,6 @@
 (function(){
 'use strict';
+const rfResidualParts=(node,parts,attr=null)=>{if(window.RFLocale?.bindFormat)return window.RFLocale.bindFormat(node,'uiParts',parts,attr);const value=parts.map(x=>String(x[1]??'')).join('');if(attr)node.setAttribute(attr,value);else node.textContent=value;return node};
 let scope=null,view=null,revision=0,loading=false,lastPoll=0,dirty=true,latestAuctionAt=0,expanded=new Set(),limits=new Map();
 const identity=()=>{const m=myGuild();return current?.userId&&m?{who:current,gid:m.guildId,uid:current.userId}:null};
 const same=(a,b)=>a&&b&&a.who===b.who&&a.gid===b.gid;
@@ -20,8 +21,8 @@ function drawRows(){const body=$('homeDkpGuildRows');body.replaceChildren();if(!
  for(const r of view.rows||[]){const tr=el('tr'),nick=el('td');nick.append(memberLink(r.nickname,r.userId));tr.append(nick,el('td',money(r.balance)),el('td',money(r.available)),el('td',money(r.reserved)),el('td',money(r.spent)),el('td',money(r.adjustments)));
   const h=r.history||[],btn=el('button',expanded.has(r.userId)?'Свернуть':'История ('+h.length+')','compact dkp-history-link');btn.type='button';btn.setAttribute('aria-expanded',String(expanded.has(r.userId)));btn.onclick=()=>{if(expanded.has(r.userId))expanded.delete(r.userId);else expanded.add(r.userId);drawRows()};const cell=el('td');cell.append(btn);tr.append(cell);body.append(tr);
   if(expanded.has(r.userId)){const details=el('tr',undefined,'home-dkp-detail'),td=el('td');td.colSpan=7;const list=el('div',undefined,'home-dkp-history'),limit=limits.get(r.userId)||40;for(const x of h.slice(0,limit))list.append(historyLine(x));if(!h.length)list.append((window.RFLocale?.trackText||((x)=>x))(el('p','Подтверждённых списаний нет.','hint')));
-   if(h.length>limit){const more=el('button','Показать ещё ('+(h.length-limit)+')','compact');more.type='button';more.onclick=()=>{limits.set(r.userId,limit+40);drawRows()};list.append(more)}
-   if(r.pendingDebits>0)list.append(el('p','Списание в процессе подтверждения: '+money(r.pendingDebits)+' (не включено в потраченное).','hint'));td.append(list);details.append(td);body.append(details)}
+   if(h.length>limit){const more=rfResidualParts(el('button',undefined,'compact'),[['ui',"Показать ещё"],['raw'," ("],['raw',h.length-limit],['raw',")"]]);more.type='button';more.onclick=()=>{limits.set(r.userId,limit+40);drawRows()};list.append(more)}
+   if(r.pendingDebits>0)list.append(rfResidualParts(el('p',undefined,'hint'),[['ui',"Списание в процессе подтверждения: "],['raw',money(r.pendingDebits)],['ui'," (не включено в потраченное)."]]));td.append(list);details.append(td);body.append(details)}
  }
 }
 function render(x){const n=scope;if(!n||!same(n,identity())||x.guildId!==n.gid||!Array.isArray(x.rows))return;view=x;lastPoll=Date.now();dirty=false;

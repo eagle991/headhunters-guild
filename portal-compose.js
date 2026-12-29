@@ -11,7 +11,7 @@ function classify(node){
  const id=node.id||'';
  if(id==='homeNoGuild')return 'rfPortalHomeNotice';
  if(id==='guildScheduleHome'||id==='rfHelpTeams')return 'rfPortalHomeEvents';
- if(id==='homeReviewNotice'||id==='homeAuctionWins')return 'rfPortalHomeRail';
+ if(id==='homeReviewNotice'||id==='homeAuctionWins'||id==='rfCommunityAdHomeRail')return 'rfPortalHomeRail';
  if(id==='rfPortalShortcuts')return 'rfPortalHomeFeatures';
  if(id==='rfPortalRewardCarousel')return 'rfPortalHomeRewards';
  if(id==='weeklyHomePanel')return 'rfPortalHomeWeekly';
