@@ -1,0 +1,11 @@
+/* Selected Gaming Portal only: preserve the old RF-tech hero typography and four bevelled corners in every theme. */
+:root[data-rf-portal-layout="portal"] .hero>.hero-crest{
+ --rf-hero-cut:24px;clip-path:polygon(var(--rf-hero-cut) 0,calc(100% - var(--rf-hero-cut)) 0,100% var(--rf-hero-cut),100% calc(100% - var(--rf-hero-cut)),calc(100% - var(--rf-hero-cut)) 100%,var(--rf-hero-cut) 100%,0 calc(100% - var(--rf-hero-cut)),0 var(--rf-hero-cut))!important;
+ border-radius:0!important;
+}
+:root[data-rf-portal-layout="portal"] .hero>.hero-crest #portalTitle{
+ font-family:Georgia,"Times New Roman",serif!important;font-weight:900!important;font-style:normal!important;
+ letter-spacing:.015em!important;color:#f0f3f8!important;-webkit-text-stroke:0!important;text-shadow:0 3px 5px #000b!important;background:none!important;
+ min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:normal;
+}
+@media(max-width:600px){:root[data-rf-portal-layout="portal"] .hero>.hero-crest{--rf-hero-cut:12px}}
