@@ -20,11 +20,11 @@ function exactLists(data,item){
 }
 function drawNames(id,count,rows){const root=$(id);root.replaceChildren();$(count).textContent='· '+rows.length;
  for(const p of rows){const btn=memberLink(p.nickname,p.userId),action=btn.onclick;btn.onclick=()=>{close();return action?.()};if(p.detail){const wrap=el('div',undefined,'item-owner-entry');wrap.append(btn,p.item?rfEntityTitle(p.detail,p.item,'item','hint'):el('small',p.detail,'hint'));root.append(wrap)}else root.append(btn)}
- if(!rows.length)root.append(el('span','Никого','hint'));
+ if(!rows.length)root.append((window.RFLocale?.trackText||((x)=>x))(el('span','Никого','hint')));
 }
 function render(){
  if(!selected||!same(scope,identity())){close();return}
- const data=activeData();if(!data){$('itemOwnersState').textContent='Загружаем подтверждённый каталог гильдии…';$('itemOwnersLists').hidden=true;return}
+ const data=activeData();if(!data){(window.RFLocale?window.RFLocale.setText($('itemOwnersState'),'Загружаем подтверждённый каталог гильдии…'):$('itemOwnersState').textContent='Загружаем подтверждённый каталог гильдии…');$('itemOwnersLists').hidden=true;return}
  // Prefer current catalogue metadata. History snapshots may describe archived items absent from public item list.
  const item=data.items.find(x=>String(x.id)===String(selected.id))||selected;
  $('itemOwnersItem').replaceChildren(rfEntityTitle(rfItemShort(item,null,data.items),item));const lists=exactLists(data,item);
@@ -39,7 +39,7 @@ window.RFItemOwnersButton=function(item,label='У кого есть'){
  if(!item?.id||!identity())return null;const n=identity(),safe={...item,id:String(item.id)};const b=el('button',label,'compact item-owners-link');b.type='button';const aria='У кого есть '+rfItemShort(item);b.setAttribute('aria-label',aria);if(label==='У кого есть')rfCatalogActionIcon(b,label,aria);b.onclick=()=>{if(same(n,identity()))open(safe)};return b
 };
 $('itemOwnersClose').onclick=close;modal.addEventListener('close',()=>{if(modal.open)return;selected=null;scope=null;$('itemOwnersLists').hidden=true;for(const id of ['itemOwnersHave','itemOwnersOther','itemOwnersUnknown'])$(id).replaceChildren()});
-$('itemOwnersRefresh').onclick=async()=>{if(!same(scope,identity())){close();return}$('itemOwnersState').textContent='Обновляем каталог…';await loadCatalog();if(same(scope,identity())&&selected){render();if(!activeData())$('itemOwnersState').textContent='Не удалось загрузить каталог. Повторите попытку.'}};
+$('itemOwnersRefresh').onclick=async()=>{if(!same(scope,identity())){close();return}(window.RFLocale?window.RFLocale.setText($('itemOwnersState'),'Обновляем каталог…'):$('itemOwnersState').textContent='Обновляем каталог…');await loadCatalog();if(same(scope,identity())&&selected){render();if(!activeData())(window.RFLocale?window.RFLocale.setText($('itemOwnersState'),'Не удалось загрузить каталог. Повторите попытку.'):$('itemOwnersState').textContent='Не удалось загрузить каталог. Повторите попытку.')}};
 rfCatalogActionIcon($('guildGearExact'),'У кого есть','У кого есть именно этот предмет');$('guildGearExact').onclick=()=>{const data=activeData(),item=data?.items.find(i=>i.id===$('guildGearTarget').value);if(item)open(item)};
 const prevLine=catalogLine;catalogLine=function(kind,x,...args){const c=prevLine(kind,x,...args);if(kind==='item'){const b=window.RFItemOwnersButton(x);if(b)c.append(b)}return c};
 const prevRender=renderCatalog;renderCatalog=function(...a){const r=prevRender(...a);if(selected)render();return r};

@@ -11,7 +11,7 @@ function drawMember(){
  const selected=$('guildWishlistMember').value,wanted=new Map();
  for(const m of data.wishlistMembers||[])for(const id of new Set(m.wantedItemIds||[])){if(!wanted.has(id))wanted.set(id,[]);wanted.get(id).push(m)}
  const rows=activeItems().filter(x=>(wanted.get(x.id)||[]).length&&(!selected||wanted.get(x.id).some(m=>m.userId===selected))).sort((a,b)=>wanted.get(b.id).length-wanted.get(a.id).length||String(a.name).localeCompare(String(b.name),'ru'));
- if(!rows.length){list.append(el('p','Нет отмеченных предметов.','muted'));return}
+ if(!rows.length){list.append((window.RFLocale?.trackText||((x)=>x))(el('p','Нет отмеченных предметов.','muted')));return}
  const wrap=el('div',undefined,'wishlist-table-scroll'),table=el('table',undefined,'wishlist-compare-table'),head=el('thead'),header=el('tr'),body=el('tbody');wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Желаемые предметы участников');wrap.setAttribute('tabindex','0');table.setAttribute('aria-label','Желаемые предметы участников');
  for(const name of ['Предмет','Хотят','Игроки','Наличие']){const th=el('th',name);th.setAttribute('scope','col');header.append(th)}head.append(header);table.append(head,body);wrap.append(table);
  for(const x of rows){const row=el('tr'),item=el('td'),count=el('td'),people=el('td'),owners=el('td'),members=el('div',undefined,'wish-compare-members'),interest=wanted.get(x.id).slice().sort((a,b)=>a.nickname.localeCompare(b.nickname,'ru'));
@@ -23,13 +23,13 @@ function drawMember(){
 }
 function draw(x){data=x;if(!currentScope()){clear();return}
  $('ownWishlistPanel').hidden=false;$('guildWishlistPanel').hidden=false;
- const list=$('ownWishlistRows');list.replaceChildren();const own=activeItems().filter(i=>i.wantedByMe);if(own.length)list.append(rfPublicCatalogTable('Мои желаемые предметы',own.map(x=>rfPublicCatalogRow(x))));else list.append(el('p','Отметьте интересующие предметы в каталоге гильдии или аукционов.','muted'));
- const sel=$('guildWishlistMember'),old=sel.value,members=x.wishlistMembers||[];sel.replaceChildren();const all=el('option','Все участники');all.value='';sel.append(all);for(const m of members){const o=el('option',m.nickname+' · '+m.wantedItemIds.length);o.value=m.userId;sel.append(o)}if(members.some(m=>m.userId===old))sel.value=old;else sel.value='';drawMember()
+ const list=$('ownWishlistRows');list.replaceChildren();const own=activeItems().filter(i=>i.wantedByMe);if(own.length)list.append(rfPublicCatalogTable('Мои желаемые предметы',own.map(x=>rfPublicCatalogRow(x))));else list.append((window.RFLocale?.trackText||((x)=>x))(el('p','Отметьте интересующие предметы в каталоге гильдии или аукционов.','muted')));
+ const sel=$('guildWishlistMember'),old=sel.value,members=x.wishlistMembers||[];sel.replaceChildren();const all=(window.RFLocale?.trackText||((x)=>x))(el('option','Все участники'));all.value='';sel.append(all);for(const m of members){const o=el('option',m.nickname+' · '+m.wantedItemIds.length);o.value=m.userId;sel.append(o)}if(members.some(m=>m.userId===old))sel.value=old;else sel.value='';drawMember()
 }
-function wishControls(x){const wrap=el('div'),label=el('label',undefined,'wish-check'),box=el('input');box.type='checkbox';box.checked=!!x.wantedByMe;box.disabled=catalogBusy;box.setAttribute('aria-label','Хочу получить '+rfItemShort(x));label.append(box,el('span','Хочу получить'));wrap.append(label);
+function wishControls(x){const wrap=el('div'),label=el('label',undefined,'wish-check'),box=el('input');box.type='checkbox';box.checked=!!x.wantedByMe;box.disabled=catalogBusy;box.setAttribute('aria-label','Хочу получить '+rfItemShort(x));label.append(box,(window.RFLocale?.trackText||((x)=>x))(el('span','Хочу получить')));wrap.append(label);
  box.onchange=async()=>{const expected=box.checked;box.disabled=true;const ok=await catalogMutate('guildItemWish',{itemId:x.id,want:expected},expected?'Предмет добавлен в список желаемого.':'Предмет убран из списка желаемого.');if(!ok)box.checked=!expected;box.disabled=false};
  const names=x.interested||[];
- if(!names.length)wrap.append(el('p','Хотят получить: 0','hint wish-interested'));
+ if(!names.length)wrap.append((window.RFLocale?.trackText||((x)=>x))(el('p','Хотят получить: 0','hint wish-interested')));
  else{const people=el('details',undefined,'wish-people');people.append(el('summary','Хотят получить: '+names.length));const list=el('div',undefined,'wish-interested');for(const m of names)list.append(memberLink(m.nickname,m.userId));people.append(list);wrap.append(people)}
  return wrap
 }
@@ -38,6 +38,6 @@ const prevRender=renderCatalog;renderCatalog=function(...args){const result=prev
 const prevClear=catalogClear;catalogClear=function(...args){clear();return prevClear(...args)};
 $('ownWishlistRefresh').onclick=()=>loadCatalog();$('guildWishlistRefresh').onclick=()=>loadCatalog();$('guildWishlistMember').onchange=drawMember;
 catalogMessages.INVALID_WISH='Предмет недоступен или архивирован. Обновите каталог.';
-window.RFWishlistProfile=uid=>{if(!currentScope())return null;const p=data?.wishlistMembers?.find(m=>m.userId===uid);if(!p)return null;const section=el('details',undefined,'guild-card');section.append(el('summary','Хочет получить · '+p.wantedItemIds.length));for(const x of memberRows(uid))section.append(itemDetails(x));if(!p.wantedItemIds.length)section.append(el('p','Нет отмеченных предметов.','hint'));return section};
+window.RFWishlistProfile=uid=>{if(!currentScope())return null;const p=data?.wishlistMembers?.find(m=>m.userId===uid);if(!p)return null;const section=el('details',undefined,'guild-card');section.append(el('summary','Хочет получить · '+p.wantedItemIds.length));for(const x of memberRows(uid))section.append(itemDetails(x));if(!p.wantedItemIds.length)section.append((window.RFLocale?.trackText||((x)=>x))(el('p','Нет отмеченных предметов.','hint')));return section};
 if(catalogData)draw(catalogData);else clear();
 })();

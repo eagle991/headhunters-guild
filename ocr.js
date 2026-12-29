@@ -192,12 +192,12 @@
   activeRegionDialog?.();return new Promise(resolve=>{
    const make=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
    const button=(txt,fn)=>{const b=make('button',txt,'compact');b.type='button';b.onclick=fn;return b};
-   const dialog=make('dialog',undefined,'rf-region-dialog'),header=make('h3',names?'Выделите области с позывными':'Выделите области с характеристиками'),desc=make('p','Выберите поле, затем протяните рамку мышью или пальцем по нужному месту снимка. Можно выделять несколько областей.','hint');
+   const dialog=make('dialog',undefined,'rf-region-dialog'),header=(window.RFLocale?.trackText||((x)=>x))(make('h3',names?'Выделите области с позывными':'Выделите области с характеристиками')),desc=(window.RFLocale?.trackText||((x)=>x))(make('p','Выберите поле, затем протяните рамку мышью или пальцем по нужному месту снимка. Можно выделять несколько областей.','hint'));
    const field=make('select');for(const f of fields){const option=make('option',f.label);option.value=f.key;field.append(option)}
    const stage=make('div',undefined,'rf-region-stage'),image=make('img'),box=make('div',undefined,'rf-region-box'),status=make('p','','hint'),actions=make('div',undefined,'guild-actions'),results=make('div',undefined,'rf-region-results');
-   image.alt='Скриншот для выделения области';image.draggable=false;stage.append(image,box);box.hidden=true;
+   (window.RFLocale?window.RFLocale.setAttr(image,"alt",'Скриншот для выделения области'):image.alt='Скриншот для выделения области');image.draggable=false;stage.append(image,box);box.hidden=true;
    const url=URL.createObjectURL(file);image.src=url;let rect=null,start=null,pending=0,ended=false,items=[];
-   const crop=button('Распознать выделенное',async()=>{
+   const crop=(window.RFLocale?.trackText||((x)=>x))(button('Распознать выделенное',async()=>{
     if(!rect||ended||pending)return;
     const picked={...rect},key=field.value,label=fields.find(f=>f.key===key)?.label||key;pending++;crop.disabled=true;apply.disabled=true;status.textContent='Распознаём выбранную область…';
     try{const raw=await readRegion(file,picked,names?'names':'number');if(ended)return;
@@ -205,40 +205,40 @@
      status.textContent=raw?'Проверьте распознанный текст. Можно выделить следующую область.':'Текст не распознан. Введите значение вручную или выделите область повторно.';
     }catch{if(!ended){addResult(key,label,'',picked);status.textContent='Не удалось распознать область. Введите значение вручную или повторите.'}}
     finally{pending--;if(!ended){crop.disabled=!rect;apply.disabled=false}}
-   });
+   }));
    function addResult(key,label,raw,region=null){
     if(!names){const previous=items.find(r=>r.key===key);if(previous){previous.input.value=raw;if(region)previous.region=region;return}}
     const row=make('div',undefined,'rf-region-result'),lab=make('label',label),input=make(names?'textarea':'input');if(names)input.rows=3;else{input.type='text';input.inputMode=decimal?'decimal':'numeric'}input.value=raw;lab.append(input);
-    const item={key,input,region};items.push(item);row.append(lab,button('Убрать',()=>{items=items.filter(x=>x!==item);row.remove()}));results.append(row);
+    const item={key,input,region};items.push(item);row.append(lab,(window.RFLocale?.trackText||((x)=>x))(button('Убрать',()=>{items=items.filter(x=>x!==item);row.remove()})));results.append(row);
    }
    function finish(value){if(ended)return;ended=true;URL.revokeObjectURL(url);if(dialog.open)dialog.close();dialog.remove();if(activeRegionDialog===cancel)activeRegionDialog=null;resolve(value)}
    const cancel=()=>finish(null);activeRegionDialog=cancel;
-   const apply=button('Перенести проверенные значения',()=>{
+   const apply=(window.RFLocale?.trackText||((x)=>x))(button('Перенести проверенные значения',()=>{
     if(pending)return;
     if(names){finish({names:items.flatMap(r=>r.input.value.split(/\r?\n|[,;]+/).map(x=>x.trim()).filter(Boolean))});return}
     const values={};for(const item of items){if(!item.input.value.trim())continue;const n=parseRegionNumber(item.input.value,decimal);if(n===null){status.textContent='Проверьте формат чисел в выделенных полях.';item.input.focus();return}values[item.key]=n}finish({values});
-   });
-   const reset=button('Снять рамку',()=>{rect=null;start=null;box.hidden=true;crop.disabled=true});
-   const manual=button('Ввести значение без OCR',()=>addResult(field.value,fields.find(f=>f.key===field.value)?.label||field.value,''));
+   }));
+   const reset=(window.RFLocale?.trackText||((x)=>x))(button('Снять рамку',()=>{rect=null;start=null;box.hidden=true;crop.disabled=true}));
+   const manual=(window.RFLocale?.trackText||((x)=>x))(button('Ввести значение без OCR',()=>addResult(field.value,fields.find(f=>f.key===field.value)?.label||field.value,'')));
    const coordinate=e=>{const r=image.getBoundingClientRect();return {x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}};
    function paint(a,b){rect={x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(a.x-b.x),h:Math.abs(a.y-b.y)};Object.assign(box.style,{left:rect.x*100+'%',top:rect.y*100+'%',width:rect.w*100+'%',height:rect.h*100+'%'});box.hidden=false}
    stage.onpointerdown=e=>{if(ended||pending||!image.naturalWidth||e.button>0)return;e.preventDefault();start={...coordinate(e),id:e.pointerId};stage.setPointerCapture(e.pointerId);paint(start,start);crop.disabled=true};
    stage.onpointermove=e=>{if(start?.id===e.pointerId)paint(start,coordinate(e))};
    stage.onpointerup=e=>{if(start?.id!==e.pointerId)return;paint(start,coordinate(e));start=null;crop.disabled=rect.w*image.naturalWidth<2||rect.h*image.naturalHeight<2};
    stage.onpointercancel=()=>{start=null;rect=null;box.hidden=true;crop.disabled=true};
-   image.onerror=()=>{status.textContent='Не удалось открыть снимок. Введите значение вручную или отмените.'};
+   image.onerror=()=>{(window.RFLocale?window.RFLocale.setText(status,'Не удалось открыть снимок. Введите значение вручную или отмените.'):status.textContent='Не удалось открыть снимок. Введите значение вручную или отмените.')};
    crop.disabled=true;actions.append(crop,reset,manual);
    // Templates contain only field IDs and normalized rectangles, not screenshots or recognized values.
    // Always explicitly save/load; never select a template automatically.
    if(templateKey&&!window.RF_CONFIG?.demo){
-    const templateName=make('input');templateName.type='text';templateName.maxLength=80;templateName.placeholder='Например: название игры / экран';const templateLabel=make('label','Название игры или шаблона (локально)');templateLabel.append(templateName);actions.append(templateLabel);
-    const storageKey=()=>{const name=templateName.value.trim().normalize('NFKC').toLowerCase();if(!name){status.textContent='Укажите название игры или шаблона.';return null}return 'rfnext.ocr.regions.v1:'+templateKey+':'+name};
-    const saveTemplate=button('Сохранить области на этом устройстве',()=>{
+    const templateName=make('input');templateName.type='text';templateName.maxLength=80;(window.RFLocale?window.RFLocale.setAttr(templateName,"placeholder",'Например: название игры / экран'):templateName.placeholder='Например: название игры / экран');const templateLabel=(window.RFLocale?.trackText||((x)=>x))(make('label','Название игры или шаблона (локально)'));templateLabel.append(templateName);actions.append(templateLabel);
+    const storageKey=()=>{const name=templateName.value.trim().normalize('NFKC').toLowerCase();if(!name){(window.RFLocale?window.RFLocale.setText(status,'Укажите название игры или шаблона.'):status.textContent='Укажите название игры или шаблона.');return null}return 'rfnext.ocr.regions.v1:'+templateKey+':'+name};
+    const saveTemplate=(window.RFLocale?.trackText||((x)=>x))(button('Сохранить области на этом устройстве',()=>{
      const regions=items.filter(x=>x.region).map(x=>({key:x.key,rect:x.region}));
      if(pending||!regions.length||!image.naturalWidth){status.textContent='Сначала выделите и распознайте хотя бы одну область.';return}
      const key=storageKey();if(!key)return;try{localStorage.setItem(key,JSON.stringify({aspect:image.naturalWidth/image.naturalHeight,regions:regions.slice(0,50)}));status.textContent='Области сохранены локально. Снимки и текст не сохраняются.'}catch{status.textContent='Не удалось сохранить шаблон на этом устройстве.'}
-    });
-    const loadTemplate=button('Распознать по сохранённым областям',async()=>{
+    }));
+    const loadTemplate=(window.RFLocale?.trackText||((x)=>x))(button('Распознать по сохранённым областям',async()=>{
      if(pending||ended||!image.naturalWidth)return;
      const key=storageKey();if(!key)return;let t;try{t=JSON.parse(localStorage.getItem(key)||'null')}catch{}
      if(!t||!Array.isArray(t.regions)||!Number.isFinite(t.aspect)||Math.abs(t.aspect/(image.naturalWidth/image.naturalHeight)-1)>.03){status.textContent='Нет сохранённых областей для такого формата снимка. Выделите заново.';return}
@@ -247,11 +247,11 @@
      pending++;crop.disabled=true;apply.disabled=true;status.textContent='Распознаём по выбранному шаблону…';
      try{for(const x of regions){if(ended)return;const label=fields.find(f=>f.key===x.key)?.label||x.key;try{const raw=await readRegion(file,x.rect,names?'names':'number');if(ended)return;addResult(x.key,label,raw,x.rect)}catch{if(!ended)addResult(x.key,label,'',x.rect)}}if(!ended)status.textContent='Проверьте результаты перед переносом. Шаблон не гарантирует совпадение интерфейса.'}
      finally{pending--;if(!ended){crop.disabled=!rect;apply.disabled=false}}
-    });
-    const clearTemplate=button('Забыть сохранённые области',()=>{const key=storageKey();if(!key)return;try{localStorage.removeItem(key);status.textContent='Локальный шаблон удалён.'}catch{status.textContent='Не удалось удалить локальный шаблон.'}});
+    }));
+    const clearTemplate=(window.RFLocale?.trackText||((x)=>x))(button('Забыть сохранённые области',()=>{const key=storageKey();if(!key)return;try{localStorage.removeItem(key);status.textContent='Локальный шаблон удалён.'}catch{status.textContent='Не удалось удалить локальный шаблон.'}}));
     actions.append(saveTemplate,loadTemplate,clearTemplate);
-   }const footer=make('div',undefined,'guild-actions');footer.append(apply,button('Отмена',cancel));
-   status.setAttribute('role','status');field.setAttribute('aria-label','Поле распознавания');dialog.append(header,desc);if(!names)dialog.append(field);dialog.append(stage,actions,status,results,footer);dialog.addEventListener('cancel',e=>{e.preventDefault();cancel()});document.body.append(dialog);dialog.showModal();
+   }const footer=make('div',undefined,'guild-actions');footer.append(apply,(window.RFLocale?.trackText||((x)=>x))(button('Отмена',cancel)));
+   status.setAttribute('role','status');(window.RFLocale?window.RFLocale.setAttr(field,'aria-label','Поле распознавания'):field.setAttribute('aria-label','Поле распознавания'));dialog.append(header,desc);if(!names)dialog.append(field);dialog.append(stage,actions,status,results,footer);dialog.addEventListener('cancel',e=>{e.preventDefault();cancel()});document.body.append(dialog);dialog.showModal();
   });
  }
  window.RFOCR={read,compress,statsPanelScore,cropPreview,readRaid,chooseRegions,readRegion,regionPixels,parseRegionNumber,cancelRegions:()=>activeRegionDialog?.()};

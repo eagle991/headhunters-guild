@@ -49,11 +49,11 @@ function drawRow(x,own=false){
 function drawHistory(){
  const n=scope;if(!n||!view)return;
  const all=view.history||[],mine=all.filter(x=>x.source==='direct'&&x.userId===n.uid);
- for(const id of ['directAwardOwnList']){const list=$(id);list.replaceChildren();for(const x of mine)list.append(drawRow(x,true));if(!mine.length)list.append(el('p','Ручных выдач пока нет.','hint'))}
+ for(const id of ['directAwardOwnList']){const list=$(id);list.replaceChildren();for(const x of mine)list.append(drawRow(x,true));if(!mine.length)list.append((window.RFLocale?.trackText||((x)=>x))(el('p','Ручных выдач пока нет.','hint')))}
  const type=$('directAwardSource').value,q=$('directAwardSearch').value.trim().toLowerCase(),rows=all.filter(x=>(!type||x.source===type)&&(!q||[x.nickname,x.item?.name,itemName(x.item),x.item?.categoryPath].some(v=>String(v||'').toLowerCase().includes(q))));
- const history=$('directAwardHistoryList');history.replaceChildren();for(const x of rows)history.append(drawRow(x));if(!rows.length)history.append(el('p','Выдач по выбранному фильтру нет.','hint'));
+ const history=$('directAwardHistoryList');history.replaceChildren();for(const x of rows)history.append(drawRow(x));if(!rows.length)history.append((window.RFLocale?.trackText||((x)=>x))(el('p','Выдач по выбранному фильтру нет.','hint')));
 }
-function fill(id,items,field,label,selected){const s=$(id);s.replaceChildren();const blank=el('option','Выберите');blank.value='';s.append(blank);for(const x of items){const o=el('option',label(x));o.value=x[field];s.append(o)}if(items.some(x=>x[field]===selected))s.value=selected;else s.value=''}
+function fill(id,items,field,label,selected){const s=$(id);s.replaceChildren();const blank=(window.RFLocale?.trackText||((x)=>x))(el('option','Выберите'));blank.value='';s.append(blank);for(const x of items){const o=el('option',label(x));o.value=x[field];s.append(o)}if(items.some(x=>x[field]===selected))s.value=selected;else s.value=''}
 function render(x){
  const n=scope;if(!n||x.guildId!==n.gid)return;view=x;lastPoll=Date.now();
  for(const id of panelIds)$(id).hidden=id==='directAwardManage'&&!(manager(n.role)&&manager(x.role));drawHistory();
@@ -64,7 +64,7 @@ function render(x){
  fill('directAwardItem',x.items||[],'id',itemName,selectedItem);
  if(draft){$('directAwardCost').value=String(draft.cost);$('directAwardCount').checked=draft.countForMultiplier;status('Есть запрос с неизвестным результатом. Повторите тот же запрос; предмет повторно не выдавайте.')}
  const pending=$('directAwardPending');pending.replaceChildren();$('directAwardPendingSection').hidden=!(x.pending||[]).length;
- for(const p of x.pending||[]){const c=drawRow(p),b=el('button','Завершить сохранение','compact');b.type='button';b.disabled=busy;b.onclick=async()=>{if(!window.confirm('Завершить сохранение ранее подтверждённой выдачи «'+itemName(p.item)+'» игроку '+p.nickname+' ('+money(p.cost)+')? Предмет повторно не выдавайте.'))return;await mutate('guildDirectAwardRetry',{awardId:p.id,confirm:true},false)};c.append(el('p',p.paid?'DKP уже списаны, осталось подтвердить запись.':'Запрос сохранён; завершаем его без повторной выдачи.','hint'),b);pending.append(c)}
+ for(const p of x.pending||[]){const c=drawRow(p),b=(window.RFLocale?.trackText||((x)=>x))(el('button','Завершить сохранение','compact'));b.type='button';b.disabled=busy;b.onclick=async()=>{if(!window.confirm('Завершить сохранение ранее подтверждённой выдачи «'+itemName(p.item)+'» игроку '+p.nickname+' ('+money(p.cost)+')? Предмет повторно не выдавайте.'))return;await mutate('guildDirectAwardRetry',{awardId:p.id,confirm:true},false)};c.append(el('p',p.paid?'DKP уже списаны, осталось подтвердить запись.':'Запрос сохранён; завершаем его без повторной выдачи.','hint'),b);pending.append(c)}
  controls();
 }
 async function load(force=false){
@@ -94,7 +94,7 @@ $('directAwardSearch').oninput=drawHistory;$('directAwardSource').onchange=drawH
 for(const id of refreshIds)$(id).onclick=()=>load(true);
 $('directAwardHistoryOpen').onclick=()=>{$('awardsTab').onclick();$('directAwardHistory').scrollIntoView?.({behavior:'smooth'})};
 window.RFDirectAwardsChanged=()=>{lastPoll=0;if(identity()&&!busy&&!loading)load(true)};
-window.RFDirectProfile=uid=>{if(!view||!scope)return null;const rows=(view.history||[]).filter(x=>x.userId===uid),panel=el('details',undefined,'guild-card');panel.append(el('summary','Полученные предметы ('+rows.length+')'));for(const x of rows)panel.append(drawRow(x,true));if(!rows.length)panel.append(el('p','Выдач пока нет.','hint'));return panel};
+window.RFDirectProfile=uid=>{if(!view||!scope)return null;const rows=(view.history||[]).filter(x=>x.userId===uid),panel=el('details',undefined,'guild-card');panel.append(el('summary','Полученные предметы ('+rows.length+')'));for(const x of rows)panel.append(drawRow(x,true));if(!rows.length)panel.append((window.RFLocale?.trackText||((x)=>x))(el('p','Выдач пока нет.','hint')));return panel};
 const prevAuth=showAuth;showAuth=function(...a){clear();return prevAuth(...a)};
 const prevRender=renderGuilds;renderGuilds=function(...a){const out=prevRender(...a),old=scope;sync();if(scope&&(!old||!same(old,scope)||!view))load(true);return out};
 const prevSwitch=switchDashboardTab;switchDashboardTab=function(...a){const out=prevSwitch(...a);if(['home','character','guild','manage','auctions','awards'].includes(a[0])&&identity())load(a[0]==='awards');return out};

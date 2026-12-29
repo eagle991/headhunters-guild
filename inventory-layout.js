@@ -16,7 +16,7 @@ function draw(){
  const ts=$('inventoryLayoutTabs');ts.replaceChildren();tabs.forEach((t,i)=>{
   const row=el('article',undefined,'guild-card'),actions=el('div',undefined,'guild-actions'),name=el('input');name.value=t.name;name.maxLength=60;name.required=true;name.disabled=busy;name.setAttribute('aria-label','Название вкладки');name.oninput=()=>{t.name=name.value;update();drawAssignments()};
   const up=button('↑',()=>move(i,-1)),down=button('↓',()=>move(i,1));up.disabled=busy||i===0;down.disabled=busy||i===tabs.length-1;up.setAttribute('aria-label','Выше');down.setAttribute('aria-label','Ниже');
-  actions.append(up,down,button(t.status==='active'?'Архивировать':'Восстановить',()=>{t.status=t.status==='active'?'archived':'active';update();draw()}));
+  actions.append(up,down,(window.RFLocale?.trackText||((x)=>x))(button(t.status==='active'?'Архивировать':'Восстановить',()=>{t.status=t.status==='active'?'archived':'active';update();draw()})));
   row.append(name,el('p',t.status==='active'?'Активная вкладка':'Архив · назначенные слоты попадут в «Другие»','hint'),actions);ts.append(row)
  });
  if(!tabs.length)ts.append(el('p','Добавьте собственную вкладку или перенесите текущую компоновку.','hint'));
@@ -25,17 +25,39 @@ function draw(){
 function drawAssignments(){
  const root=$('inventoryLayoutAssignments');root.replaceChildren();if(!view)return;
  const available=view.available||{slots:[],categories:[]};
- const records=[...available.slots.map(x=>({kind:'slot',key:x.key,label:x.label})),...available.categories.map(x=>({kind:'category',key:x.id,label:x.path+(x.effectiveStatus==='archived'?' · архив':'')}))];
- for(const a of assignments)if(!records.some(x=>x.kind===a.kind&&x.key===a.key))records.push({kind:a.kind,key:a.key,label:'Недоступная запись · '+a.key});
- const wrap=el('div',undefined,'home-dkp-table-wrap'),table=el('table',undefined,'home-dkp-table'),head=el('thead'),header=el('tr'),body=el('tbody');for(const x of ['Тип','Слот / категория','Вкладка'])header.append(el('th',x));head.append(header);table.append(head,body);wrap.append(table);
- for(const x of records){const row=el('tr'),cell=el('td'),sel=el('select');sel.setAttribute('aria-label','Вкладка: '+x.label);sel.append(op('','Другие / не назначено'),...tabs.map(t=>op(t.id,(t.name||'Без названия')+(t.status==='archived'?' · архив':''))));
-  sel.value=assignments.find(a=>a.kind===x.kind&&a.key===x.key)?.tabId||'';sel.disabled=busy;sel.onchange=()=>{assignments=assignments.filter(a=>a.kind!==x.kind||a.key!==x.key);if(sel.value)assignments.push({kind:x.kind,key:x.key,tabId:sel.value});update()};cell.append(sel);row.append(el('td',x.kind==='slot'?'Слот':'Категория'),el('td',x.label),cell);body.append(row)}
- if(!records.length)root.append(el('p','Сначала добавьте предметы и категории в каталог.','hint'));else root.append(wrap)
+ const showArchive=$('inventoryLayoutShowArchive').checked;
+ const records=[...available.slots.map(x=>({kind:'slot',key:x.key,label:x.label,status:x.status||'active',revision:x.revision||'legacy',catalogBound:x.catalogBound})),...available.categories.map(x=>({kind:'category',key:x.id,label:x.path,status:x.status,effectiveStatus:x.effectiveStatus,assignedCount:x.assignedCount||0,childCount:x.childCount||0,parentId:x.parentId}))];
+ for(const a of assignments)if(!records.some(x=>x.kind===a.kind&&x.key===a.key))records.push({kind:a.kind,key:a.key,label:'Недоступная запись · '+a.key,status:'missing'});
+ const parents=$('inventoryLayoutCategoryParent'),chosen=parents.value;parents.replaceChildren((window.RFLocale?.trackText||((x)=>x))(op('','Корневая категория')),...available.categories.filter(c=>c.effectiveStatus==='active').map(c=>op(c.id,c.path)));parents.value=available.categories.some(c=>c.id===chosen&&c.effectiveStatus==='active')?chosen:'';
+ const shown=records.filter(x=>showArchive||x.status==='active'&&x.effectiveStatus!=='archived');
+ const wrap=el('div',undefined,'home-dkp-table-wrap'),table=el('table',undefined,'home-dkp-table'),head=el('thead'),header=el('tr'),body=el('tbody');for(const x of ['Тип','Слот / категория','Вкладка','Действия'])header.append(el('th',x));head.append(header);table.append(head,body);wrap.append(table);
+ for(const x of shown){const row=el('tr'),cell=el('td'),actions=el('td'),sel=el('select');sel.setAttribute('aria-label','Вкладка: '+x.label);sel.append(op('','Другие / не назначено'),...tabs.map(t=>op(t.id,(t.name||'Без названия')+(t.status==='archived'?' · архив':''))));
+  sel.value=assignments.find(a=>a.kind===x.kind&&a.key===x.key)?.tabId||'';sel.disabled=busy||x.status!=='active'||x.effectiveStatus==='archived';sel.onchange=()=>{assignments=assignments.filter(a=>a.kind!==x.kind||a.key!==x.key);if(sel.value)assignments.push({kind:x.kind,key:x.key,tabId:sel.value});update()};cell.append(sel);
+  if(x.status!=='missing')actions.append((window.RFLocale?.trackText||((x)=>x))(button('Переименовать',()=>{const name=prompt('Новое название '+(x.kind==='slot'?'слота':'категории'),x.kind==='slot'?x.label:x.label.split(' / ').at(-1));if(!name?.trim())return;if(x.kind==='slot')changeEntity('guildInventorySlotRename',{key:x.key,name:name.trim(),expectedRevision:x.revision,confirm:true});else changeEntity('guildCategorySave',{id:x.key,name:name.trim(),parentId:x.parentId||null})})));
+  if(x.status==='missing'){actions.append((window.RFLocale?.trackText||((x)=>x))(button('Убрать назначение',()=>{assignments=assignments.filter(a=>a.kind!==x.kind||a.key!==x.key);update();drawAssignments()})))}
+  else if(x.kind==='slot'){
+   const archived=x.status==='archived';actions.append((window.RFLocale?.trackText||((x)=>x))(button(archived?'Восстановить':'Удалить из распределения',()=>{if(confirm(archived?'Восстановить слот?':'Архивировать слот? Существующие предметы и заточка сохранятся, занятый слот попадёт в «Другие».'))changeEntity('guildInventorySlotStatus',{key:x.key,active:archived,expectedRevision:x.revision,confirm:true})})))
+  }else if(x.status==='archived'){actions.append((window.RFLocale?.trackText||((x)=>x))(button('Восстановить',()=>{if(confirm('Восстановить категорию?'))changeEntity('guildCategoryStatus',{id:x.key,active:true})})));if(!x.assignedCount&&!x.childCount)actions.append((window.RFLocale?.trackText||((x)=>x))(button('Удалить',()=>{if(confirm('Удалить пустую категорию?'))changeEntity('guildCategoryDelete',{id:x.key,confirm:true})})))}
+  else if(x.assignedCount||x.childCount){actions.append((window.RFLocale?.trackText||((x)=>x))(button('Удалить из распределения',()=>{if(confirm('Архивировать категорию? Предметы и дочерние ветки сохранятся.'))changeEntity('guildCategoryStatus',{id:x.key,active:false})})))}
+  else actions.append((window.RFLocale?.trackText||((x)=>x))(button('Удалить',()=>{if(confirm('Удалить пустую категорию? История сохранится.'))changeEntity('guildCategoryDelete',{id:x.key,confirm:true})})));
+  row.append(el('td',x.kind==='slot'?'Слот':'Категория'),el('td',x.label+(x.status==='archived'||x.effectiveStatus==='archived'?' · архив':'')),cell,actions);body.append(row)}
+ if(!shown.length)root.append(el('p','Сначала добавьте предметы и категории в каталог.','hint'));else root.append(wrap)
 }
+async function changeEntity(action,payload){
+ const n=scope;if(!view?.canEdit||busy||loading||!same(n,identity()))return;
+ if(dirty){status('Сначала сохраните или сбросьте черновик компоновки.',true);return}
+ const r=++seq;busy=true;controls();status('Сохраняем…');
+ try{await api(action,{...payload,token:token(),guildId:n.gid});if(r!==seq||!same(n,identity()))return;const x=await api('guildInventoryLayoutGet',{token:token(),guildId:n.gid});if(r===seq&&same(n,identity())){busy=false;paint(x);status('Сохранено.');loadCatalog(true)}}
+ catch(e){if(r===seq&&same(n,identity()))status(({INV_SLOT_EXISTS:'Такой слот уже существует, возможно в архиве.',INV_SLOT_LIMIT:'Достигнут лимит слотов.',CATEGORY_EXISTS:'Такая категория уже существует.',CATEGORY_NOT_EMPTY:'В категории есть предметы или ветки. Можно архивировать.',CATEGORY_ARCHIVED:'Сначала восстановите родительскую категорию.',INV_LAYOUT_CHANGED:'Данные изменились. Обновите список.',FORBIDDEN:'Недостаточно прав.'})[e?.code]||'Не удалось сохранить. Обновите список.',true)}
+ finally{if(r===seq){busy=false;controls()}}
+}
+$('inventoryLayoutShowArchive').onchange=drawAssignments;
+$('inventoryLayoutSlotAdd').onclick=()=>{const name=$('inventoryLayoutSlotName').value.trim();if(name&&confirm('Создать слот «'+name+'»?'))changeEntity('guildInventorySlotCreate',{name,confirm:true})};
+$('inventoryLayoutCategoryAdd').onclick=()=>{const name=$('inventoryLayoutCategoryName').value.trim();if(name&&confirm('Создать категорию «'+name+'»?'))changeEntity('guildCategorySave',{name,parentId:$('inventoryLayoutCategoryParent').value||null})};
 function legacyDefaults(){
  if(!view||view.configured)return;const groups=new Map(),add=(group,key)=>{if(!groups.has(group))groups.set(group,[]);groups.get(group).push(key)};
- if(catalogData?.guildId===scope.gid&&catalogData.equipment?.slots){for(const [group,slots] of gearGroupOrder(catalogData))for(const slot of slots)add(group,slot.key)}
- else for(const slot of view.available.slots||[])add(gearSlotFallback(slot.label),slot.key);
+ if(catalogData?.guildId===scope.gid&&catalogData.equipment?.slots){for(const [group,slots] of gearGroupOrder(catalogData))for(const slot of slots)if(slot.status!=='archived')add(group,slot.key)}
+ else for(const slot of view.available.slots||[])if(slot.status!=='archived')add(gearSlotFallback(slot.label),slot.key);
  tabs=[];assignments=[];for(const [name,keys] of groups){const id=newId();tabs.push({id,name,status:'active'});for(const key of keys)assignments.push({kind:'slot',key,tabId:id})}update();draw()
 }
 function paint(x){view=x;tabs=x.tabs.map(t=>({...t}));assignments=x.assignments.map(a=>({...a}));dirty=false;$('inventoryLayoutOrigin').textContent=x.configured?'Ваша собственная компоновка действует в инвентаре.':'Сейчас используется прежняя компоновка. При желании перенесите её в конструктор или создайте свои вкладки.';draw()}

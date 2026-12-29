@@ -14,18 +14,18 @@ function sync(){const n=identity();if(!same(n,scope)){if(n||scope)clear();scope=
 function safeUrl(x){try{const u=new URL(x.address);if(u.username||u.password||!(x.kind==='custom'?['http:','https:'].includes(u.protocol):u.protocol==='https:'))return null;if(x.kind==='discord'&&!/^https:\/\/(?:discord\.gg\/[A-Za-z0-9-]+|discord(?:app)?\.com\/invite\/[A-Za-z0-9-]+)\/?$/i.test(x.address))return null;return u.href}catch{return null}}
 async function copy(input){try{if(!navigator.clipboard?.writeText)throw Error();await navigator.clipboard.writeText(input.value);msg('Адрес скопирован.',false,'guildContactsHomeState')}catch{input.focus();input.select?.();msg('Адрес выделен. Скопируйте его вручную.',false,'guildContactsHomeState')}}
 function renderHome(x){const list=$('guildContactsList');list.replaceChildren();for(const c of x.contacts||[]){const row=el('article',undefined,'guild-card'),actions=el('div',undefined,'guild-actions'),address=el('input');address.value=c.address;address.readOnly=true;address.setAttribute('aria-label','Адрес '+c.label);row.append(el('strong',c.label),el('p',c.kind==='custom'?c.typeName:labels[c.kind]||c.kind,'hint'),address);
- const b=el('button','Копировать адрес','compact');b.type='button';b.onclick=()=>copy(address);actions.append(b);
+ const b=(window.RFLocale?.trackText||((x)=>x))(el('button','Копировать адрес','compact'));b.type='button';b.onclick=()=>copy(address);actions.append(b);
  if(c.kind!=='teamspeak'){const url=safeUrl(c);if(url){const a=el('a',c.kind==='discord'?'Открыть Discord':c.kind==='custom'?'Открыть ссылку':'Открыть сайт','compact');a.href=url;a.target='_blank';a.rel='noopener noreferrer';actions.append(a)}}row.append(actions);list.append(row)}
- if(!(x.contacts||[]).length)list.append(el('p','Глава пока не добавил контакты.','hint'));
+ if(!(x.contacts||[]).length)list.append((window.RFLocale?.trackText||((x)=>x))(el('p','Глава пока не добавил контакты.','hint')));
 }
 function controls(){$('guildContactsSave').disabled=busy||!dirty||!view?.canEdit;$('guildContactsAdd').disabled=busy||!view?.canEdit||editRows.length>=20;$('guildContactsRefresh').disabled=busy||loading;$('guildContactsManageRefresh').disabled=busy||loading;for(const row of editRows)for(const e of row.controls||[])e.disabled=busy}
 function dirtyNow(){dirty=true;controls()}
 function drawEditor(){const list=$('guildContactsEditRows');list.replaceChildren();let index=0;const bulkContacts=[];for(const row of editRows){
- const card=el('article',undefined,'guild-card guild-contact-edit'),kind=el('select'),label=el('input'),address=el('input'),remove=el('button','Удалить контакт','compact');
+ const card=el('article',undefined,'guild-card guild-contact-edit'),kind=el('select'),label=el('input'),address=el('input'),remove=(window.RFLocale?.trackText||((x)=>x))(el('button','Удалить контакт','compact'));
  for(const [k,v] of Object.entries(labels)){if(k==='custom')continue;const o=el('option',v);o.value=k;kind.append(o)}
  const suggestions=[...new Set([...customContactSuggestions,...editRows.filter(x=>x.kind==='custom'&&x.typeName).map(x=>x.typeName)])];
  for(const type of suggestions){const o=el('option',type);o.value='custom:'+type;kind.append(o)}
- const own=el('option','Свой вариант');own.value='custom';kind.append(own);
+ const own=(window.RFLocale?.trackText||((x)=>x))(el('option','Свой вариант'));own.value='custom';kind.append(own);
  kind.value=row.kind==='custom'&&suggestions.includes(row.typeName)?'custom:'+row.typeName:row.kind;
  const customName=el('input'),datalist=el('datalist');datalist.id='guildContactTypeHints-'+(++index);customName.setAttribute('list',datalist.id);
  for(const type of suggestions){const o=el('option',type);o.value=type;datalist.append(o)}

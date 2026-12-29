@@ -1573,3 +1573,6 @@ img:is(.catalog-icon,.hero-guild-icon,.guild-icon,.rf-gear-item-icon,.gear-inven
 #characterOverviewPane .rf-character-stat-card{display:grid;gap:4px;text-align:center;padding:10px 4px;min-width:0;border:1px solid var(--line);border-radius:5px}
 #characterOverviewPane .rf-character-stat-card>span{color:var(--muted);font-size:11px;overflow-wrap:anywhere;line-height:1.2}
 #characterOverviewPane .rf-character-stat-card>strong{font-size:clamp(15px,2.4vw,21px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.2}
+
+/* Language choice remains independent of guild and theme. */
+.rf-language-control{display:flex;align-items:center;gap:.35rem;margin:0;font-size:.75rem;white-space:nowrap;max-width:100%}.rf-language-control select{width:auto;min-width:5.5rem;max-width:100%;margin:0;padding:.3rem .5rem;font-size:.84rem}.top-actions{flex-wrap:wrap;justify-content:flex-end;min-width:0}@media(max-width:540px){.rf-language-control span{display:none}.rf-language-control select{min-width:4.7rem;font-size:.78rem}}

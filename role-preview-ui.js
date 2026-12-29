@@ -3,12 +3,12 @@
 const nav=$('adminManagementTab')?.parentElement;
 if(!nav)return;
 const roles=[['guest','Гость'],['player','Игрок'],['officer','Офицер / модератор'],['leader','Глава гильдии']];
-const btn=el('button','Просмотр ролей','compact');btn.type='button';btn.id='adminRolePreview';btn.setAttribute('aria-haspopup','dialog');nav.append(btn);
+const btn=(window.RFLocale?.trackText||((x)=>x))(el('button','Просмотр ролей','compact'));btn.type='button';btn.id='adminRolePreview';btn.setAttribute('aria-haspopup','dialog');nav.append(btn);
 const dialog=el('dialog',undefined,'role-preview-dialog');dialog.setAttribute('aria-labelledby','rolePreviewTitle');
-const head=el('div',undefined,'role-preview-head'),title=el('h3','Предпросмотр сайта');title.id='rolePreviewTitle';
-const close=el('button','Выйти из предпросмотра ×','compact');close.type='button';head.append(title,close);
-const info=el('p','Это демонстрация интерфейса на вымышленных данных. Ваш аккаунт и реальные права не меняются. Запись в базу отключена.','hint');
-const tabs=el('div',undefined,'role-preview-tabs');tabs.setAttribute('aria-label','Выберите роль');const frame=el('iframe',undefined,'role-preview-frame');frame.title='Предпросмотр интерфейса выбранной роли';frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');
+const head=el('div',undefined,'role-preview-head'),title=(window.RFLocale?.trackText||((x)=>x))(el('h3','Предпросмотр сайта'));title.id='rolePreviewTitle';
+const close=(window.RFLocale?.trackText||((x)=>x))(el('button','Выйти из предпросмотра ×','compact'));close.type='button';head.append(title,close);
+const info=(window.RFLocale?.trackText||((x)=>x))(el('p','Это демонстрация интерфейса на вымышленных данных. Ваш аккаунт и реальные права не меняются. Запись в базу отключена.','hint'));
+const tabs=el('div',undefined,'role-preview-tabs');(window.RFLocale?window.RFLocale.setAttr(tabs,'aria-label','Выберите роль'):tabs.setAttribute('aria-label','Выберите роль'));const frame=el('iframe',undefined,'role-preview-frame');(window.RFLocale?window.RFLocale.setAttr(frame,"title",'Предпросмотр интерфейса выбранной роли'):frame.title='Предпросмотр интерфейса выбранной роли');frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');
 const roleButtons=new Map();
 function select(role){
  if(current?.role!=='admin'||!roleButtons.has(role))return;

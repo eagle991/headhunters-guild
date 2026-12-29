@@ -10,7 +10,7 @@ const errors={CORRECTION_UNAVAILABLE:'Корректировка сейчас н
 function winner(w,kind){if(!w)return 'Нет подтверждаемого победителя';const extra=kind==='auction'?(typeof w.amount==='number'?' · ставка '+num(w.amount)+' DKP':'')+(typeof w.cost==='number'?' · к списанию '+num(w.cost)+' DKP':''):(typeof w.value==='number'?' · бросок '+num(w.value):'')+(typeof w.round==='number'?' · тур '+w.round:'');return String(w.nickname||'Участник')+extra}
 function active(){return context&&same(context.scope,identity())&&modal.open}
 function invalidate(){proposal=null;$('lootCorrectionPreviewRows').replaceChildren();$('lootCorrectionApply').hidden=true;$('lootCorrectionApply').disabled=true}
-function reset(){revision++;context=null;busy=false;invalidate();$('lootCorrectionTarget').replaceChildren();$('lootCorrectionReason').value='';$('lootCorrectionPanelTitle').textContent='Корректировка результата';state('')}
+function reset(){revision++;context=null;busy=false;invalidate();$('lootCorrectionTarget').replaceChildren();$('lootCorrectionReason').value='';(window.RFLocale?window.RFLocale.setText($('lootCorrectionPanelTitle'),'Корректировка результата'):$('lootCorrectionPanelTitle').textContent='Корректировка результата');state('')}
 function close(){reset();if(modal.open)modal.close()}
 function controls(){const okay=active()&&!busy;$('lootCorrectionPreview').disabled=!okay;$('lootCorrectionTarget').disabled=!okay;$('lootCorrectionReason').disabled=!okay;$('lootCorrectionApply').disabled=!okay||!proposal}
 function open(kind,record,ops){
@@ -26,13 +26,13 @@ function paint(x){
  const list=$('lootCorrectionPreviewRows'),kind=context.kind;list.replaceChildren();
  list.append(el('p','Участник: '+x.nickname,'hint'),el('p','Причина: '+x.reason,'hint'));
  if(x.mode==='history'){
-  list.append(el('strong','Фактическая выдача: '+winner(x.beforeWinner,kind)),el('p','Получатель и DKP не изменятся. Будет добавлена только историческая отметка.','hint'));
+  list.append(el('strong','Фактическая выдача: '+winner(x.beforeWinner,kind)),(window.RFLocale?.trackText||((x)=>x))(el('p','Получатель и DKP не изменятся. Будет добавлена только историческая отметка.','hint')));
  }else{
   list.append(el('p','До корректировки: '+winner(x.beforeWinner,kind)),el('strong','После корректировки: '+winner(x.afterWinner,kind)));
   if(kind==='auction'&&Number.isInteger(x.excludedBidCount))list.append(el('p','Исключается ставок: '+x.excludedBidCount,'hint'));
-  if(kind==='dice'&&x.afterStatus==='open'){list.append(el('p','Сервер откроет новый тур между указанными претендентами.','hint'));for(const p of x.nextRoundEligible||[])list.append(el('p',p.nickname,'hint'))}
-  if(kind==='dice'&&x.afterStatus==='empty')list.append(el('p','После исключения нет действующих претендентов.','hint'));
-  list.append(el('p','Предмет пока не выдан. Корректировка не списывает DKP за выдачу.','hint'));
+  if(kind==='dice'&&x.afterStatus==='open'){list.append((window.RFLocale?.trackText||((x)=>x))(el('p','Сервер откроет новый тур между указанными претендентами.','hint')));for(const p of x.nextRoundEligible||[])list.append(el('p',p.nickname,'hint'))}
+  if(kind==='dice'&&x.afterStatus==='empty')list.append((window.RFLocale?.trackText||((x)=>x))(el('p','После исключения нет действующих претендентов.','hint')));
+  list.append((window.RFLocale?.trackText||((x)=>x))(el('p','Предмет пока не выдан. Корректировка не списывает DKP за выдачу.','hint')));
  }
  $('lootCorrectionApply').textContent=x.mode==='history'?'Подтвердить историческую пометку':'Подтвердить исключение';$('lootCorrectionApply').hidden=false
 }
@@ -55,7 +55,7 @@ $('lootCorrectionTarget').onchange=$('lootCorrectionReason').oninput=()=>{if(!bu
 function notes(root,kind,record){
  const c=record.correction;if(!c)return;
  if(c.winnerExcluded===true&&['settled','delivered'].includes(record.status))root.append(el('p','Фактический получатель помечен как исключённый из исторического результата. Предмет и DKP не изменены.','loot-correction-mark'));
- if(c.entries?.length){const list=el('details',undefined,'loot-correction-history');list.append(el('summary','Корректировки ('+c.entries.length+')'));for(const x of c.entries){const row=el('div',undefined,'loot-correction-entry');row.append(el('strong',x.nickname||'Участник'),el('p',(x.mode==='history'?'Историческая пометка':'Исключён до выдачи')+' · '+date(x.at),'hint'),el('p','Причина: '+x.reason,'hint'));if(x.mode==='pending')row.append(el('p','После: '+winner(x.afterWinner,kind),'hint'));else row.append(el('p','Фактическая выдача и DKP сохранены.','hint'));list.append(row)}root.append(list)}
+ if(c.entries?.length){const list=el('details',undefined,'loot-correction-history');list.append(el('summary','Корректировки ('+c.entries.length+')'));for(const x of c.entries){const row=el('div',undefined,'loot-correction-entry');row.append(el('strong',x.nickname||'Участник'),el('p',(x.mode==='history'?'Историческая пометка':'Исключён до выдачи')+' · '+date(x.at),'hint'),el('p','Причина: '+x.reason,'hint'));if(x.mode==='pending')row.append(el('p','После: '+winner(x.afterWinner,kind),'hint'));else row.append((window.RFLocale?.trackText||((x)=>x))(el('p','Фактическая выдача и DKP сохранены.','hint')));list.append(row)}root.append(list)}
 }
 window.RFLootCorrection={mount(root,kind,record,ops){notes(root,kind,record);const n=identity(),c=record.correction;if(!n||ops.guildId!==n.gid||ops.role!==n.role||c?.canCorrect!==true||!['pending','history'].includes(c.mode)||!(c.participants||[]).some(p=>!p.excluded))return null;const b=el('button',c.mode==='history'?'Историческая пометка':'Исключить участника','compact loot-correction-action');b.type='button';b.disabled=!!ops.isBusy?.();b.onclick=()=>open(kind,record,ops);root.append(b);return b}};
 const priorClear=catalogClear;catalogClear=function(...a){if(modal.open)close();return priorClear(...a)};

@@ -22,9 +22,9 @@ function render(x){
  if($('guildAbsenceTo').value&&$('guildAbsenceTo').value<x.today)$('guildAbsenceTo').value='';
  const own=$('guildAbsenceOwn'),list=$('guildAbsenceNotices');own.replaceChildren();list.replaceChildren();
  for(const a of x.own||[]){const c=el('article',undefined,'guild-card'),label=a.cancelledAt?'Отменено':a.to<x.today?'Завершено':x.enabled?'Объявлено':'Объявлено · учёт будущих пропусков отключён';
-  c.append(el('strong',interval(a)),el('p',label,'hint'));if(a.canCancel){const b=el('button','Отменить будущую часть','compact');b.type='button';b.disabled=busy;b.onclick=()=>{if(!window.confirm('Отменить оставшееся отсутствие? Уже прошедшие рейды не изменятся.'))return;mutate('guildAbsenceCancel',{id:a.id},'Будущая часть отсутствия отменена.')};c.append(b)}own.append(c)}
- if(!(x.own||[]).length)own.append(el('p','Вы ещё не предупреждали об отсутствии.','hint'));
- if(manager(member)){for(const a of x.notices||[]){const c=el('article',undefined,'guild-card');c.append(typeof memberLink==='function'?memberLink(a.nickname,a.userId):el('strong',a.nickname),el('p',interval(a),'muted'));list.append(c)}if(!(x.notices||[]).length)list.append(el('p','Предстоящих отсутствий нет.','hint'))}
+  c.append(el('strong',interval(a)),el('p',label,'hint'));if(a.canCancel){const b=(window.RFLocale?.trackText||((x)=>x))(el('button','Отменить будущую часть','compact'));b.type='button';b.disabled=busy;b.onclick=()=>{if(!window.confirm('Отменить оставшееся отсутствие? Уже прошедшие рейды не изменятся.'))return;mutate('guildAbsenceCancel',{id:a.id},'Будущая часть отсутствия отменена.')};c.append(b)}own.append(c)}
+ if(!(x.own||[]).length)own.append((window.RFLocale?.trackText||((x)=>x))(el('p','Вы ещё не предупреждали об отсутствии.','hint')));
+ if(manager(member)){for(const a of x.notices||[]){const c=el('article',undefined,'guild-card');c.append(typeof memberLink==='function'?memberLink(a.nickname,a.userId):el('strong',a.nickname),el('p',interval(a),'muted'));list.append(c)}if(!(x.notices||[]).length)list.append((window.RFLocale?.trackText||((x)=>x))(el('p','Предстоящих отсутствий нет.','hint')))}
  controls();
 }
 async function load(force=false){

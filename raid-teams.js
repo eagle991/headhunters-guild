@@ -1,8 +1,8 @@
 (function(){
 'use strict';
 const anchor=$('guildScheduleHome');if(!anchor)return;
-const panel=el('details',undefined,'guild-card'),summary=el('summary','Отряды и составы рейдов'),status=el('p','','hint'),body=el('div'),refresh=button('Обновить',()=>load());
-panel.hidden=true;panel.append(summary,el('p','Запись на мероприятие — план участия, не подтверждение посещения и не начисление DKP.','hint'),refresh,status,body);anchor.after(panel);
+const panel=el('details',undefined,'guild-card'),summary=(window.RFLocale?.trackText||((x)=>x))(el('summary','Отряды и составы рейдов')),status=el('p','','hint'),body=el('div'),refresh=(window.RFLocale?.trackText||((x)=>x))(button('Обновить',()=>load()));
+panel.hidden=true;panel.append(summary,(window.RFLocale?.trackText||((x)=>x))(el('p','Запись на мероприятие — план участия, не подтверждение посещения и не начисление DKP.','hint')),refresh,status,body);anchor.after(panel);
 let scope=null,view=null,seq=0,busy=false;
 function button(text,handler){const b=el('button',text,'compact');b.type='button';b.onclick=handler;return b}
 function identity(){const m=myGuild();return current?.userId&&m?.guildId?{uid:current.userId,gid:m.guildId,role:m.role,who:current}:null}
@@ -13,29 +13,29 @@ function opt(select,value,text){const o=el('option',text);o.value=value;select.a
 function select(rows,blank){const s=el('select');if(blank!==undefined)opt(s,'',blank);for(const r of rows)opt(s,r[0],r[1]);return s}
 function input(label,value=''){const wrap=el('label',label),i=el('input');i.type='text';i.value=value;wrap.append(i);return [wrap,i]}
 function card(title){const c=el('article',undefined,'guild-card');c.append(el('strong',title));return c}
-function listRoster(c,rows){if(!rows.length)c.append(el('p','Состав пока пуст.','hint'));for(const r of rows)c.append(el('p',r.nickname+' — '+r.label,'hint'))}
+function listRoster(c,rows){if(!rows.length)c.append((window.RFLocale?.trackText||((x)=>x))(el('p','Состав пока пуст.','hint')));for(const r of rows)c.append(el('p',r.nickname+' — '+r.label,'hint'))}
 const answers={yes:'Да',no:'Нет',reserve:'Резерв'};
 function templateEditor(t){const c=card(t?t.name:'Новый шаблон отряда'),[nl,n]=input('Название',t?.name||''),[rl,r]=input('Роли / ранги через запятую',t?.labels.join(', ')||'');n.maxLength=70;r.maxLength=650;c.append(nl,rl,button(t?'Сохранить шаблон':'Создать отряд',()=>mutate('guildTeamSave',{teamId:t?.id,expectedRevision:t?.revision,name:n.value,labels:r.value.split(',').map(x=>x.trim()).filter(Boolean),status:'active'})));
- if(t){c.append(button('Архивировать',()=>{if(window.confirm('Архивировать этот шаблон? Уже назначенные составы сохранятся.'))mutate('guildTeamSave',{teamId:t.id,expectedRevision:t.revision,name:t.name,labels:t.labels,status:'archived'})}));listRoster(c,t.roster);
- const member=select(view.members.map(m=>[m.userId,m.nickname]),'Выберите участника'),label=select(t.labels.map(x=>[x,x]),'Убрать из состава');member.setAttribute('aria-label','Участник');label.setAttribute('aria-label','Роль в отряде');
+ if(t){c.append((window.RFLocale?.trackText||((x)=>x))(button('Архивировать',()=>{if(window.confirm('Архивировать этот шаблон? Уже назначенные составы сохранятся.'))mutate('guildTeamSave',{teamId:t.id,expectedRevision:t.revision,name:t.name,labels:t.labels,status:'archived'})})));listRoster(c,t.roster);
+ const member=select(view.members.map(m=>[m.userId,m.nickname]),'Выберите участника'),label=select(t.labels.map(x=>[x,x]),'Убрать из состава');(window.RFLocale?window.RFLocale.setAttr(member,'aria-label','Участник'):member.setAttribute('aria-label','Участник'));label.setAttribute('aria-label','Роль в отряде');
  member.onchange=()=>{label.value=t.roster.find(r=>r.userId===member.value)?.label||''};
- c.append(member,label,button('Сохранить роль',()=>{if(!member.value){status.textContent='Выберите участника.';return}mutate('guildTeamMemberSet',{teamId:t.id,expectedRevision:t.revision,userId:member.value,expectedMemberRevision:t.memberRevisions[member.value]||null,label:label.value||null})}));
+ c.append(member,label,(window.RFLocale?.trackText||((x)=>x))(button('Сохранить роль',()=>{if(!member.value){status.textContent='Выберите участника.';return}mutate('guildTeamMemberSet',{teamId:t.id,expectedRevision:t.revision,userId:member.value,expectedMemberRevision:t.memberRevisions[member.value]||null,label:label.value||null})})));
  }return c}
-function render(x){view=x;body.replaceChildren();body.append(el('h4','Ближайшие рейды'));
+function render(x){view=x;body.replaceChildren();body.append((window.RFLocale?.trackText||((x)=>x))(el('h4','Ближайшие рейды')));
  for(const o of x.occurrences){const c=card(o.name),key={scheduleId:o.scheduleId,occurrenceAt:o.occurrenceAt,revision:o.revision};c.append(el('p',new Date(o.occurrenceAt).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК','hint'),el('p','Мой ответ: '+(answers[o.myAnswer]||'Не записан')));
- const actions=el('div',undefined,'guild-actions');for(const [v,label] of Object.entries(answers)){const b=button(label,()=>mutate('guildTeamRsvp',{...key,answer:v}));b.setAttribute('aria-pressed',String(o.myAnswer===v));actions.append(b)}c.append(actions);
+ const actions=el('div',undefined,'guild-actions');for(const [v,label] of Object.entries(answers)){const b=button(label,()=>mutate('guildTeamRsvp',{...key,answer:v}));b.setAttribute('aria-pressed',String(o.myAnswer===v));actions.append(b)}if(o.myAnswer)actions.append((window.RFLocale?.trackText||((x)=>x))(button('Отозвать ответ',()=>mutate('guildTeamRsvp',{...key,answer:null}))));c.append(actions);
  for(const [v,label] of Object.entries(answers)){const names=o.responses.filter(r=>r.answer===v).map(r=>r.nickname);c.append(el('p',label+' ('+names.length+'): '+(names.join(', ')||'—'),'hint'))}
  c.append(el('strong',o.plan?'Назначенный отряд: '+o.plan.teamName:'Отряд не назначен'));if(o.plan)listRoster(c,o.plan.roster);
- if(x.canManage){const teams=select(x.templates.map(t=>[t.id,t.name]),'Без отряда');teams.setAttribute('aria-label','Отряд для рейда');teams.value=x.templates.some(t=>t.id===o.plan?.teamId)?o.plan.teamId:'';c.append(teams,button('Назначить текущий состав',()=>{const t=x.templates.find(t=>t.id===teams.value);mutate('guildTeamOccurrenceSet',{...key,teamId:t?.id||null,expectedRevision:t?.revision,expectedRosterRevision:t?.rosterRevision,expectedPlanRevision:o.planRevision})}))}
+ if(x.canManage){const teams=select(x.templates.map(t=>[t.id,t.name]),'Без отряда');(window.RFLocale?window.RFLocale.setAttr(teams,'aria-label','Отряд для рейда'):teams.setAttribute('aria-label','Отряд для рейда'));teams.value=x.templates.some(t=>t.id===o.plan?.teamId)?o.plan.teamId:'';c.append(teams,button('Назначить текущий состав',()=>{const t=x.templates.find(t=>t.id===teams.value);mutate('guildTeamOccurrenceSet',{...key,teamId:t?.id||null,expectedRevision:t?.revision,expectedRosterRevision:t?.rosterRevision,expectedPlanRevision:o.planRevision})}))}
  body.append(c)}
- if(!x.occurrences.length)body.append(el('p','Нет ближайших мероприятий, связанных с шаблоном рейда.','hint'));
- body.append(el('h4','Шаблоны отрядов'));
+ if(!x.occurrences.length)body.append((window.RFLocale?.trackText||((x)=>x))(el('p','Нет ближайших мероприятий, связанных с шаблоном рейда.','hint')));
+ body.append((window.RFLocale?.trackText||((x)=>x))(el('h4','Шаблоны отрядов')));
  if(x.canManage){body.append(templateEditor(null));for(const t of x.templates)body.append(templateEditor(t))}
  else for(const t of x.templates){const c=card(t.name);listRoster(c,t.roster);body.append(c)}
- if(!x.templates.length)body.append(el('p','Отряды ещё не созданы.','hint'));
- const history=x.history.filter(h=>h.teamName);if(history.length){const d=el('details');d.append(el('summary','Отряды в связанных отчётах'));for(const h of history)d.append(el('p',h.name+' · '+h.teamName+' · '+new Date(h.occurrenceAt).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'}),'hint'));body.append(d)}
+ if(!x.templates.length)body.append((window.RFLocale?.trackText||((x)=>x))(el('p','Отряды ещё не созданы.','hint')));
+ const history=x.history.filter(h=>h.teamName);if(history.length){const d=el('details');d.append((window.RFLocale?.trackText||((x)=>x))(el('summary','Отряды в связанных отчётах')));for(const h of history)d.append(el('p',h.name+' · '+h.teamName+' · '+new Date(h.occurrenceAt).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'}),'hint'));body.append(d)}
 }
-async function request(action,payload){const n=scope;if(!n||busy)return;busy=true;const r=++seq;status.textContent='Загрузка…';refresh.disabled=true;try{const x=await api(action,{token:token(),guildId:n.gid,...payload});if(r===seq&&same(n,identity())&&x.guildId===n.gid){render(x);status.textContent=action==='guildTeamList'?'':'Сохранено.'}}
+async function request(action,payload){const n=scope;if(!n||busy)return;busy=true;const r=++seq;(window.RFLocale?window.RFLocale.setText(status,'Загрузка…'):status.textContent='Загрузка…');refresh.disabled=true;try{const x=await api(action,{token:token(),guildId:n.gid,...payload});if(r===seq&&same(n,identity())&&x.guildId===n.gid){render(x);status.textContent=action==='guildTeamList'?'':'Сохранено.'}}
  catch(e){if(r===seq&&same(n,identity()))status.textContent=({TEAM_CHANGED:'Состав изменился. Обновите список.',TEAM_OCCURRENCE_CHANGED:'Мероприятие изменилось или уже началось. Обновите список.',TEAM_ROLE_IN_USE:'Роль используется. Сначала измените назначения участников.',TEAM_INVALID:'Проверьте название, роли и выбранного участника.',FORBIDDEN:'Недостаточно прав.'})[e?.code]||'Не удалось выполнить действие. Обновите список.'}
  finally{if(r===seq){busy=false;refresh.disabled=false}}}
 function load(){if(sync()&&panel.open)request('guildTeamList',{})}
