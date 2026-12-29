@@ -1,7 +1,7 @@
 /* Locale is a display-only setting. No API calls, no translation of user content. */
 (function(){
 'use strict';
-const dictionary=window.RF_LOCALE_DICT||{},languages=['ru','en','de','fr'],idx={en:0,de:1,fr:2},records=new Set(),textRecords=new WeakMap(),attrRecords=new WeakMap();
+const dictionary=window.RF_LOCALE_DICT||{},languages=['ru','en','de','fr'],idx={en:0,de:1,fr:2},records=new Set(),textRecords=new WeakMap(),attrRecords=new WeakMap(),formattedRecords=new WeakMap();
 let active='ru',account=null,pending=null;
 const prefix='dkp.locale.v1.'+(location.pathname.endsWith('/role-preview.html')?'preview.':'');
 const selector=document.getElementById('rfLanguage');
@@ -11,8 +11,119 @@ function write(store,key,x){try{window[store].setItem(prefix+key,x)}catch{}}
 function remove(store,key){try{window[store].removeItem(prefix+key)}catch{}}
 function lookup(raw){const key=String(raw).trim();return Object.prototype.hasOwnProperty.call(dictionary,key)?dictionary[key]:null}
 function translate(raw,lang=active){if(typeof raw!=='string'||lang==='ru')return raw;const entry=lookup(raw);if(!entry)return raw;return raw.replace(/^(\s*)([\s\S]*?)(\s*)$/,(all,left,middle,right)=>left+entry[idx[lang]]+right)}
-function paint(r){const value=r.read();if(value!==r.last&&value!==r.raw){records.delete(r);return}const next=translate(r.raw);if(value!==next)r.write(next);r.last=next}
+function paint(r){const value=r.read();if(value!==r.last&&value!==r.raw){records.delete(r);return}const next=r.format?format(r.format,r.args):translate(r.raw);if(value!==next)r.write(next);r.last=next}
 function add(r){records.add(r);paint(r)}
+const tags={ru:'ru-RU',en:'en-GB',de:'de-DE',fr:'fr-FR'};
+const msg={
+ pendingItems:['{0} предметов ожидают выдачи','{0} items awaiting delivery','{0} Gegenstände warten auf Vergabe','{0} objets en attente d’attribution'],
+ unread:['Уведомления: {0} непрочитанных','Notifications: {0} unread','Benachrichtigungen: {0} ungelesen','Notifications : {0} non lues'],
+ readHistory:['Прочитанные уведомления ({0})','Read notifications ({0})','Gelesene Benachrichtigungen ({0})','Notifications lues ({0})'],
+ deliveryHistory:['Показать все выдачи ({0})','Show all deliveries ({0})','Alle Vergaben anzeigen ({0})','Afficher toutes les attributions ({0})'],
+ collapseHistory:['Свернуть историю','Collapse history','Verlauf einklappen','Réduire l’historique'],
+ recipient:['Получатель: {0}','Recipient: {0}','Empfänger: {0}','Bénéficiaire : {0}'],
+ pendingPrize:['Ваш выигрыш · ожидает выдачи','Your prize · awaiting delivery','Dein Gewinn · Vergabe ausstehend','Votre gain · attribution en attente'],
+ pending:['Ожидает выдачи','Awaiting delivery','Vergabe ausstehend','En attente d’attribution'],
+ delivered:['Выдан','Delivered','Vergeben','Attribué'],
+ openDraw:['К розыгрышу','Open draw','Zur Auslosung','Voir le tirage'],
+ openDelivery:['К выдаче','Open delivery','Zur Vergabe','Voir l’attribution'],
+ dateMsk:['{0} МСК','{0} MSK','{0} MSK','{0} MSK'],
+ lotDetails:['1 предмет · лот {0} · {1}','1 item · lot {0} · {1}','1 Gegenstand · Los {0} · {1}','1 objet · lot {0} · {1}'],
+ awardDetails:['Получение №{0} · {1} · {2}','Delivery no. {0} · {1} · {2}','Vergabe Nr. {0} · {1} · {2}','Attribution n° {0} · {1} · {2}'],
+ repeatDays:['Повтор: {0} дн.','Repeat: {0} d','Wiederholung: {0} T.','Répétition : {0} j'],
+ repeatWeeks:['Повтор: {0} нед.','Repeat: {0} wk','Wiederholung: {0} Wo.','Répétition : {0} sem.'],
+ repeatMonths:['Повтор: {0} мес.','Repeat: {0} mo','Wiederholung: {0} Mon.','Répétition : {0} mois'],
+ once:['Один раз','Once','Einmal','Une fois'],
+ starts:['Начинается','Starting','Beginnt','Commence'],
+ scheduled:['{0} · {1} МСК · {2}','{0} · {1} MSK · {2}','{0} · {1} MSK · {2}','{0} · {1} MSK · {2}'],
+ report:['{0} · {1}','{0} · {1}','{0} · {1}','{0} · {1}'],
+ notifyMore:['{0} · ещё {1}','{0} · {1} more','{0} · weitere {1}','{0} · encore {1}'],
+ reviewCount:['Заявок на проверку характеристик: {0}','Stat review requests: {0}','Anträge zur Werteprüfung: {0}','Demandes de vérification des caractéristiques : {0}'],
+ reviewOwn:['Из них {0} — ваша заявка. Её проверит другой офицер или глава.','Of these, {0} is your request. Another officer or the leader will review it.','Davon {0} eigener Antrag. Ein anderer Offizier oder die Leitung prüft ihn.','Parmi elles, {0} est votre demande. Un autre officier ou le chef la vérifiera.'],
+ reviewWaiting:['Ожидают подтверждения главы или офицера.','Awaiting confirmation by a leader or officer.','Warten auf Bestätigung durch Leitung oder Offizier.','En attente de confirmation du chef ou d’un officier.'],
+ reviewBusy:['Сервер занят, обновление позже. Последнее известное число: {0}.','Server busy; will refresh later. Last known count: {0}.','Server ausgelastet; Aktualisierung später. Zuletzt bekannter Stand: {0}.','Serveur occupé, actualisation plus tard. Dernier nombre connu : {0}.'],
+ reviewError:['Не удалось обновить счётчик. Последнее известное число: {0}.','Could not update count. Last known count: {0}.','Zähler nicht aktualisiert. Zuletzt bekannter Stand: {0}.','Impossible d’actualiser le compteur. Dernier nombre connu : {0}.'],
+ bidAllowed:['Можно ставить','You can bid','Gebot möglich','Vous pouvez enchérir'],
+ finished:['Завершён','Finished','Beendet','Terminé'],
+ auctionOpen:['Открыт','Open','Offen','Ouvert'],
+ auctionAwait:['Ожидает итогов','Awaiting results','Ergebnis ausstehend','En attente des résultats'],
+ auctionClosed:['Ставки закрыты.','Bidding closed.','Gebote geschlossen.','Enchères closes.'],
+ auctionDenied:['Нет допуска к ставкам.','Not eligible to bid.','Nicht zum Bieten zugelassen.','Non admissible aux enchères.'],
+ auctionNext:['Следующая ставка уже не успеет до окончания.','The next bid cannot be placed before closing.','Das nächste Gebot ist vor Ende nicht mehr möglich.','La prochaine enchère ne pourra pas être placée avant la clôture.'],
+ quote:['{0} × {1} = {2} · остаток {3}','{0} × {1} = {2} · remaining {3}','{0} × {1} = {2} · Rest {3}','{0} × {1} = {2} · restant {3}'],
+ quoteMin:['Минимум для вашей группы {0} · коэффициент ×{1} · доступно для лота {2}','Minimum for your group {0} · multiplier ×{1} · available for lot {2}','Mindestgebot deiner Gruppe {0} · Faktor ×{1} · für Los verfügbar {2}','Minimum pour votre groupe {0} · coefficient ×{1} · disponible pour le lot {2}'],
+ minimum:[' · минимум {0}',' · minimum {0}',' · Minimum {0}',' · minimum {0}'],
+ diceRound:['Тур {0}','Round {0}','Runde {0}','Tour {0}'],
+ diceReroll:['Тур {0} · переброс лидеров','Round {0} · leaders reroll','Runde {0} · Führende würfeln erneut','Tour {0} · relance des premiers'],
+ diceStats:['До {0} · бросили {1} из {2}','Until {0} · {1} of {2} rolled','Bis {0} · {1} von {2} gewürfelt','Jusqu’à {0} · {1} sur {2} ont lancé'],
+ diceWinner:['Победитель: {0} · {1}','Winner: {0} · {1}','Gewinner: {0} · {1}','Gagnant : {0} · {1}'],
+ diceRecipient:['Фактический получатель: {0} · {1}','Actual recipient: {0} · {1}','Tatsächlicher Empfänger: {0} · {1}','Bénéficiaire réel : {0} · {1}'],
+
+};
+const labels={
+ pending:['На проверке','Pending review','In Prüfung','En vérification'],
+ processing:['Подтверждается','Confirming','Wird bestätigt','Confirmation en cours'],
+ approved:['Подтверждён','Confirmed','Bestätigt','Confirmé'],
+ rejected:['Отклонён','Rejected','Abgelehnt','Refusé'],
+ withdrawn:['Отозван','Withdrawn','Zurückgezogen','Retiré'],
+ open:['Идёт розыгрыш','Draw open','Auslosung läuft','Tirage en cours'],
+ awaiting_delivery:msg.pending,delivered:msg.delivered,empty:['Без участников','No participants','Keine Teilnehmer','Aucun participant'],cancelled:['Отменён','Canceled','Storniert','Annulé']
+};
+const notificationPrefixes={
+ raidNew:['Новое мероприятие: ','New event: ','Neues Ereignis: ','Nouvel événement : '],
+ raidSoon:['Скоро мероприятие: ','Upcoming event: ','Baldiges Ereignis: ','Événement imminent : '],
+ outbid:['Вашу ставку перебили: ','You were outbid: ','Du wurdest überboten: ','Votre enchère a été dépassée : '],
+ win:['Вы выиграли: ','You won: ','Du hast gewonnen: ','Vous avez gagné : '],
+ delivery:['Предмет выдан: ','Item delivered: ','Gegenstand vergeben: ','Objet attribué : '],
+};
+const reviewTitles=new Set(['Новая заявка: характеристики','Новая заявка: дополнительные характеристики','Новая заявка: рейд','Новая заявка на вступление']);
+const langIndex=()=>active==='ru'?0:idx[active]+1;
+function word(x){return x[langIndex()]}
+function template(key,a){const row=msg[key];return row?word(row).replace(/\{(\d+)\}/g,(m,i)=>String(a[+i]??'')):''}
+function date(ms,compact=false){const n=new Date(ms);if(!Number.isFinite(n.getTime()))return '—';const opts=compact?{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}:{timeZone:'Europe/Moscow'};return template('dateMsk',[n.toLocaleString(tags[active],opts)])}
+function money(n){return Number.isFinite(Number(n))?Number(n).toLocaleString(tags[active],{maximumFractionDigits:2})+' DKP':'—'}
+function repeat(type,interval){return template(({days:'repeatDays',weeks:'repeatWeeks',months:'repeatMonths'})[type]||'once',[interval])}
+function notifyTitle(type,title){const row=notificationPrefixes[type];if(row&&typeof title==='string'&&title.startsWith(row[0]))return word(row)+title.slice(row[0].length);if(type==='review'&&reviewTitles.has(title))return translate(title);return title}
+function format(key,a=[]){
+ if(key==='literal')return translate(a[0]);
+ if(key==='plainClock')return String(a[0]);
+ if(key==='diceStats')return template(key,[date(a[0]),a[1],a[2]]);
+ if(key==='auctionQuote'){const [amount,factor,cost,left,min,available,hasInput,invalid]=a,fmt=v=>Number(v).toLocaleString(tags[active],{maximumFractionDigits:2});const base=hasInput&&Number.isFinite(cost)?template('quote',[fmt(amount),fmt(factor),money(cost),money(left)]):template('quoteMin',[money(min),fmt(factor),money(available)]);return base+(invalid?template('minimum',[money(min)]):'')}
+
+ if(key==='pendingItems'){
+ const n=Number(a[0]),p=new Intl.PluralRules(tags[active]).select(n),num=Number.isFinite(n)?n.toLocaleString(tags[active]):String(a[0]);
+ if(active==='ru')return num+' '+(p==='one'?'предмет ожидает выдачи':p==='few'?'предмета ожидают выдачи':'предметов ожидают выдачи');
+ if(active==='en')return num+' '+(p==='one'?'item':'items')+' awaiting delivery';
+ if(active==='de')return num+' '+(p==='one'?'Gegenstand wartet':'Gegenstände warten')+' auf Vergabe';
+ return num+' '+(n===1?'objet':'objets')+' en attente d’attribution'
+ }
+ if(key==='date')return date(a[0],a[1]);
+ if(key==='repeat')return repeat(a[0],a[1]);
+ if(key==='managementSchedule')return template('scheduled',[a[0],a[1],repeat(a[2],a[3])]);
+ if(key==='scheduleReport')return template('report',[date(a[0],true),labels[a[1]]?word(labels[a[1]]):a[1]]);
+ if(key==='awardDetails')return template(key,[a[0],date(a[1]),money(a[2])]);
+ if(key==='lotDetails')return template(key,[a[0],money(a[1])]);
+ if(key==='status')return labels[a[0]]?word(labels[a[0]]):a[0];
+ if(key==='notificationTitle')return notifyTitle(a[0],a[1]);
+ if(key==='notificationToast'){const title=notifyTitle(a[0],a[1]);return a[2]>0?template('notifyMore',[title,a[2]]):title}
+ if(key==='countdown'||key==='diceCountdown'){
+  const secs=Math.max(0,Math.ceil(Number(a[0])/1000));if(key==='countdown'&&Number(a[0])<=0)return template('starts',[]);
+  const units=word([['д','ч','мин','сек'],['d','h','min','s'],['T','Std.','Min.','Sek.'],['j','h','min','s']]);
+  if(key==='diceCountdown')return Math.floor(secs/60)+' '+units[2]+' '+String(secs%60).padStart(2,'0')+' '+units[3];
+  const d=Math.floor(secs/86400),h=Math.floor(secs%86400/3600),m=Math.floor(secs%3600/60),s=secs%60;return (d?d+' '+units[0]+' ':'')+(h?h+' '+units[1]+' ':'')+(m?m+' '+units[2]+' ':'')+s+' '+units[3]
+ }
+ return template(key,a)
+}
+// Only explicitly UI-owned format keys; values are copied literally and never retranslated.
+function bindFormat(node,key,args=[],attr=null){
+ const slot=attr||'textContent';let map=formattedRecords.get(node);if(!map){map=new Map();formattedRecords.set(node,map)}
+ // Retire any literal binding for this target before taking explicit format ownership.
+ if(attr){const old=attrRecords.get(node)?.get(attr);if(old)records.delete(old)}else for(const c of node.childNodes||[]){const old=textRecords.get(c);if(old)records.delete(old)}
+ let r=map.get(slot);
+ const get=()=>attr?node.getAttribute(attr):node.textContent,put=x=>{if(attr)node.setAttribute(attr,x);else if(node.childNodes?.length===1&&node.childNodes[0].nodeType===3)node.childNodes[0].data=x;else node.textContent=x};
+ const value=format(key,args);if(get()!==value)put(value);
+ if(r){r.format=key;r.args=Array.from(args);r.raw=value;r.last=value}else{r={node,format:key,args:Array.from(args),raw:value,last:value,read:get,write:put};map.set(slot,r)}records.add(r);return node
+}
+
 function track(node){if(!node||node.nodeType!==3)return;if(!lookup(node.data))return;let existing=textRecords.get(node);if(existing){if(node.data===existing.raw||node.data===existing.last)return;records.delete(existing)}
 const p=node.parentElement;if(!p||p.matches('script,style,textarea,[contenteditable=true]'))return;
 // Keep a literal option's machine value even if its display label is translated.
@@ -29,7 +140,7 @@ function apply(lang){active=valid(lang)?lang:'ru';document.documentElement.lang=
 function keyFor(user){return user&&user.role!=='guest'&&typeof user.userId==='string'&&user.userId.length>0?'account.'+encodeURIComponent(user.userId):null}
 function setAccount(user){const next=keyFor(user);if(next===account)return;account=next;if(account){const chosen=read('localStorage',account)||pending||'ru';pending=null;remove('sessionStorage','pending');write('localStorage',account,chosen);apply(chosen)}else{pending=null;remove('sessionStorage','pending');apply(read('sessionStorage','guest')||'ru')}}
 function choose(lang){if(!valid(lang))return;if(account)write('localStorage',account,lang);else{write('sessionStorage','guest',lang);pending=lang;write('sessionStorage','pending',lang)}apply(lang)}
-window.RFLocale=Object.freeze({translate,trackText,trackTree,trackAttr,setText,setAttr,setHTML,setParts,setAccount,choose,get language(){return active}});
+window.RFLocale=Object.freeze({translate,format,bindFormat,trackText,trackTree,trackAttr,setText,setAttr,setHTML,setParts,setAccount,choose,get language(){return active}});
 // The defer script precedes application rendering: only initial static HTML is scanned.
 pending=read('sessionStorage','pending');trackTree(document.documentElement);apply(read('sessionStorage','guest')||'ru');
 if(selector)selector.addEventListener('change',()=>choose(selector.value));

@@ -14,10 +14,10 @@ function link(id){if(!identity())return;if(typeof window.RFOpenAuctionLot==='fun
 function icon(item){return rfEntityIcon(item,'item','home-auction-icon')}
 function card(item,r,pending){
  const root=el('article',undefined,'guild-card home-auction-row'+(pending?' pending':'')),body=el('div',undefined,'home-auction-item');
- root.append(icon(item));body.append(el('strong',rfItemShort(item)),el('span',pending?'Ожидает выдачи':'Выдан','home-auction-tag'));
- if(pending&&r.nickname)body.append(el('span','Получатель: '+r.nickname));
+ const tag=el('span',pending?'Ожидает выдачи':'Выдан','home-auction-tag');window.RFLocale?.bindFormat?.(tag,pending?'pending':'delivered');root.append(icon(item));body.append(el('strong',rfItemShort(item)),tag);
+ if(pending&&r.nickname){const recipient=el('span','Получатель: '+r.nickname);window.RFLocale?.bindFormat?.(recipient,'recipient',[r.nickname]);body.append(recipient)}
  const detail=(pending?'1 предмет · лот '+String(r.lotId):'Получение №'+(r.awardNumber??'—')+' · '+date(r.confirmedAt))+' · '+money(r.cost);
- body.append(el('span',detail,'hint'));const b=(window.RFLocale?.trackText||((x)=>x))(el('button','К лоту','compact'));b.type='button';b.onclick=()=>link(r.lotId);const owners=window.RFItemOwnersButton?.(item);if(owners)body.append(owners);root.append(body,b);return root
+ const info=el('span',detail,'hint');window.RFLocale?.bindFormat?.(info,pending?'lotDetails':'awardDetails',pending?[String(r.lotId),r.cost]:[r.awardNumber??'—',r.confirmedAt,r.cost]);body.append(info);const b=(window.RFLocale?.trackText||((x)=>x))(el('button','К лоту','compact'));b.type='button';b.onclick=()=>link(r.lotId);const owners=window.RFItemOwnersButton?.(item);if(owners)body.append(owners);root.append(body,b);return root
 }
 function render(x){
  const n=sync();if(!n||!x||x.guildId!==n.gid)return;
@@ -30,9 +30,9 @@ function render(x){
  const done=history.filter(h=>h.status==='completed'&&h.userId===n.uid).sort((a,b)=>Number(b.confirmedAt)-Number(a.confirmedAt));
  for(const h of (expanded?done:done.slice(0,8))){const item=byLot.get(h.lotId)?.item||{id:h.itemId,name:h.itemName,slot:h.slot,tier:h.tier,icon:h.icon??null};mine.append(card(item,h,false))}
  if(!mine.children.length)mine.append((window.RFLocale?.trackText||((x)=>x))(el('p','Выигранных предметов пока нет.','muted')));
- $('homeAuctionMore').hidden=done.length<=8;$('homeAuctionMore').textContent=expanded?'Свернуть историю':'Показать все выдачи ('+done.length+')';
+ $('homeAuctionMore').hidden=done.length<=8;if(window.RFLocale?.bindFormat)window.RFLocale.bindFormat($('homeAuctionMore'),expanded?'collapseHistory':'deliveryHistory',[done.length]);else $('homeAuctionMore').textContent=expanded?'Свернуть историю':'Показать все выдачи ('+done.length+')';
  const canManage=manager(n.role)&&manager(x.role),queue=$('homeAuctionPending');queue.replaceChildren();$('homeAuctionDelivery').hidden=!canManage;
- const count=canManage?pending.length:0;$('homeAuctionBadge').hidden=!count;$('homeAuctionBadge').textContent=count?String(count):'';$('homeAuctionBadge').setAttribute('aria-label',count+' предметов ожидают выдачи');$('homeAuctionPendingCount').textContent=String(count);
+ const count=canManage?pending.length:0;$('homeAuctionBadge').hidden=!count;$('homeAuctionBadge').textContent=count?String(count):'';if(window.RFLocale?.bindFormat)window.RFLocale.bindFormat($('homeAuctionBadge'),'pendingItems',[count],'aria-label');else $('homeAuctionBadge').setAttribute('aria-label',count+' предметов ожидают выдачи');$('homeAuctionPendingCount').textContent=String(count);
  if(canManage){for(const x of pending)queue.append(card(x.item,x.record,true));if(!pending.length)queue.append((window.RFLocale?.trackText||((x)=>x))(el('p','Нет предметов, ожидающих выдачи.','muted')))}
 }
 async function load(force=false){
