@@ -14,7 +14,7 @@ function link(id){if(!identity())return;if(typeof window.RFOpenAuctionLot==='fun
 function icon(item){return rfEntityIcon(item,'item','home-auction-icon')}
 function card(item,r,pending){
  const root=el('article',undefined,'guild-card home-auction-row'+(pending?' pending':'')),body=el('div',undefined,'home-auction-item');
- const tag=el('span',pending?'Ожидает выдачи':'Выдан','home-auction-tag');window.RFLocale?.bindFormat?.(tag,pending?'pending':'delivered');root.append(icon(item));body.append(el('strong',rfItemShort(item)),tag);
+ const tag=(window.RFLocale?.trackText||((x)=>x))(el('span',pending?'Ожидает выдачи':'Выдан','home-auction-tag'));window.RFLocale?.bindFormat?.(tag,pending?'pending':'delivered');root.append(icon(item));body.append(el('strong',rfItemShort(item)),tag);
  if(pending&&r.nickname){const recipient=el('span','Получатель: '+r.nickname);window.RFLocale?.bindFormat?.(recipient,'recipient',[r.nickname]);body.append(recipient)}
  const detail=(pending?'1 предмет · лот '+String(r.lotId):'Получение №'+(r.awardNumber??'—')+' · '+date(r.confirmedAt))+' · '+money(r.cost);
  const info=el('span',detail,'hint');window.RFLocale?.bindFormat?.(info,pending?'lotDetails':'awardDetails',pending?[String(r.lotId),r.cost]:[r.awardNumber??'—',r.confirmedAt,r.cost]);body.append(info);const b=(window.RFLocale?.trackText||((x)=>x))(el('button','К лоту','compact'));b.type='button';b.onclick=()=>link(r.lotId);const owners=window.RFItemOwnersButton?.(item);if(owners)body.append(owners);root.append(body,b);return root

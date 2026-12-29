@@ -4,7 +4,7 @@ const base=x=>typeof x?.baseDkp==='number'&&Number.isFinite(x.baseDkp)&&x.baseDk
 const lookup=id=>catalogData&&catalogData.guildId===myGuild()?.guildId?catalogData.items.find(x=>x.id===id):null;
 const money=x=>x.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP';
 const summary=x=>base(x)===null?'Базовая цена не задана':'Базовая цена: '+money(base(x));
-const fill=(id,x,positive=false)=>{const n=$(id);if(!n)return;const p=base(x);n.value=p===null||positive&&p===0?'':String(p);n.placeholder=positive&&p===0?'Минимум 0,01 DKP':p===null?'Укажите цену':''};
+const fill=(id,x,positive=false)=>{const n=$(id);if(!n)return;const p=base(x);n.value=p===null||positive&&p===0?'':String(p);(window.RFLocale?window.RFLocale.setAttr(n,"placeholder",positive&&p===0?'Минимум 0,01 DKP':p===null?'Укажите цену':''):n.placeholder=positive&&p===0?'Минимум 0,01 DKP':p===null?'Укажите цену':'')};
 const prevEdit=catalogEdit;catalogEdit=function(kind,x){const out=prevEdit(kind,x);if(kind==='item')fill('guildItemBaseDkp',x);return out};
 const prevReset=catalogResetForm;catalogResetForm=function(kind){const out=prevReset(kind);if(kind==='item'){fill('guildItemBaseDkp',null);rfInlineStart('guildItemForm')}return out};
 const prevMutate=catalogMutate;catalogMutate=function(action,payload,...args){if(action==='guildItemSave'){const raw=$('guildItemBaseDkp').value,n=raw===''?null:Number(raw);if(n!==null&&(!Number.isFinite(n)||n<0||n>100000000||Math.abs(n*100-Math.round(n*100))>=1e-6)){catalogStatus('Цена — от 0 до 100 000 000 DKP, до двух знаков после запятой.',true);return Promise.resolve(false)}payload={...payload,baseDkp:n}}return prevMutate(action,payload,...args)};

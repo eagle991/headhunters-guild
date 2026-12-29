@@ -18,11 +18,11 @@ function rfBulkMount(host,key,entries,options){
  let saved=rfBulkSelection.get(key);if(!saved||saved.who!==who||saved.gid!==gid||saved.role!==role){saved={who,gid,role,ids:new Set()};rfBulkSelection.set(key,saved)}
  for(const id of saved.ids)if(!present.has(id))saved.ids.delete(id);
  function sync(){checkboxes.forEach((box,i)=>{box.checked=saved.ids.has(ids[i])})}
- const checkboxes=entries.map(e=>{const box=el('input');box.type='checkbox';box.className='rf-bulk-check';box.setAttribute('aria-label','Выбрать: '+e.name);(e.cell||e.node).prepend(box);return box});
+ const checkboxes=entries.map(e=>{const box=el('input');box.type='checkbox';box.className='rf-bulk-check';if(window.RFLocale?.bindFormat)window.RFLocale.bindFormat(box,'uiParts',[['ui','Выбрать:'],['raw',' '+e.name]],'aria-label');else box.setAttribute('aria-label','Выбрать: '+e.name);(e.cell||e.node).prepend(box);return box});
  const selected=()=>entries.filter((_,i)=>saved.ids.has(ids[i]));
  const all=(window.RFLocale?.trackText||((x)=>x))(rfBulkButton('Выбрать всё',()=>{if(!valid()||rfBulkRunning.size)return;ids.forEach(id=>saved.ids.add(id));sync();paint()}));
  const none=(window.RFLocale?.trackText||((x)=>x))(rfBulkButton('Снять выбор',()=>{saved.ids.clear();sync();paint()}));
- const remove=rfBulkButton(options.label||'Удалить выбранное',async()=>{
+ const remove=(window.RFLocale?.trackText||((x)=>x))(rfBulkButton(options.label||'Удалить выбранное',async()=>{
   if(!valid()||rfBulkRunning.size)return;const list=selected();if(!list.length)return;
   const names=list.map(e=>'• '+e.name).join('\n');let reason='';
   if(options.reason){const answer=(await window.RFDialog.input(window.RFDialog.t('Причина для выбранных записей (2–500 символов):')));if(!answer||answer.trim().length<2||answer.trim().length>500)return;reason=answer.trim()}
@@ -31,13 +31,13 @@ function rfBulkMount(host,key,entries,options){
   if(!valid()||rfBulkRunning.size)return;
   let completed=0,stopped=false,detail='';rfBulkRunning.set(key,true);for(const b of document.querySelectorAll('.rf-bulk-toolbar'))b.dispatchEvent(new Event('rf-bulk-finish'));paint();
   try{
-   if(options.batch){completed=await options.batch(list,reason,valid,(n,why)=>{completed=n;if(why)detail=why;count.textContent='Обработано: '+n+' из '+list.length});stopped=completed!==list.length}
-   else for(const entry of list){if(!valid()||!await entry.run(reason)){stopped=true;break}completed++;count.textContent='Обработано: '+completed+' из '+list.length}
+   if(options.batch){completed=await options.batch(list,reason,valid,(n,why)=>{completed=n;if(why)detail=why;if(window.RFLocale?.bindFormat)window.RFLocale.bindFormat(count,'bulkProcessed',[n,list.length]);else count.textContent='Обработано: '+n+' из '+list.length});stopped=completed!==list.length}
+   else for(const entry of list){if(!valid()||!await entry.run(reason)){stopped=true;break}completed++;if(window.RFLocale?.bindFormat)window.RFLocale.bindFormat(count,'bulkProcessed',[completed,list.length]);else count.textContent='Обработано: '+completed+' из '+list.length}
   }catch{stopped=true}
   finally{rfBulkRunning.delete(key);saved.ids.clear();if(valid()){const summary='Подтверждено: '+completed+' из '+list.length+(stopped?' • остановлено; обновите список и проверьте оставшиеся записи.':' • готово.')+(detail?' '+detail:'');options.report(summary,stopped)}for(const b of document.querySelectorAll('.rf-bulk-toolbar'))b.dispatchEvent(new Event('rf-bulk-finish'))}
- });
+ }));
  remove.classList.add('rf-bulk-danger');bar.append(all,none,remove,count);host.prepend(bar);
- function paint(){const locked=rfBulkRunning.size>0,n=selected().length;all.disabled=locked;none.disabled=locked||!n;remove.disabled=locked||!n;for(const cb of checkboxes)cb.disabled=locked;count.textContent=locked?'Выполняется массовая операция…':'Выбрано: '+n+' из '+entries.length}
+ function paint(){const locked=rfBulkRunning.size>0,n=selected().length;all.disabled=locked;none.disabled=locked||!n;remove.disabled=locked||!n;for(const cb of checkboxes)cb.disabled=locked;if(window.RFLocale?.bindFormat)window.RFLocale.bindFormat(count,locked?'bulkRunning':'bulkSelected',[n,entries.length]);else count.textContent=locked?'Выполняется массовая операция…':'Выбрано: '+n+' из '+entries.length}
  checkboxes.forEach((cb,i)=>cb.onchange=()=>{if(rfBulkRunning.size){sync();return}if(cb.checked)saved.ids.add(ids[i]);else saved.ids.delete(ids[i]);paint()});bar.addEventListener('rf-bulk-finish',()=>{sync();paint()});sync();paint();
 }
 async function rfCatalogBulkDelete(list,reason,valid,progress){
@@ -96,7 +96,7 @@ function rfEntityIcon(entity,kind='item',className='catalog-icon'){
  const list=kind==='skill'?'skills':kind==='profession'?'professions':'items';
  let img=iconTag(entity?.icon,className);if(!img&&entity?.id&&guild&&catalogData?.guildId===guild.guildId){const matched=rfCatalogIndex(catalogData[list])?.strings.get(String(entity.id));img=iconTag(matched?.icon,className)}
  if(img)return img;
- const empty=el('span','◇',className+' rf-entity-icon-placeholder');empty.setAttribute('role','img');empty.setAttribute('aria-label','Иконка не загружена');return empty
+ const empty=el('span','◇',className+' rf-entity-icon-placeholder');empty.setAttribute('role','img');(window.RFLocale?window.RFLocale.setAttr(empty,'aria-label','Иконка не загружена'):empty.setAttribute('aria-label','Иконка не загружена'));return empty
 }
 function rfEntityTitle(text,entity,kind='item',className='icon-title'){
  const title=el('strong',undefined,className+' rf-entity-title');title.append(rfEntityIcon(entity,kind),el('span',text));return title
@@ -115,8 +115,8 @@ function rfPaintEntityPreview(select){
 function rfClearEntityPreviews(){for(const box of rfEntityPreviewNodes){if(box.isConnected===false){rfEntityPreviewNodes.delete(box);continue}box.replaceChildren();box.hidden=true}}
 
 function iconPreview(prefix,icon){const img=$(prefix+'Preview');img.hidden=!iconValid(icon);rfSetIconSource(img,icon)}
-function iconReset(prefix,icon,visible=true){window.RFImageEditor?.cancel(prefix);const value=iconValid(icon)?icon:null;iconEdits.set(prefix,{value,changed:false,busy:false,error:false,rev:(iconEdits.get(prefix)?.rev||0)+1});$(prefix+'Box').hidden=!visible;$(prefix+'File').value='';$(prefix+'Remove').disabled=!value;$(prefix+'State').textContent=value?'Текущая иконка. Можно заменить или удалить.':'Картинка необязательна.';iconPreview(prefix,value);if(window.RFImageEditor)iconReframeState(prefix)}
-function iconPayload(prefix){const st=iconEdits.get(prefix);if(!st)return {};if(st.busy||st.error){$(prefix+'State').textContent=st.busy?'Дождитесь обработки файла.':'Выберите допустимую картинку или уберите её.';return null}return st.changed?{icon:st.value}:{}}
+function iconReset(prefix,icon,visible=true){window.RFImageEditor?.cancel(prefix);const value=iconValid(icon)?icon:null;iconEdits.set(prefix,{value,changed:false,busy:false,error:false,rev:(iconEdits.get(prefix)?.rev||0)+1});$(prefix+'Box').hidden=!visible;$(prefix+'File').value='';$(prefix+'Remove').disabled=!value;(window.RFLocale?window.RFLocale.setText($(prefix+'State'),value?'Текущая иконка. Можно заменить или удалить.':'Картинка необязательна.'):$(prefix+'State').textContent=value?'Текущая иконка. Можно заменить или удалить.':'Картинка необязательна.');iconPreview(prefix,value);if(window.RFImageEditor)iconReframeState(prefix)}
+function iconPayload(prefix){const st=iconEdits.get(prefix);if(!st)return {};if(st.busy||st.error){(window.RFLocale?window.RFLocale.setText($(prefix+'State'),st.busy?'Дождитесь обработки файла.':'Выберите допустимую картинку или уберите её.'):$(prefix+'State').textContent=st.busy?'Дождитесь обработки файла.':'Выберите допустимую картинку или уберите её.');return null}return st.changed?{icon:st.value}:{}}
 async function iconCompress(file){if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>12*1024*1024)throw Error('IMAGE');const url=URL.createObjectURL(file);let image;try{image=new Image();image.src=url;await image.decode();if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>50000000)throw Error('IMAGE');const crop=rfIconCrop(image);if(!crop)throw Error('IMAGE');for(const size of [96,72,48]){const canvas=document.createElement('canvas');canvas.width=canvas.height=size;const g=canvas.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(image,crop.x,crop.y,crop.w,crop.h,0,0,size,size);for(const q of [.9,.75,.5]){const data=canvas.toDataURL('image/webp',q);if(iconValid(data))return data}}throw Error('IMAGE')}finally{URL.revokeObjectURL(url)}}
 function bindIconEditorLegacy(prefix){iconReset(prefix,null);$(prefix+'File').onchange=async()=>{const file=$(prefix+'File').files?.[0];if(!file)return;const st=iconEdits.get(prefix);const rev=++st.rev;st.busy=true;st.error=false;(window.RFLocale?window.RFLocale.setText($(prefix+'State'),'Обработка изображения…'):$(prefix+'State').textContent='Обработка изображения…');try{const icon=await iconCompress(file);if(iconEdits.get(prefix)!==st||st.rev!==rev)return;st.value=icon;st.changed=true;iconPreview(prefix,icon);$(prefix+'Remove').disabled=false;(window.RFLocale?window.RFLocale.setText($(prefix+'State'),'Иконка готова, сохраните запись.'):$(prefix+'State').textContent='Иконка готова, сохраните запись.')}catch{if(iconEdits.get(prefix)!==st||st.rev!==rev)return;st.error=true;$(prefix+'Remove').disabled=false;(window.RFLocale?window.RFLocale.setText($(prefix+'State'),'Не удалось обработать файл. Выберите PNG, JPEG или WebP до 12 МБ.'):$(prefix+'State').textContent='Не удалось обработать файл. Выберите PNG, JPEG или WebP до 12 МБ.')}finally{if(iconEdits.get(prefix)===st&&st.rev===rev)st.busy=false}};$(prefix+'Remove').onclick=()=>{const st=iconEdits.get(prefix);st.rev++;st.busy=false;st.error=false;st.changed=true;st.value=null;$(prefix+'File').value='';$(prefix+'Remove').disabled=true;(window.RFLocale?window.RFLocale.setText($(prefix+'State'),'Иконка будет удалена при сохранении.'):$(prefix+'State').textContent='Иконка будет удалена при сохранении.');iconPreview(prefix,null)}}
 /* Decorative icons: shared editor; the underlying form still controls all persistence. */
@@ -181,13 +181,13 @@ for(const [key,[button]] of Object.entries(managementSections))$(button).onclick
 function setManagementRole(role){
  const prior=managementRole;managementRole=['leader','officer'].includes(role)?role:null;
  $('manageTab').hidden=!managementRole;$('profileReviews').hidden=!managementRole;
- $('managementRoleLabel').textContent=managementRole==='leader'?'Доступ: глава гильдии':managementRole==='officer'?'Доступ: офицер гильдии':'';
+ (window.RFLocale?window.RFLocale.setText($('managementRoleLabel'),managementRole==='leader'?'Доступ: глава гильдии':managementRole==='officer'?'Доступ: офицер гильдии':''):$('managementRoleLabel').textContent=managementRole==='leader'?'Доступ: глава гильдии':managementRole==='officer'?'Доступ: офицер гильдии':'');
  if(managementRole){if(prior!==managementRole)selectManagementSection(manageChoice,false)}else{manageChoice='people';for(const [bid,pid] of Object.values(managementSections)){$(bid).hidden=true;$(pid).hidden=true}kickRevision++;resetManagerReads();$('kickRequests').replaceChildren();$('kickTarget').replaceChildren();if(!$('managePanel').hidden)switchDashboardTab('home')}
 }
 function syncTaskNavigation(m){
  const active=!!m&&m.status!=='suspended'&&current&&current.role!=='guest',key=active?m.guildId+'|'+m.role:null,changed=key!==taskGuildKey;
  if(changed&&taskGuildKey!==null)clearRaid();if(changed||!taskGuildReady)$('guildDiscovery').open=!active;taskGuildKey=key;taskGuildReady=true;
- $('guildTab').textContent=active?'Состав гильдии':'Гильдии';$('guildHeading').textContent=active?'Состав гильдии':'Гильдии';
+ (window.RFLocale?window.RFLocale.setText($('guildTab'),active?'Состав гильдии':'Гильдии'):$('guildTab').textContent=active?'Состав гильдии':'Гильдии');(window.RFLocale?window.RFLocale.setText($('guildHeading'),active?'Состав гильдии':'Гильдии'):$('guildHeading').textContent=active?'Состав гильдии':'Гильдии');
  for(const id of ['raidsTab','dkpTab','itemsTab','lootTab','contactsTab','auctionsTab','diceTab','awardsTab'])$(id).hidden=!active;
  $('ownDescriptionPanel').hidden=true;$('raidAttendancePanel').hidden=!active;selectCharacterSection(characterChoice);
  if(!active&&guildTaskPages.has(activeDashboardTab)){lootChoice='auctions';switchDashboardTab(current?.role==='guest'?'guild':'home')}
@@ -244,21 +244,21 @@ function renderRanking(){
  const body=$('rankingRows');body.replaceChildren();
  const rankById=new Map(rankingRows.filter(isRanked).slice().sort((a,b)=>rankValue(b)-rankValue(a)||String(a.nickname).localeCompare(String(b.nickname),'ru')).map((r,i)=>[r.userId,i+1]));
  for(const r of rows){
-  const tr=el('tr'),nick=el('th',undefined,'ranking-nick'),position=el('td');nick.setAttribute('scope','row');nick.append(memberLink(r.nickname,r.userId),el('small',({leader:'Глава',officer:'Офицер',member:'Участник'}[r.role]||'Участник'),'ranking-role ranking-role-'+(['leader','officer'].includes(r.role)?r.role:'member')));
+  const tr=el('tr'),nick=el('th',undefined,'ranking-nick'),position=el('td');nick.setAttribute('scope','row');nick.append(memberLink(r.nickname,r.userId),(window.RFLocale?.trackText||((x)=>x))(el('small',({leader:'Глава',officer:'Офицер',member:'Участник'}[r.role]||'Участник'),'ranking-role ranking-role-'+(['leader','officer'].includes(r.role)?r.role:'member'))));
   const compare=el('td',undefined,'ranking-compare'),cb=window.RFMemberCompareCheckbox?.(r);if(cb)compare.append(cb);else compare.textContent='—';const profession=el('td',undefined,'ranking-profession');profession.append(r.profession?rfEntityTitle(r.profession.name,r.profession,'profession'):el('span','—','muted'));
-  if(isRanked(r)){const rank=rankById.get(r.userId);if(rank<=3){const rankMark=el('span',String(rank),'ranking-place-medal');rankMark.dataset.place=String(rank);rankMark.setAttribute('aria-label',rank+' место');rankMark.title=['','Золото','Серебро','Бронза'][rank];position.append(rankMark);tr.dataset.rankPlace=String(rank)}else position.textContent=String(rank)}else position.textContent='—';
+  if(isRanked(r)){const rank=rankById.get(r.userId);if(rank<=3){const rankMark=el('span',String(rank),'ranking-place-medal');rankMark.dataset.place=String(rank);if(window.RFLocale?.bindFormat)window.RFLocale.bindFormat(rankMark,'rankPlace',[rank],'aria-label');else rankMark.setAttribute('aria-label',rank+' место');if(window.RFLocale)window.RFLocale.setAttr(rankMark,'title',['','Золото','Серебро','Бронза'][rank]);else rankMark.title=['','Золото','Серебро','Бронза'][rank];position.append(rankMark);tr.dataset.rankPlace=String(rank)}else position.textContent=String(rank)}else position.textContent='—';
   tr.append(position,nick,compare,profession);
   for(const [key] of rankedFields){
    if(key!=='equipment'){tr.append(el('td',r.stats?Number(r.stats[key]).toLocaleString('ru-RU'):'—'));continue}
    const x=equipment(r),score=gearScore(r),fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2}),cell=el('td',score!==null?fmt(score):'—','ranking-gear-cell');
-   if(score!==null&&x?.complete===false)cell.title='Баллы за сохранённую экипировку по настроенной шкале';
-   else if(score===null)cell.title=gear?'Нет рассчитанных баллов':'Рейтинг экипировки не включён или данные ещё не загружены';
+   if(score!==null&&x?.complete===false)(window.RFLocale?window.RFLocale.setAttr(cell,"title",'Баллы за сохранённую экипировку по настроенной шкале'):cell.title='Баллы за сохранённую экипировку по настроенной шкале');
+   else if(score===null)(window.RFLocale?window.RFLocale.setAttr(cell,"title",gear?'Нет рассчитанных баллов':'Рейтинг экипировки не включён или данные ещё не загружены'):cell.title=gear?'Нет рассчитанных баллов':'Рейтинг экипировки не включён или данные ещё не загружены');
    tr.append(cell)
   }
   if(!isRanked(r))tr.classList.add('unconfirmed');
   body.append(tr);
  }
- $('rankingState').textContent=rows.length+' участников · подтверждено: '+rows.filter(r=>r.stats).length+(gear?' · экипировка рассчитана: '+rows.filter(r=>gearScore(r)!==null).length:'');
+ if(window.RFLocale?.bindFormat)window.RFLocale.bindFormat($('rankingState'),'rankingSummary',[rows.length,rows.filter(r=>r.stats).length,gear?rows.filter(r=>gearScore(r)!==null).length:null]);else $('rankingState').textContent='Участников: '+rows.length+' · подтверждено: '+rows.filter(r=>r.stats).length+(gear?' · экипировка рассчитана: '+rows.filter(r=>gearScore(r)!==null).length:'');
 }
 
 function rfApplyRankingDirectory(members,who,gid){if(who!==current||myGuild()?.guildId!==gid)return;rankingGuildId=gid;rankingOwner=who;rankingRows=members.map(r=>({userId:r.userId,nickname:r.nickname,role:r.role,profession:r.profession||null,stats:r.current||null}));renderRanking()}
@@ -266,7 +266,7 @@ async function loadRanking(){
  const m=myGuild();if(!m)return;
  const who=current,gid=m.guildId,rev=++rankingRevision;$('rankingRefresh').disabled=true;(window.RFLocale?window.RFLocale.setText($('rankingState'),'Загрузка рейтинга…'):$('rankingState').textContent='Загрузка рейтинга…');
  try{const x=await api('memberDirectory',{token:token()});if(who!==current||rev!==rankingRevision||myGuild()?.guildId!==gid)return;rfApplyRankingDirectory(x.members||[],who,gid)}
- catch(e){if(who!==current||rev!==rankingRevision)return;rankingRows=[];$('rankingRows').replaceChildren();$('rankingState').textContent=e?.code==='FORBIDDEN'?'Нет доступа к рейтингу.':'Не удалось загрузить рейтинг. Попробуйте обновить.'}
+ catch(e){if(who!==current||rev!==rankingRevision)return;rankingRows=[];$('rankingRows').replaceChildren();(window.RFLocale?window.RFLocale.setText($('rankingState'),e?.code==='FORBIDDEN'?'Нет доступа к рейтингу.':'Не удалось загрузить рейтинг. Попробуйте обновить.'):$('rankingState').textContent=e?.code==='FORBIDDEN'?'Нет доступа к рейтингу.':'Не удалось загрузить рейтинг. Попробуйте обновить.')}
  finally{if(who===current&&rev===rankingRevision)$('rankingRefresh').disabled=false}
 }
 for(const [key,button] of rankFields)$(button).onclick=()=>{rankingDirection=rankingSort===key?-rankingDirection:-1;rankingSort=key;renderRanking()};
@@ -290,8 +290,8 @@ const modErrors={FORBIDDEN:'Недостаточно прав или невер�
 function modError(e){return modErrors[e?.code]||failure(e)}
 function renderKicks(x){
  const sel=$('kickTarget');sel.replaceChildren();
- for(const m of x.members||[]){const o=el('option',m.nickname+(m.role==='officer'?' · офицер':''));o.value=m.userId;sel.append(o)}
- $('kickSubmit').textContent=x.role==='leader'?'Исключить участника':'Создать заявку';
+ for(const m of x.members||[]){const o=el('option',m.nickname+(m.role==='officer'?' · офицер':''));o.value=m.userId;window.RFLocale?.bindFormat?.(o,'uiParts',[['raw',m.nickname],...(m.role==='officer'?[['raw',' · '],['ui','офицер']]:[])]);sel.append(o)}
+ (window.RFLocale?window.RFLocale.setText($('kickSubmit'),x.role==='leader'?'Исключить участника':'Создать заявку'):$('kickSubmit').textContent=x.role==='leader'?'Исключить участника':'Создать заявку');
  $('kickSubmit').disabled=!(x.members||[]).length;
  const list=$('kickRequests');list.replaceChildren();
  for(const r of x.requests||[]){
@@ -300,7 +300,7 @@ function renderKicks(x){
   for(const v of r.votes||[])c.append(el('p',v.nickname+': '+(v.decision==='approve'?'за':'против'),'muted'));
   if(r.status==='pending'&&r.targetId!==current?.userId&&!r.votes.some(v=>v.userId===current?.userId)){
    const a=el('div',undefined,'guild-actions');
-   a.append(guildBtn(x.role==='leader'?'Подтвердить исключение':'Голосовать за',()=>kickAction('kickVote',{requestId:r.id,decision:'approve'},'Голос учтён.')),guildBtn(x.role==='leader'?'Отклонить заявку':'Голосовать против',()=>kickAction('kickVote',{requestId:r.id,decision:'reject'},'Голос учтён.')));c.append(a);
+   a.append((window.RFLocale?.trackText||((x)=>x))(guildBtn(x.role==='leader'?'Подтвердить исключение':'Голосовать за',()=>kickAction('kickVote',{requestId:r.id,decision:'approve'},'Голос учтён.'))),(window.RFLocale?.trackText||((x)=>x))(guildBtn(x.role==='leader'?'Отклонить заявку':'Голосовать против',()=>kickAction('kickVote',{requestId:r.id,decision:'reject'},'Голос учтён.'))));c.append(a);
   }
   list.append(c);
  }
@@ -329,17 +329,17 @@ async function adminConfirm(target,description){
  const confirm=(await window.RFDialog.input(window.RFDialog.t('Для подтверждения введите точно: ')+target));return confirm===target?{reason:reason.trim(),confirm}:null;
 }
 function adminCompactTable(host,headers){
- const wrap=el('div',undefined,'admin-compact-scroll'),table=el('table',undefined,'admin-compact-table'),head=el('thead'),row=el('tr'),body=el('tbody');table.setAttribute('aria-label',headers[0]==='Позывной'?'Пользователи сайта':'Гильдии сайта');for(const h of headers){const th=el('th',h);th.setAttribute('scope','col');row.append(th)}head.append(row);table.append(head,body);wrap.append(table);host.replaceChildren(wrap);return body
+ const wrap=el('div',undefined,'admin-compact-scroll'),table=el('table',undefined,'admin-compact-table'),head=el('thead'),row=el('tr'),body=el('tbody');(window.RFLocale?window.RFLocale.setAttr(table,'aria-label',headers[0]==='Позывной'?'Пользователи сайта':'Гильдии сайта'):table.setAttribute('aria-label',headers[0]==='Позывной'?'Пользователи сайта':'Гильдии сайта'));for(const h of headers){const th=(window.RFLocale?.trackText||((x)=>x))(el('th',h));th.setAttribute('scope','col');row.append(th)}head.append(row);table.append(head,body);wrap.append(table);host.replaceChildren(wrap);return body
 }
 function adminCompactCell(value,cls=''){return el('td',value,cls)}
-function adminCompactEmpty(body,columns,text){const row=el('tr'),cell=adminCompactCell(text,'muted');cell.setAttribute('colspan',String(columns));row.append(cell);body.append(row)}
+function adminCompactEmpty(body,columns,text){const row=el('tr'),cell=(window.RFLocale?.trackText||((x)=>x))(adminCompactCell(text,'muted'));cell.setAttribute('colspan',String(columns));row.append(cell);body.append(row)}
 function renderAdmin(){
  if(!adminData||current?.role!=='admin')return;
  if(adminData.access)siteAccessRenderAdmin(adminData.access);
  const term=String($('adminSearch').value||'').trim().toLowerCase(),users=adminCompactTable($('adminUsers'),['Позывной','Гильдия','Статус','Действия']);let userCount=0;const bulkUsers=[];
  for(const u of adminData.users||[]){
   if(term&&!String(u.nickname).toLowerCase().includes(term))continue;
-  const c=el('tr'),controls=el('div',undefined,'guild-actions admin-compact-actions'),nick=adminCompactCell(undefined,'admin-compact-name'),statusCell=adminCompactCell(adminLabels[u.status]||u.status,'admin-compact-status');
+  const c=el('tr'),controls=el('div',undefined,'guild-actions admin-compact-actions'),nick=adminCompactCell(undefined,'admin-compact-name'),statusCell=(window.RFLocale?.trackText||((x)=>x))(adminCompactCell(adminLabels[u.status]||u.status,'admin-compact-status'));
   nick.append(el('strong',u.nickname));if(u.role==='admin')nick.append((window.RFLocale?.trackText||((x)=>x))(el('small','Администратор сайта','hint')));c.append(nick,adminCompactCell(u.guild||'—'),statusCell);userCount++;
   if(u.role!=='admin'){
    const actions=u.status==='active'?[['Блокировать','blocked'],['Удалить в архив','deleted']]:[['Восстановить','active'],...(u.status==='blocked'?[['Удалить в архив','deleted']]:[])];
@@ -352,7 +352,7 @@ function renderAdmin(){
  rfBulkMount($('adminUsers'),'admin-users',bulkUsers,{site:true,allowed:()=>current?.role==='admin',typed:true,reason:true,label:'Удалить выбранных в архив',warning:'Аккаунты будут перемещены в архив. Администраторы исключены из выбора; история сохраняется.',report:s=>{$('adminState').textContent=s}});
  const guilds=adminCompactTable($('adminGuilds'),['Гильдия','Глава','Состав','Статус','Описание','Действия']);let guildCount=0;
  for(const g of adminData.guilds||[]){
-  const c=el('tr'),controls=el('div',undefined,'guild-actions admin-compact-actions'),name=adminCompactCell(undefined,'admin-compact-name');name.append(el('strong',g.name));c.append(name,adminCompactCell(g.leader||'—'),adminCompactCell(String(g.members.length),'admin-compact-number'),adminCompactCell(g.status==='active'?'Активна':adminLabels[g.status]||g.status,'admin-compact-status'),adminCompactCell(g.description||'—','admin-compact-description'));guildCount++;
+  const c=el('tr'),controls=el('div',undefined,'guild-actions admin-compact-actions'),name=adminCompactCell(undefined,'admin-compact-name');name.append(el('strong',g.name));c.append(name,adminCompactCell(g.leader||'—'),adminCompactCell(String(g.members.length),'admin-compact-number'),(window.RFLocale?.trackText||((x)=>x))(adminCompactCell(g.status==='active'?'Активна':adminLabels[g.status]||g.status,'admin-compact-status')),adminCompactCell(g.description||'—','admin-compact-description'));guildCount++;
   controls.append((window.RFLocale?.trackText||((x)=>x))(adminButton('Изменить',async ()=>{
    const name=(await window.RFDialog.input(window.RFDialog.t('Название гильдии:'),g.name));if(name===null)return;
    const description=(await window.RFDialog.input(window.RFDialog.t('Описание гильдии:'),g.description||''));if(description===null)return;
@@ -402,7 +402,7 @@ function raidRoster(container,members,selected,onchange){
   cb.onchange=()=>{if(cb.checked)selected.add(m.userId);else selected.delete(m.userId);onchange?.()};lb.append(cb,el('span',m.nickname));container.append(lb);
  }
 }
-function raidCount(){$('raidCount').textContent='Выбрано участников: '+raidSelected.size}
+function raidCount(){if(window.RFLocale?.bindFormat)window.RFLocale.bindFormat($('raidCount'),'raidSelected',[raidSelected.size]);else $('raidCount').textContent='Выбрано участников: '+raidSelected.size}
 function drawRaidRoster(){raidRoster($('raidRoster'),raidData?.members||[],raidSelected,raidCount);raidCount()}
 function matchRaid(keep=true){
  if(!raidData)return;
@@ -462,8 +462,8 @@ function drawCompletedRaids(){
    row.append(memberLink(p.nickname,p.userId),el('strong',known?'+'+p.amount.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP':'Нет записи о начислении',known?'raid-completed-credit':'hint'));box.append(row)
   }
   if(participants.length){card.append(box);if(unknown<participants.length)card.append(el('p',(unknown?'Известно начислено: ':'Всего начислено: ')+total.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP'+(unknown?' · без сведений: '+unknown:''),'muted'))}
-  card.append(raidButton('Добыча рейда',()=>window.RFOpenRaidLoot?.(r)));
-  if(r.canCorrect)card.append(raidButton(r.correctionPending?'Завершить исправление':'Исправить состав',()=>window.RFOpenRaidCorrection?.(r)));
+  card.append((window.RFLocale?.trackText||((x)=>x))(raidButton('Добыча рейда',()=>window.RFOpenRaidLoot?.(r))));
+  if(r.canCorrect)card.append((window.RFLocale?.trackText||((x)=>x))(raidButton(r.correctionPending?'Завершить исправление':'Исправить состав',()=>window.RFOpenRaidCorrection?.(r))));
   if(r.corrections?.length){const journal=el('details',undefined,'guild-card'),heading=el('summary','Журнал исправлений ('+r.corrections.length+')');journal.append(heading);for(const q of r.corrections){const row=el('article',undefined,'guild-card');row.append(el('strong',q.actor+' · '+raidDate(q.at)+' МСК'),(window.RFLocale?.trackText||((x)=>x))(el('p',q.mode==='dkp'?'Посещаемость + DKP':'Только посещаемость','hint')),el('p','Причина: '+q.reason));if(q.completedBy&&q.completedBy!==q.actor)row.append(el('p','Завершил(а): '+q.completedBy,'hint'));if(q.added.length)row.append(memberListLinks('Добавлены: ',q.added,'hint'));if(q.removed.length)row.append(memberListLinks('Убраны: ',q.removed,'hint'));for(const d of q.deltas||[])if(d.amount)row.append(el('p',d.nickname+' · '+(d.amount>0?'+':'')+d.amount.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP','hint'));journal.append(row)}card.append(journal)}
  
   list.append(card)
@@ -477,12 +477,12 @@ function renderRaids(x){
  raidData=x;raidCacheAt=Date.now();$('raidContent').hidden=false;$('dkpLedgerPanel').hidden=false;$('raidBalance').textContent=Number(x.balance||0).toLocaleString('ru-RU');
  const selectedType=$('raidSelect').value;$('raidSelect').replaceChildren();const catalog=$('raidCatalog'),readOnly=$('raidCatalogReadRows');rfInlineBefore('raidCatalogForm');catalog.replaceChildren();readOnly.replaceChildren();const canReview=['leader','officer'].includes(x.role),bulkRaids=[];$('raidCatalogManage').hidden=!canReview;
  for(const t of x.types||[]){
-  if(t.status==='active'){const o=el('option',t.name+' · '+t.dkp+' DKP'+(t.bmBonus?' + БМ-бонус':''));o.value=t.id;$('raidSelect').append(o);const card=el('article',undefined,'guild-card raid-catalog-compact');card.append(iconTitle(t.name,t.icon),el('strong',Number(t.dkp).toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP','raid-catalog-cost'));if(t.bmBonus)card.append(el('small','+ БМ-бонус','hint'));readOnly.append(card)}
+  if(t.status==='active'){const o=el('option',t.name+' · '+t.dkp+' DKP'+(t.bmBonus?' + БМ-бонус':''));o.value=t.id;$('raidSelect').append(o);const card=el('article',undefined,'guild-card raid-catalog-compact');card.append(iconTitle(t.name,t.icon),el('strong',Number(t.dkp).toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP','raid-catalog-cost'));if(t.bmBonus)card.append((window.RFLocale?.trackText||((x)=>x))(el('small','+ БМ-бонус','hint')));readOnly.append(card)}
   const c=el('article',undefined,'guild-card'),actions=el('div',undefined,'guild-actions');c.append(iconTitle(t.name+' · '+t.dkp+' DKP'+(t.bmBonus?' + БМ-бонус':'')+(t.status==='archived'?' · архив':'') ,t.icon));
-  if(canReview){const b=rfCatalogActionIcon(raidButton('Редактировать',async ()=>{if(!raidBusy)(await rfInlineOpen('raidCatalogForm',t.id,c,catalog,()=>raidCatalogEdit(t)))}),'Редактировать','Редактировать «'+t.name+'»');rfInlineRow(c,t.id,b);actions.append(b)}
+  if(canReview){const b=rfCatalogActionIcon((window.RFLocale?.trackText||((x)=>x))(raidButton('Редактировать',async ()=>{if(!raidBusy)(await rfInlineOpen('raidCatalogForm',t.id,c,catalog,()=>raidCatalogEdit(t)))})),'Редактировать','Редактировать «'+t.name+'»');rfInlineRow(c,t.id,b);actions.append(b)}
   if(x.role==='leader'){const label=t.status==='active'?'Архивировать':'Восстановить';actions.append(rfCatalogActionIcon(raidButton(label,()=>raidMutation('raidTypeStatus',{id:t.id,status:t.status==='active'?'archived':'active'},'Каталог обновлён.')),label,label+' «'+t.name+'»'));}
   if(x.role==='leader'&&typeof t.canDelete==='boolean'){
-   const remove=raidButton('Удалить',async ()=>{if(raidBusy||raidData?.role!=='leader'||!t.canDelete)return;const confirm=(await window.RFDialog.input(window.RFDialog.t('Удалить шаблон из каталога? Все прежние заявки, рейды и начисленные DKP сохранятся; ожидающие проверки заявки можно обработать. Восстановить шаблон нельзя. Введите точное название: ')+t.name));if(confirm!==t.name)return;raidMutation('raidTypeDelete',{id:t.id,confirm},'Шаблон рейда удалён.',()=>{if(raidEditing===t.id)resetRaidCatalog()})});remove.disabled=!t.canDelete;actions.append(rfCatalogActionIcon(remove,'Удалить','Удалить шаблон «'+t.name+'» (история и DKP сохранятся)'));
+   const remove=(window.RFLocale?.trackText||((x)=>x))(raidButton('Удалить',async ()=>{if(raidBusy||raidData?.role!=='leader'||!t.canDelete)return;const confirm=(await window.RFDialog.input(window.RFDialog.t('Удалить шаблон из каталога? Все прежние заявки, рейды и начисленные DKP сохранятся; ожидающие проверки заявки можно обработать. Восстановить шаблон нельзя. Введите точное название: ')+t.name));if(confirm!==t.name)return;raidMutation('raidTypeDelete',{id:t.id,confirm},'Шаблон рейда удалён.',()=>{if(raidEditing===t.id)resetRaidCatalog()})}));remove.disabled=!t.canDelete;actions.append(rfCatalogActionIcon(remove,'Удалить','Удалить шаблон «'+t.name+'» (история и DKP сохранятся)'));
    if(t.canDelete)bulkRaids.push({id:t.id,node:c,name:t.name,run:()=>{const live=raidData?.types?.find(y=>y.id===t.id);return live?.canDelete&&live.name===t.name?raidMutation('raidTypeDelete',{id:t.id,confirm:t.name},'Шаблон рейда удалён.',()=>{if(raidEditing===t.id)resetRaidCatalog()}):false}});
    if(t.hasHistory)c.append(el('p','История рейда и начислений сохранится при удалении шаблона.'+(t.pendingCount?' Ожидают проверки: '+t.pendingCount+'.':''),'hint'));
   }
@@ -506,22 +506,22 @@ function renderRaids(x){
   const self=r.submittedById===current?.userId;
   let approve=null,reject=null;
   if(canReview&&['pending','processing'].includes(r.status)){
-   const selection=new Set(listed.map(m=>m.userId));const roster=el('div',undefined,'raid-roster'),label=el('p','Итоговый состав: '+selection.size+' игроков','hint');
-   if(r.status==='pending'){raidRoster(roster,x.members,selection,()=>label.textContent='Итоговый состав: '+selection.size+' игроков');c.append(label,roster)}
-   approve=raidButton(r.status==='processing'?'Завершить начисление':'Подтвердить и начислить',async ()=>(await raidDecision(r,selection)));
+   const selection=new Set(listed.map(m=>m.userId));const roster=el('div',undefined,'raid-roster'),label=el('p','Итоговый состав: '+selection.size,'hint');window.RFLocale?.bindFormat?.(label,'rosterTotal',[selection.size]);
+   if(r.status==='pending'){raidRoster(roster,x.members,selection,()=>{if(window.RFLocale?.bindFormat)window.RFLocale.bindFormat(label,'rosterTotal',[selection.size]);else label.textContent='Итоговый состав: '+selection.size});c.append(label,roster)}
+   approve=(window.RFLocale?.trackText||((x)=>x))(raidButton(r.status==='processing'?'Завершить начисление':'Подтвердить и начислить',async ()=>(await raidDecision(r,selection))));
    approve.disabled=r.status==='pending'&&!self&&r.hasScreenshot;
    actions.append(approve);
-   if(r.status==='pending'){reject=raidButton('Отклонить',async ()=>{if((await window.RFDialog.ask(window.RFDialog.t('Отклонить заявку на рейд? DKP не начислится.'))))raidMutation('raidDecide',{id:r.id,decision:'reject'},'Заявка отклонена.')});actions.append(reject)}
+   if(r.status==='pending'){reject=(window.RFLocale?.trackText||((x)=>x))(raidButton('Отклонить',async ()=>{if((await window.RFDialog.ask(window.RFDialog.t('Отклонить заявку на рейд? DKP не начислится.'))))raidMutation('raidDecide',{id:r.id,decision:'reject'},'Заявка отклонена.')}));actions.append(reject)}
    if(r.status==='pending'&&!self&&r.hasScreenshot)c.append((window.RFLocale?.trackText||((x)=>x))(el('p','Для подтверждения откройте все скриншоты.','hint')));
   }
   if(r.hasScreenshot&&(canReview||self)){
-   const open=raidButton('Посмотреть '+r.screenshotCount+' скриншот(а)',async()=>{
+   const open=raidButton(window.RFLocale?.format('viewScreenshots',[r.screenshotCount])??('Посмотреть снимки: '+r.screenshotCount),async()=>{
     open.disabled=true;photos.replaceChildren((window.RFLocale?.trackText||((x)=>x))(el('p','Загрузка…','muted')));let loaded=0;const who=current;
     try{photos.replaceChildren();for(let i=0;i<r.screenshotCount;i++){const a=await api('raidImage',{token:token(),id:r.id,index:i});if(who!==current)return;const im=el('img');im.alt='Скриншот '+(i+1);im.src='data:image/jpeg;base64,'+a.image;im.onclick=()=>openZoom(im.src);photos.append(im);loaded++}if(approve&&loaded===r.screenshotCount)approve.disabled=false}
     catch(e){if(who===current){photos.append(el('p',raidError(e),'message error'));open.disabled=false}}
-   });actions.append(open);
+   });window.RFLocale?.bindFormat?.(open,'viewScreenshots',[r.screenshotCount]);actions.append(open);
   }
-  if(self&&r.status==='pending')actions.append(raidButton('Отозвать',()=>raidMutation('raidWithdraw',{id:r.id},'Заявка отозвана.')));
+  if(self&&r.status==='pending')actions.append((window.RFLocale?.trackText||((x)=>x))(raidButton('Отозвать',()=>raidMutation('raidWithdraw',{id:r.id},'Заявка отозвана.'))));
   c.append(photos,actions);list.append(c);
  }
  if(!nonapproved.length)list.append((window.RFLocale?.trackText||((x)=>x))(el('p','Нет заявок и неподтверждённых рейдов.','muted')));renderCompletedRaids(x);
@@ -681,7 +681,7 @@ function guildDisable(on){guildBusy=on;for(const id of ['guildPanel','guildRoste
 function renderGuilds(data){catalogGuildSync(data);
  guildData=data;
  const guest=current?.role==='guest',m=data.membership,p=data.pending,mine=data.guilds.find(g=>g.id===m?.guildId);showGuildIcon(!guest&&m?(m.icon||mine?.icon):null);$('guildIconPanel').hidden=!(m?.role==='leader'&&m.status!=='suspended');if(!$('guildIconPanel').hidden)iconReset('guildIcon',m.icon||mine?.icon);else iconReset('guildIcon',null,false);
- $('portalTitle').textContent=!guest&&m?m.name:'ГИЛЬДЕЙСКИЙ ПОРТАЛ';$('portalSubtitle').textContent=!guest&&m?'Личный кабинет гильдии · DKP MMORPG':'Твоя гильдия. Твой путь.';
+ $('portalTitle').textContent=!guest&&m?m.name:'ГИЛЬДЕЙСКИЙ ПОРТАЛ';(window.RFLocale?window.RFLocale.setText($('portalSubtitle'),!guest&&m?'Личный кабинет гильдии · DKP MMORPG':'Твоя гильдия. Твой путь.'):$('portalSubtitle').textContent=!guest&&m?'Личный кабинет гильдии · DKP MMORPG':'Твоя гильдия. Твой путь.');
  setManagementRole(guest||m?.status==='suspended'?null:m?.role);syncTaskNavigation(guest?null:m);showHomeIdentity(guest?null:m,mine);
  $('guildState').textContent=guest?'Гостевой режим: доступен только просмотр.':m?.status==='suspended'?'Гильдия '+m.name+' временно приостановлена администратором.':m?'Моя гильдия: '+m.name+' · '+(m.role==='leader'?'Глава гильдии':m.role==='officer'?'Офицер':'Участник'):p?'Заявка в '+p.name+' ожидает решения главы.':'Вы ещё не состоите в гильдии.';
  $('guildCreateBox').hidden=!!(guest||m||p);
@@ -795,7 +795,7 @@ function renderProfile(data){
  $('profileWithdraw').hidden=p?.status!=='pending';
  $('profileEditToggle').hidden=p?.status==='pending'||window.RFCharacterStatBaseVisible?.()===false;if(window.RFCharacterStatBaseVisible?.()===false)$('profileForm').hidden=true;
  if(p?.status==='pending')$('profileForm').hidden=true;
- $('profileSave').textContent=data.guildRole?'Отправить на проверку →':'Сохранить →';
+ (window.RFLocale?window.RFLocale.setText($('profileSave'),data.guildRole?'Отправить на проверку →':'Сохранить →'):$('profileSave').textContent=data.guildRole?'Отправить на проверку →':'Сохранить →');
  for(const [key,field] of PROFILE_FIELDS)$(field).value=(p?.status==='rejected'?p:data.profile)?.[key]??'';
  $('profileReviews').hidden=!managementRole;
  if(!$('profileReviews').hidden&&managerListVisible())loadReviews();
@@ -868,7 +868,7 @@ async function selectScreenshot(kind){
   recognized[kind]=result;
   for(const [key,field] of PROFILE_FIELDS)if(Object.hasOwn(result,key)&&result[key]!==null&&$(field).value==='')$(field).value=result[key];
   const count=Object.values(result).filter(v=>v!==null).length;
-  $(kind+'Status').textContent=count===Object.keys(result).length?'Распознано. Проверьте цифры перед сохранением.':'Не все цифры удалось распознать. Заполните недостающие вручную.';
+  (window.RFLocale?window.RFLocale.setText($(kind+'Status'),count===Object.keys(result).length?'Распознано. Проверьте цифры перед сохранением.':'Не все цифры удалось распознать. Заполните недостающие вручную.'):$(kind+'Status').textContent=count===Object.keys(result).length?'Распознано. Проверьте цифры перед сохранением.':'Не все цифры удалось распознать. Заполните недостающие вручную.');
   await tryAlternateStats();
  }catch(e){if(who===current&&gen===fileGeneration[kind]){recognized[kind]={};(window.RFLocale?window.RFLocale.setText($(kind+'Status'),'Распознавание недоступно. Введите цифры вручную по скриншоту.'):$(kind+'Status').textContent='Распознавание недоступно. Введите цифры вручную по скриншоту.');await tryAlternateStats().catch(()=>{})}}
 }
@@ -910,18 +910,18 @@ async function loadReviewsFetch(entry){
    const selfBlocked=a.own&&entry.role!=='leader';
    const ownLeader=a.own&&entry.role==='leader';
    approve.disabled=selfBlocked||partial||(!manual&&!ownLeader);reject.disabled=selfBlocked;
-   if(manual)card.append((window.RFLocale?.trackText||((x)=>x))(el('p','Ручной ввод · без скриншотов. Проверьте цифры; можно отклонить и попросить повторную заявку со снимками.','hint')));else if(partial)card.append((window.RFLocale?.trackText||((x)=>x))(el('p','К заявке приложены не все снимки. Отклоните и попросите повторную отправку.','hint')));else if(ownLeader)card.append(el('p','Ты глава гильдии: можешь подтвердить или отклонить свои данные сразу. Скриншоты можно открыть для сверки.','hint'));else if(!selfBlocked)card.append(el('p','Для подтверждения открой оба снимка. Отклонить заявку можно сразу.','hint'));
+   if(manual)card.append((window.RFLocale?.trackText||((x)=>x))(el('p','Ручной ввод · без скриншотов. Проверьте цифры; можно отклонить и попросить повторную заявку со снимками.','hint')));else if(partial)card.append((window.RFLocale?.trackText||((x)=>x))(el('p','К заявке приложены не все снимки. Отклоните и попросите повторную отправку.','hint')));else if(ownLeader)card.append((window.RFLocale?.trackText||((x)=>x))(el('p','Вы глава гильдии: можете подтвердить или отклонить свои данные сразу. Скриншоты можно открыть для сверки.','hint')));else if(!selfBlocked)card.append((window.RFLocale?.trackText||((x)=>x))(el('p','Для подтверждения откройте оба снимка. Отклонить заявку можно сразу.','hint')));
    const open=(window.RFLocale?.trackText||((x)=>x))(guildBtn('Посмотреть оба скриншота',async()=>{
-    open.disabled=true;pics.replaceChildren(el('p','Загрузка…','muted'));
+    open.disabled=true;pics.replaceChildren((window.RFLocale?.trackText||((x)=>x))(el('p','Загрузка…','muted')));
     try{
      const [stats,hud]=await Promise.all(['stats','hud'].map(kind=>api('profileReviewImage',{token:token(),reviewId:a.id,kind})));
      if(who!==current||rev!==reviewRevision)return;
      pics.replaceChildren();
-     for(const [caption,data] of [['Атрибуты',stats.image],['Уровень и мощь',hud.image]]){const fig=el('figure'),im=el('img');im.alt=caption;im.src='data:image/jpeg;base64,'+data;im.tabIndex=0;im.title='Нажмите для увеличения';im.onclick=()=>openZoom(im.src);im.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openZoom(im.src)}};fig.append(el('figcaption',caption),im);pics.append(fig)}
+     for(const [caption,data] of [['Атрибуты',stats.image],['Уровень и мощь',hud.image]]){const fig=el('figure'),im=el('img');im.alt=caption;im.src='data:image/jpeg;base64,'+data;im.tabIndex=0;(window.RFLocale?window.RFLocale.setAttr(im,"title",'Нажмите для увеличения'):im.title='Нажмите для увеличения');im.onclick=()=>openZoom(im.src);im.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openZoom(im.src)}};fig.append(el('figcaption',caption),im);pics.append(fig)}
      if(!selfBlocked){approve.disabled=false;reject.disabled=false}
     }catch(e){if(who===current&&rev===reviewRevision){pics.replaceChildren(el('p','Снимки не загрузились: '+profileError(e)+' Нажмите повторно для просмотра.','message error'));open.disabled=false}}
    }));
-   if(!manual&&!partial)actions.append(open);actions.append(approve,reject);if(selfBlocked)card.append(el('p','Свою заявку офицер передаёт другому проверяющему.','hint'));
+   if(!manual&&!partial)actions.append(open);actions.append(approve,reject);if(selfBlocked)card.append((window.RFLocale?.trackText||((x)=>x))(el('p','Свою заявку офицер передаёт другому проверяющему.','hint')));
    card.append(pics,actions);list.append(card);
   }
  }catch(e){if(who===current&&rev===reviewRevision&&currentManagerRead('review',entry)){entry.backoff=Date.now()+45000;list.replaceChildren(el('p',profileError(e),'message error'))}}
@@ -999,11 +999,11 @@ const RF_ACTION_PATHS={
  'Снять с должности':['M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z','M8.5 11.5h7'],
 };
 function rfCatalogActionIcon(button,label,aria=label){
- const paths=Object.hasOwn(RF_ACTION_PATHS,label)?RF_ACTION_PATHS[label]:null;if(!paths)return button;
+ const paths=Object.hasOwn(RF_ACTION_PATHS,label)?RF_ACTION_PATHS[label]:null;if(!paths)return (window.RFLocale?.trackText||((x)=>x))(button);
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:'20',height:'20',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'}))svg.setAttribute(k,v);
  for(const d of paths){const p=document.createElementNS(ns,'path');p.setAttribute('d',d);svg.append(p)}
- button.replaceChildren(svg);button.classList.add('rf-icon-action');button.setAttribute('title',aria);button.setAttribute('aria-label',aria);button.dataset.catalogAction=label;
+ button.replaceChildren(svg);button.classList.add('rf-icon-action');button.setAttribute('title',aria);button.setAttribute('aria-label',aria);if(window.RFLocale?.bindFormat&&typeof aria==='string'&&aria.startsWith(label)){const uiPrefix=aria.startsWith('Изменить гильдию · ')?'Изменить гильдию':aria==='У кого есть именно этот предмет'?aria:label;const parts=[['ui',uiPrefix],['raw',aria.slice(uiPrefix.length)]];window.RFLocale.bindFormat(button,'uiParts',parts,'title');window.RFLocale.bindFormat(button,'uiParts',parts,'aria-label')}button.dataset.catalogAction=label;
  if(['Удалить','Удалить в архив','Блокировать','Приостановить'].includes(label))button.classList.add('rf-icon-danger');
  return button;
 }
@@ -1103,8 +1103,8 @@ function catalogLine(kind,x,manager=false,auctionFull=false){
   const shown=auctionFull?[x.name,meta].join(' · '):rfItemShort(x),details=rfItemUniqueLabels(shown,[label?'Цвет: '+label:'Цвет не указан',auctionFull?r.rarity:'',auctionFull&&r.prime===true&&!rfItemVariant(x).includes('Прайм')?'Prime':'']).filter(t=>!(label&&t==='Цвет: '+label&&rfItemHasLabel(shown,label)));if(details.length)p.append(el('span',details.join(' · ')));if(p.children.length)c.append(p);
  }
  if(manager){const a=el('div',undefined,'guild-actions');
- const editButton=catalogButton('Редактировать',async ()=>{if(catalogBusy)return;(await rfInlineOpen(item?'guildItemForm':'guildSkillForm',x.id,c.rfInlineRow||c,$(item?'guildItemManagerList':'guildSkillManagerList'),()=>catalogEdit(kind,x)))});editButton.dataset.rfInlineEdit='1';editButton.setAttribute('aria-expanded','false');a.append(editButton,catalogButton(x.status==='active'?'Архивировать':'Восстановить',()=>catalogMutate('guildCatalogStatus',{kind,id:x.id,active:x.status!=='active'},'Каталог обновлён.')));
- if(!item)a.append(catalogButton('Удалить',async()=>{if(!(await window.RFDialog.ask(window.RFDialog.t('Удалить навык «')+x.name+window.RFDialog.t('»? Он исчезнет из каталога и отметок участников. История сохранится; восстановить его через архив нельзя.'))))return;if(await catalogMutate('guildSkillDelete',{id:x.id,confirm:true},'Навык удалён.')){if(catalogSkillEdit===x.id)catalogResetForm('skill')}}));c.append(a)}
+ const editButton=(window.RFLocale?.trackText||((x)=>x))(catalogButton('Редактировать',async ()=>{if(catalogBusy)return;(await rfInlineOpen(item?'guildItemForm':'guildSkillForm',x.id,c.rfInlineRow||c,$(item?'guildItemManagerList':'guildSkillManagerList'),()=>catalogEdit(kind,x)))}));editButton.dataset.rfInlineEdit='1';editButton.setAttribute('aria-expanded','false');a.append(editButton,(window.RFLocale?.trackText||((x)=>x))(catalogButton(x.status==='active'?'Архивировать':'Восстановить',()=>catalogMutate('guildCatalogStatus',{kind,id:x.id,active:x.status!=='active'},'Каталог обновлён.'))));
+ if(!item)a.append((window.RFLocale?.trackText||((x)=>x))(catalogButton('Удалить',async()=>{if(!(await window.RFDialog.ask(window.RFDialog.t('Удалить навык «')+x.name+window.RFDialog.t('»? Он исчезнет из каталога и отметок участников. История сохранится; восстановить его через архив нельзя.'))))return;if(await catalogMutate('guildSkillDelete',{id:x.id,confirm:true},'Навык удалён.')){if(catalogSkillEdit===x.id)catalogResetForm('skill')}})));c.append(a)}
  return c;
 }
 let auctionManualDraft=new Set(),auctionManualMembers=[];
@@ -1217,7 +1217,7 @@ function eqRenderReport(){
  $('equipmentReportSummary').textContent='Тот же тир: '+report.rows.filter(x=>x.status==='same').length+' · другой тир или пустой слот: '+report.rows.filter(x=>['different','missing'].includes(x.status)).length+' · неизвестно: '+report.rows.filter(x=>x.status==='unknown').length;
  const t=rfPublicItemTable('Экипировка и правила аукционов',['Игрок','Надето','Сравнение','Фильтр владения','Коэфф.','Выдачи','Приоритет']);
  for(const r of report.rows){const row=el('tr'),selected=report.priority.includes(r.userId),rule=data.equipment.controls;rfAdminCell(row,memberLink(r.nickname,r.userId));rfAdminCell(row,r.item?rfEntityTitle(rfItemShort(r.item,r.upgrade),r.item):'—');const info=el('div');info.append(el('strong',eqLabel(r)));if(r.item)info.append(el('p',rfGearRelationText(r),'hint'));rfAdminCell(row,info);rfAdminCell(row,rule.excludeSame&&r.status==='same'?(window.RFLocale?.trackText||((x)=>x))(el('span','Не допущен','gear-status is-missing')):'—');rfAdminCell(row,'×'+r.nextMultiplier);rfAdminCell(row,String(r.completedAwards));
-  if(data.role==='leader'){const box=el('input');box.type='checkbox';box.dataset.priorityUser=r.userId;box.checked=selected;box.setAttribute('aria-label','Приоритет '+r.nickname);rfAdminCell(row,box,selected&&!rule.priorityEnabled?el('span',' (выкл.)','hint'):null)}else rfAdminCell(row,rule.priorityEnabled&&selected?'Да':'—');t.body.append(row)}if(!report.rows.length)rfAdminEmpty(t,'Нет участников.');list.append(t.wrap)
+  if(data.role==='leader'){const box=el('input');box.type='checkbox';box.dataset.priorityUser=r.userId;box.checked=selected;box.setAttribute('aria-label','Приоритет '+r.nickname);rfAdminCell(row,box,selected&&!rule.priorityEnabled?(window.RFLocale?.trackText||((x)=>x))(el('span',' (выкл.)','hint')):null)}else rfAdminCell(row,rule.priorityEnabled&&selected?'Да':'—');t.body.append(row)}if(!report.rows.length)rfAdminEmpty(t,'Нет участников.');list.append(t.wrap)
 }
 // Display-only grouping: one existing slot key always has one editor, even with multiple categories.
 const RF_GEAR_GROUP_ORDER=['Оружие','Броня','Бижутерия и аксессуары','Модули','Биокостюмы','Роверы'];
@@ -1280,7 +1280,7 @@ function gearAutoSync(){const n=gearAutoIdentity();if(!gearAutoSame(n,gearAutoSc
 function gearAutoPaint(key,done=false){
  const u=gearAutoUI.get(key);if(!u)return;
  const d=gearAutoDrafts.get(key),state=d?.state;
- u.status.textContent=done?'Сохранено':state==='invalid'?'Введите заточку от 0 до 999 целым числом.':state==='error'?'Не сохранено. Повторите попытку.':state==='saving'?'Сохраняем…':d?'Ожидает сохранения…':'Сохраняется автоматически';
+ (window.RFLocale?window.RFLocale.setText(u.status,done?'Сохранено':state==='invalid'?'Введите заточку от 0 до 999 целым числом.':state==='error'?'Не сохранено. Повторите попытку.':state==='saving'?'Сохраняем…':d?'Ожидает сохранения…':'Сохраняется автоматически'):u.status.textContent=done?'Сохранено':state==='invalid'?'Введите заточку от 0 до 999 целым числом.':state==='error'?'Не сохранено. Повторите попытку.':state==='saving'?'Сохраняем…':d?'Ожидает сохранения…':'Сохраняется автоматически');
  u.status.classList.toggle('error',state==='error'||state==='invalid');u.retry.hidden=state!=='error';
 }
 function gearAutoSchedule(delay=0){
@@ -1311,7 +1311,7 @@ function gearAutoChange(key,select,upgrade,delay){
 function gearAutoBlur(key){const d=gearAutoDrafts.get(key);if(d?.state==='waiting'){if(d.timer!==null)clearTimeout(d.timer);d.timer=null;d.state='ready';gearAutoSchedule()}}
 function gearAutoAttach(key,select,upgrade,sourceColor,data){
  const attached=gearAutoSync(),epoch=gearAutoEpoch,alive=()=>epoch===gearAutoEpoch&&gearAutoSame(attached,gearAutoIdentity())&&gearAutoUI.get(key)?.status===status;const draft=gearAutoDrafts.get(key),status=el('p',undefined,'hint gear-autosave-status'),retry=(window.RFLocale?.trackText||((x)=>x))(el('button','Повторить сохранение','compact gear-autosave-retry'));status.setAttribute('role','status');status.setAttribute('aria-live','polite');retry.type='button';retry.hidden=true;
- if(draft){if(![...select.children].some(o=>o.value===draft.value)){const o=eqOption(draft.value,'Выбранный предмет недоступен');o.disabled=true;select.append(o)}select.value=draft.value;upgrade.value=draft.rawUpgrade}
+ if(draft){if(![...select.children].some(o=>o.value===draft.value)){const o=(window.RFLocale?.trackText||((x)=>x))(eqOption(draft.value,'Выбранный предмет недоступен'));o.disabled=true;select.append(o)}select.value=draft.value;upgrade.value=draft.rawUpgrade}
  const updateVisual=()=>{upgrade.disabled=['unknown','empty'].includes(select.value);if(upgrade.disabled)upgrade.value='';gearSourceColor(sourceColor,data.items.find(x=>x.id===select.value))};updateVisual();
  gearAutoUI.set(key,{status,retry});
  select.onchange=()=>{if(!alive())return;updateVisual();gearAutoChange(key,select,upgrade,0)};
@@ -1430,7 +1430,7 @@ function gearGridRender(list,data,own,editable=false){
  }
  if(editable){
   const sections=rfWheelGroups(data,own),tabs=el('div',undefined,'rf-wheel-tabs'),nav=el('div',undefined,'rf-wheel-pages'),prev=el('button','‹','compact'),next=el('button','›','compact'),counter=el('span'),ring=el('div',undefined,'rf-wheel-ring'),center=el('div',undefined,'rf-wheel-center'),badge=el('span','◇','rf-wheel-center-badge'),caption=el('strong'),all=new Map();
-  prev.type=next.type='button';(window.RFLocale?window.RFLocale.setAttr(prev,'aria-label','Предыдущая страница слотов'):prev.setAttribute('aria-label','Предыдущая страница слотов'));(window.RFLocale?window.RFLocale.setAttr(next,'aria-label','Следующая страница слотов'):next.setAttribute('aria-label','Следующая страница слотов'));tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Категории экипировки');center.append(badge,caption);ring.append(center);board.className='rf-wheel-board';board.append(ring);bottom.className='rf-wheel-bottom';bottom.append(nav,tabs);nav.append(prev,counter,next);
+  prev.type=next.type='button';(window.RFLocale?window.RFLocale.setAttr(prev,'aria-label','Предыдущая страница слотов'):prev.setAttribute('aria-label','Предыдущая страница слотов'));(window.RFLocale?window.RFLocale.setAttr(next,'aria-label','Следующая страница слотов'):next.setAttribute('aria-label','Следующая страница слотов'));tabs.setAttribute('role','tablist');(window.RFLocale?window.RFLocale.setAttr(tabs,'aria-label','Категории экипировки'):tabs.setAttribute('aria-label','Категории экипировки'));center.append(badge,caption);ring.append(center);board.className='rf-wheel-board';board.append(ring);bottom.className='rf-wheel-bottom';bottom.append(nav,tabs);nav.append(prev,counter,next);
   const keys=[...sections.pages.keys()];if(!keys.includes(gearGridActiveTab)){gearGridActiveTab=keys[0]||null;gearGridPage=0}
   for(const slots of sections.pages.values())for(const slot of slots)all.set(slot.key,tileFor(slot));const side=$('rfEquipmentSpecials'),sideTiles=el('div',undefined,'rf-wheel-specials');
   if(side){side.replaceChildren();side.hidden=!sections.special.length;if(sections.special.length)side.append((window.RFLocale?.trackText||((x)=>x))(el('h4','Дополнительная экипировка')),sideTiles)}
@@ -1510,7 +1510,7 @@ function siteAccessRenderAdmin(access){
  if(current?.role!=='admin'||!access||typeof access.adminOnly!=='boolean'||typeof access.registrationEnabled!=='boolean'||typeof access.revision!=='string')return;
  siteAccessAdmin={...access};$('adminSiteMode').value=access.adminOnly?'admin':'open';$('adminRegistrationEnabled').checked=access.registrationEnabled;
  $('adminSiteMode').disabled=siteAccessBusy;$('adminRegistrationEnabled').disabled=siteAccessBusy;$('adminSiteAccessSave').disabled=siteAccessBusy;
- $('adminSiteAccessStatus').textContent=access.adminOnly?'Действующий режим: только администратор.':'Действующий режим: сайт открыт.';
+ (window.RFLocale?window.RFLocale.setText($('adminSiteAccessStatus'),access.adminOnly?'Действующий режим: только администратор.':'Действующий режим: сайт открыт.'):$('adminSiteAccessStatus').textContent=access.adminOnly?'Действующий режим: только администратор.':'Действующий режим: сайт открыт.');
 }
 $('adminSiteAccessForm').onsubmit=async e=>{
  e.preventDefault();if(current?.role!=='admin'||!siteAccessAdmin||siteAccessBusy)return;

@@ -44,8 +44,8 @@ function reviewBlock(r,own=false){
  return box
 }
 // Local crop OCR for guild-defined fields. Existing review API still accepts only numeric values.
-const customOCRLabel=el('label','Распознать дополнительные характеристики по снимку'),customOCRFile=el('input');customOCRFile.type='file';customOCRFile.accept='image/png,image/jpeg,image/webp';customOCRFile.id='customStatsOCRFile';customOCRLabel.append(customOCRFile);
-const customOCRHint=el('p','Выделите область каждого показателя. Скриншот обрабатывается локально; на проверку отправляются только проверенные числа.','hint');
+const customOCRLabel=(window.RFLocale?.trackText||((x)=>x))(el('label','Распознать дополнительные характеристики по снимку')),customOCRFile=el('input');customOCRFile.type='file';customOCRFile.accept='image/png,image/jpeg,image/webp';customOCRFile.id='customStatsOCRFile';customOCRLabel.append(customOCRFile);
+const customOCRHint=(window.RFLocale?.trackText||((x)=>x))(el('p','Выделите область каждого показателя. Скриншот обрабатывается локально; на проверку отправляются только проверенные числа.','hint'));
 $('customStatsFields').before(customOCRLabel,customOCRHint);
 customOCRFile.onchange=async()=>{
  const file=customOCRFile.files?.[0],n=identity();customOCRFile.value='';
@@ -74,10 +74,10 @@ function drawDefinitions(){
  const root=$('customStatsDefinitions');root.replaceChildren();if(scope.role!=='leader')return;
  for(const d of [...defs()].sort((a,b)=>a.order-b.order||a.label.localeCompare(b.label,'ru'))){
   const row=el('form',undefined,'custom-stat-definition'),name=el('input'),order=el('input'),heading=el('div',undefined,'custom-stat-def-name');
-  heading.append(el('strong',d.builtin?'Базовая характеристика':'Своя характеристика'),el('span',d.status==='archived'?(d.builtin?'Скрыта':'Архив'):'Показывается','hint'));
+  heading.append((window.RFLocale?.trackText||((x)=>x))(el('strong',d.builtin?'Базовая характеристика':'Своя характеристика')),(window.RFLocale?.trackText||((x)=>x))(el('span',d.status==='archived'?(d.builtin?'Скрыта':'Архив'):'Показывается','hint')));
   name.type='text';name.maxLength=60;name.required=true;name.value=d.label;name.setAttribute('aria-label','Название '+d.label);order.type='number';order.min='0';order.max='999';order.step='1';order.required=true;order.value=String(d.order);order.setAttribute('aria-label','Порядок '+d.label);
   const fields=el('div',undefined,'custom-stat-edit-fields'),l1=(window.RFLocale?.trackText||((x)=>x))(el('label','Название')),l2=(window.RFLocale?.trackText||((x)=>x))(el('label','Порядок'));l1.append(name);l2.append(order);fields.append(l1,l2);const save=(window.RFLocale?.trackText||((x)=>x))(el('button','Сохранить','compact'));save.type='submit';save.disabled=busy;row.onsubmit=e=>{e.preventDefault();if(!name.value.trim())return;mutate('characterStatSave',{id:d.id,expectedRevision:d.revision,label:name.value.trim(),order:Number(order.value),status:d.status})};
-  const toggle=button(d.status==='active'?(d.builtin?'Скрыть':'Архивировать'):'Показать',async ()=>{if((await window.RFDialog.ask(d.status==='active'?window.RFDialog.t('Скрыть характеристику? Её значения и история сохранятся.'):window.RFDialog.t('Вернуть характеристику в обзор?'))))mutate('characterStatSave',{id:d.id,expectedRevision:d.revision,label:d.label,order:d.order,status:d.status==='active'?'archived':'active'})});
+  const toggle=(window.RFLocale?.trackText||((x)=>x))(button(d.status==='active'?(d.builtin?'Скрыть':'Архивировать'):'Показать',async ()=>{if((await window.RFDialog.ask(d.status==='active'?window.RFDialog.t('Скрыть характеристику? Её значения и история сохранятся.'):window.RFDialog.t('Вернуть характеристику в обзор?'))))mutate('characterStatSave',{id:d.id,expectedRevision:d.revision,label:d.label,order:d.order,status:d.status==='active'?'archived':'active'})}));
   row.append(heading,fields,save,toggle);root.append(row);
  }
 }
@@ -92,7 +92,7 @@ function drawRank(){
 function render(x,n){
  if(!same(n,identity())||!safeView(x,n))return false;
  scope=n;view=x;lastLoad=Date.now();$('customStatsHistory').hidden=!defs().some(d=>!d.builtin||d.status==='archived');applyBaseVisibility();$('customStatsManager').hidden=n.role!=='leader';$('customStatsReviews').hidden=!manager();drawOwn();drawDefinitions();drawRank();const root=$('customStatsReviewRows');root.replaceChildren();
- if(manager()){for(const r of x.pending)root.append(reviewBlock(r));if(!x.pending.length)root.append(el('p','Нет заявок.','hint'))}refreshOverview();window.RFCharacterStatsRefreshMembers?.();renderRanking();return true
+ if(manager()){for(const r of x.pending)root.append(reviewBlock(r));if(!x.pending.length)root.append((window.RFLocale?.trackText||((x)=>x))(el('p','Нет заявок.','hint')))}refreshOverview();window.RFCharacterStatsRefreshMembers?.();renderRanking();return true
 }
 async function load(force=false){
  const n=sync();if(!n||busy||loading||(!force&&view&&Date.now()-lastLoad<180000))return;

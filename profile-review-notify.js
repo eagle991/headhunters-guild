@@ -16,7 +16,7 @@ function render(n,raw){
  $('homeReviewNotice').hidden=count===0;$('homeReviewCount').textContent=String(count);
  $('profileReviewBadge').hidden=count===0;$('profileReviewBadge').textContent=count?String(count):'';
  if(window.RFLocale?.bindFormat)window.RFLocale.bindFormat($('profileReviewBadge'),'reviewCount',[count],'aria-label');else $('profileReviewBadge').setAttribute('aria-label','Заявок на проверку характеристик: '+count);
- if(window.RFLocale?.bindFormat)window.RFLocale.bindFormat($('homeReviewHint'),ownBlocked?'reviewOwn':'reviewWaiting',[ownBlocked]);else $('homeReviewHint').textContent=ownBlocked?'Из них '+ownBlocked+' — ваша заявка. Её проверит другой офицер или глава.':'Ожидают подтверждения главы или офицера.';
+ if(window.RFLocale?.bindFormat)window.RFLocale.bindFormat($('homeReviewHint'),ownBlocked?'reviewOwn':'reviewWaiting',[ownBlocked]);else $('homeReviewHint').textContent=ownBlocked?'Ваших заявок: '+ownBlocked+'. Проверку выполнит другой офицер или глава.':'Ожидают подтверждения главы или офицера.';
  return true
 }
 function error(n,e){if(!same(n,identity()))return;if(['FORBIDDEN','NO_GUILD','EXPIRED'].includes(e?.code)){clear();denied=n;return}lastPoll=Date.now();if(count){if(window.RFLocale?.bindFormat)window.RFLocale.bindFormat($('homeReviewHint'),e?.code==='SERVER_BUSY'?'reviewBusy':'reviewError',[count]);else $('homeReviewHint').textContent=(e?.code==='SERVER_BUSY'?'Сервер занят, обновление позже. ':'Не удалось обновить счётчик. ')+'Последнее известное число: '+count+'.'}}

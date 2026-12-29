@@ -16,7 +16,7 @@ function paint(x,reset=false){
  if(!dirty||reset){const c=x.config;
   $('gameConfigName').value=c.gameName;$('gameConfigPlatform').value=c.platform;$('gameConfigRegion').value=c.region;$('gameConfigServer').value=c.server;$('gameConfigZone').value=c.timezone;
   const list=$('gameConfigZones');list.replaceChildren();for(const z of x.timezoneChoices||[]){const o=el('option');o.value=z;list.append(o)}
-  dirty=false;$('gameConfigOrigin').textContent=c.configured?'Параметры игры сохранены для вашей гильдии.':'Текущая гильдия использует прежние настройки RF Online Next. Можно указать любую игру.';
+  dirty=false;(window.RFLocale?window.RFLocale.setText($('gameConfigOrigin'),c.configured?'Параметры игры сохранены для вашей гильдии.':'Текущая гильдия использует прежние настройки RF Online Next. Можно указать любую игру.'):$('gameConfigOrigin').textContent=c.configured?'Параметры игры сохранены для вашей гильдии.':'Текущая гильдия использует прежние настройки RF Online Next. Можно указать любую игру.');
  }
  controls()
 }

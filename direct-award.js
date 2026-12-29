@@ -30,7 +30,7 @@ function controls(){
  for(const id of ['directAwardMember','directAwardItem','directAwardCost','directAwardCount'])$(id).disabled=locked||!view||!manager(scope?.role);
  for(const id of refreshIds)$(id).disabled=busy||loading;
  $('directAwardSubmit').disabled=busy||!view||!manager(scope?.role)||(!draft&&(!m||!i||cost===null||cost>m.available));
- $('directAwardSubmit').textContent=draft?'Повторить запрос без новой выдачи':'Подтвердить выдачу';
+ (window.RFLocale?window.RFLocale.setText($('directAwardSubmit'),draft?'Повторить запрос без новой выдачи':'Подтвердить выдачу'):$('directAwardSubmit').textContent=draft?'Повторить запрос без новой выдачи':'Подтвердить выдачу');
  const box=$('directAwardItemDetails');box.replaceChildren();if(i)box.append(rfEntityTitle(itemName(i),i));
  const s=i?.suggestion;
  $('directAwardSuggestion').textContent=s?.samples?'Ориентир по '+s.samples+' завершённым аукционам этого предмета: медианная выигравшая ставка '+money(s.median)+' · диапазон '+money(s.min)+'—'+money(s.max)+(s.medianPaid!=null?' · медианная фактическая оплата '+money(s.medianPaid):'')+'. Стоимость вручную не меняется.':'Для этого предмета пока нет истории завершённых аукционов.';
@@ -64,7 +64,7 @@ function render(x){
  fill('directAwardItem',x.items||[],'id',itemName,selectedItem);
  if(draft){$('directAwardCost').value=String(draft.cost);$('directAwardCount').checked=draft.countForMultiplier;status('Есть запрос с неизвестным результатом. Повторите тот же запрос; предмет повторно не выдавайте.')}
  const pending=$('directAwardPending');pending.replaceChildren();$('directAwardPendingSection').hidden=!(x.pending||[]).length;
- for(const p of x.pending||[]){const c=drawRow(p),b=(window.RFLocale?.trackText||((x)=>x))(el('button','Завершить сохранение','compact'));b.type='button';b.disabled=busy;b.onclick=async()=>{if(!(await window.RFDialog.ask(window.RFDialog.t('Завершить сохранение ранее подтверждённой выдачи «')+itemName(p.item)+window.RFDialog.t('» игроку ')+p.nickname+' ('+money(p.cost)+window.RFDialog.t(')? Предмет повторно не выдавайте.'))))return;await mutate('guildDirectAwardRetry',{awardId:p.id,confirm:true},false)};c.append(el('p',p.paid?'DKP уже списаны, осталось подтвердить запись.':'Запрос сохранён; завершаем его без повторной выдачи.','hint'),b);pending.append(c)}
+ for(const p of x.pending||[]){const c=drawRow(p),b=(window.RFLocale?.trackText||((x)=>x))(el('button','Завершить сохранение','compact'));b.type='button';b.disabled=busy;b.onclick=async()=>{if(!(await window.RFDialog.ask(window.RFDialog.t('Завершить сохранение ранее подтверждённой выдачи «')+itemName(p.item)+window.RFDialog.t('» игроку ')+p.nickname+' ('+money(p.cost)+window.RFDialog.t(')? Предмет повторно не выдавайте.'))))return;await mutate('guildDirectAwardRetry',{awardId:p.id,confirm:true},false)};c.append((window.RFLocale?.trackText||((x)=>x))(el('p',p.paid?'DKP уже списаны, осталось подтвердить запись.':'Запрос сохранён; завершаем его без повторной выдачи.','hint')),b);pending.append(c)}
  controls();
 }
 async function load(force=false){

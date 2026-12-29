@@ -1,0 +1,127 @@
+/* Navigation and toolbar sizing, all themes. No logic/DOM changes. */
+:root:not([data-rf-portal-layout="portal"]) #dashboard>.task-tabs{
+ display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,158px),1fr))!important;
+ gap:6px;align-items:stretch;min-width:0;max-width:100%;
+}
+:root:not([data-rf-portal-layout="portal"]) #dashboard>.task-tabs>button{
+ min-width:0;max-width:100%;height:auto;min-height:44px;white-space:normal!important;
+ overflow-wrap:normal!important;word-break:normal!important;line-height:1.3!important;
+ padding:8px 7px;text-align:center;align-content:center;
+}
+:root:not([data-rf-portal-layout="portal"]) #dashboard>.task-tabs>#adminTab{
+ white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;
+ font-size:clamp(12px,.95rem,14px)!important;
+}
+:root[data-rf-portal-layout="portal"] .rf-portal-nav-dock>.task-tabs>button{
+ overflow-wrap:normal!important;word-break:normal!important;min-width:min(100%,96px);
+}
+:root[data-rf-portal-layout="portal"] .rf-portal-nav-dock>.task-tabs>#adminTab{
+ flex:0 0 auto;min-width:max-content!important;max-width:none!important;
+ white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;
+ padding-inline:11px!important;
+}
+/* Install and language are controls in the same toolbar, not separate baselines. */
+:root body>.topbar>.top-actions{
+ display:flex;flex-direction:row!important;align-items:center!important;align-content:center;
+ gap:8px;min-width:0;max-width:100%;
+}
+:root body>.topbar>.top-actions>.rf-language-control{
+ display:flex;align-items:center;align-self:center;gap:6px;margin:0!important;
+ min-width:0;max-width:100%;line-height:1.25;
+}
+:root body>.topbar .rf-language-control>#rfLanguage,
+:root body>.topbar #installApp:not([hidden]){
+ display:inline-flex;align-items:center;justify-content:center;align-self:center;
+ box-sizing:border-box;min-height:40px;height:40px;line-height:1.25!important;
+ margin:0!important;vertical-align:middle;white-space:nowrap;
+}
+:root body>.topbar .rf-language-control>#rfLanguage{display:block;width:auto;min-width:74px;max-width:100%;padding-block:5px}
+:root body>.topbar #installApp:not([hidden]){flex:0 0 auto;padding-block:5px}
+:root body>.topbar #installApp[hidden]{display:none!important}
+:root:not([data-rf-portal-layout="portal"]) body>.topbar{
+ align-items:center!important;align-content:center;flex-wrap:wrap;
+}
+:root:not([data-rf-portal-layout="portal"]) body>.topbar>.top-actions{
+ flex:1 1 auto;flex-wrap:wrap;justify-content:flex-end;
+}
+@media(min-width:1000px){
+ :root[data-rf-portal-layout="sidebar"] #dashboard:not([hidden]){
+ grid-template-columns:clamp(195px,17vw,238px) minmax(0,1fr);
+ }
+ :root[data-rf-portal-layout="sidebar"] #dashboard>.task-tabs{
+ grid-template-columns:minmax(0,1fr)!important;
+ }
+ :root[data-rf-portal-layout="sidebar"] #dashboard>.task-tabs>button{text-align:start;padding-inline:12px}
+}
+@media(max-width:650px){
+ :root:not([data-rf-portal-layout="portal"]) #dashboard>.task-tabs{
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))!important;
+ }
+ :root:not([data-rf-portal-layout="portal"]) #dashboard>.task-tabs>#adminTab{
+ grid-column:1/-1;
+ }
+ :root:not([data-rf-portal-layout="portal"]) body>.topbar{
+ display:grid!important;grid-template-columns:minmax(0,1fr);align-items:center;gap:7px;
+ }
+ :root:not([data-rf-portal-layout="portal"]) body>.topbar>.top-actions{
+ width:100%;justify-content:space-between;flex-wrap:wrap;gap:6px;
+ }
+ :root body>.topbar .rf-language-control>span{
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+ }
+ :root body>.topbar .rf-language-control>#rfLanguage,
+ :root body>.topbar #installApp:not([hidden]){
+ min-height:44px;height:44px;
+ }
+ :root body>.topbar .signal{font-size:0!important;flex:0 0 auto;white-space:nowrap}
+ :root body>.topbar .signal::before{content:"●";font-size:12px;line-height:1.25}
+}
+/* Narrow portal: retain the account/notification controls and compact nickname; one aligned action row. */
+@media(max-width:660px){
+ :root[data-rf-portal-layout="portal"] body>.topbar>.top-actions{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto auto auto;gap:5px!important;
+ align-items:center!important;justify-content:stretch!important;
+ }
+ :root[data-rf-portal-layout="portal"] body>.topbar .rf-portal-account-dock:not([hidden]){
+ min-width:0!important;width:100%!important;max-width:100%;overflow:visible;justify-content:flex-start;
+ }
+ :root[data-rf-portal-layout="portal"] body>.topbar #rfPortalNickname{
+ flex:1 1 35px;min-width:0;max-width:76px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;
+ }
+ :root[data-rf-portal-layout="portal"] body>.topbar .rf-portal-account-dock>.dashboard-header-actions{
+ flex:0 0 auto;min-width:0;gap:4px!important;
+ }
+ :root[data-rf-portal-layout="portal"] body>.topbar .rf-language-control>#rfLanguage{min-width:64px;max-width:86px;padding-inline:4px}
+ :root[data-rf-portal-layout="portal"] body>.topbar #installApp:not([hidden]){min-width:40px;width:40px;min-height:44px;height:44px;padding:4px;font-size:0!important}
+}
+@media(max-width:360px){
+ :root[data-rf-portal-layout="portal"] body>.topbar #rfPortalNickname{max-width:47px;font-size:11px}
+ :root[data-rf-portal-layout="portal"] body>.topbar .rf-portal-account-dock>.dashboard-header-actions{gap:3px!important}
+}
+
+/* Observed desktop admin tables used only 568/827px of a 1300px panel. Fill the meaningful available table area; retain local scroll on narrow screens. */
+#dashboard #adminUsers .admin-compact-scroll,#dashboard #adminGuilds .admin-compact-scroll{
+ width:100%!important;max-width:100%;min-width:0;justify-self:stretch;overflow-x:auto;
+}
+#dashboard #adminUsers .admin-compact-table,#dashboard #adminGuilds .admin-compact-table{
+ width:100%!important;max-width:none;table-layout:auto;
+}
+#dashboard #adminUsers .admin-compact-table{min-width:560px}
+#dashboard #adminGuilds .admin-compact-table{min-width:760px}
+#dashboard .admin-compact-table :is(th,td){overflow-wrap:normal;word-break:normal}
+#dashboard .admin-compact-table :is(.admin-compact-name,.admin-compact-description),#dashboard .admin-compact-table td:nth-child(2){overflow-wrap:anywhere}
+
+/* Parallel auction cards: equal header rows with accessible full item names. Narrow screens retain complete wrapping. */
+@media(min-width:1050px){
+ :root[data-rf-portal-layout="portal"] #dashboard #aucLots>.auc-lot>.auc-title{grid-template-rows:92px minmax(36px,auto)!important}
+ :root[data-rf-portal-layout="portal"] #dashboard #aucLots>.auc-lot>.auc-title>.auc-item-title{
+ display:grid!important;grid-template-columns:50px minmax(0,1fr);grid-template-rows:minmax(0,2.5em) minmax(0,1.8em);
+ column-gap:8px;row-gap:4px;align-content:center;align-items:center;height:92px;min-height:0;max-height:92px;
+ }
+ :root[data-rf-portal-layout="portal"] #dashboard #aucLots>.auc-lot>.auc-title>.auc-item-title:not(:has(>img)){grid-template-columns:0 minmax(0,1fr)}
+ :root[data-rf-portal-layout="portal"] #dashboard #aucLots>.auc-lot>.auc-title>.auc-item-title>img{grid-column:1;grid-row:1/3;align-self:center}
+ :root[data-rf-portal-layout="portal"] #dashboard #aucLots>.auc-lot>.auc-title>.auc-item-title>.auc-item-name{
+ grid-column:2;grid-row:1;min-width:0;line-height:1.25!important;max-height:2.5em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;
+ }
+ :root[data-rf-portal-layout="portal"] #dashboard #aucLots>.auc-lot>.auc-title>.auc-item-title>.tier-color-badge{grid-column:2;grid-row:2;max-width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+}

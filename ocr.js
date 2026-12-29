@@ -199,11 +199,11 @@
    const url=URL.createObjectURL(file);image.src=url;let rect=null,start=null,pending=0,ended=false,items=[];
    const crop=(window.RFLocale?.trackText||((x)=>x))(button('Распознать выделенное',async()=>{
     if(!rect||ended||pending)return;
-    const picked={...rect},key=field.value,label=fields.find(f=>f.key===key)?.label||key;pending++;crop.disabled=true;apply.disabled=true;status.textContent='Распознаём выбранную область…';
+    const picked={...rect},key=field.value,label=fields.find(f=>f.key===key)?.label||key;pending++;crop.disabled=true;apply.disabled=true;(window.RFLocale?window.RFLocale.setText(status,'Распознаём выбранную область…'):status.textContent='Распознаём выбранную область…');
     try{const raw=await readRegion(file,picked,names?'names':'number');if(ended)return;
      addResult(key,label,raw,picked);
-     status.textContent=raw?'Проверьте распознанный текст. Можно выделить следующую область.':'Текст не распознан. Введите значение вручную или выделите область повторно.';
-    }catch{if(!ended){addResult(key,label,'',picked);status.textContent='Не удалось распознать область. Введите значение вручную или повторите.'}}
+     (window.RFLocale?window.RFLocale.setText(status,raw?'Проверьте распознанный текст. Можно выделить следующую область.':'Текст не распознан. Введите значение вручную или выделите область повторно.'):status.textContent=raw?'Проверьте распознанный текст. Можно выделить следующую область.':'Текст не распознан. Введите значение вручную или выделите область повторно.');
+    }catch{if(!ended){addResult(key,label,'',picked);(window.RFLocale?window.RFLocale.setText(status,'Не удалось распознать область. Введите значение вручную или повторите.'):status.textContent='Не удалось распознать область. Введите значение вручную или повторите.')}}
     finally{pending--;if(!ended){crop.disabled=!rect;apply.disabled=false}}
    }));
    function addResult(key,label,raw,region=null){
@@ -216,7 +216,7 @@
    const apply=(window.RFLocale?.trackText||((x)=>x))(button('Перенести проверенные значения',()=>{
     if(pending)return;
     if(names){finish({names:items.flatMap(r=>r.input.value.split(/\r?\n|[,;]+/).map(x=>x.trim()).filter(Boolean))});return}
-    const values={};for(const item of items){if(!item.input.value.trim())continue;const n=parseRegionNumber(item.input.value,decimal);if(n===null){status.textContent='Проверьте формат чисел в выделенных полях.';item.input.focus();return}values[item.key]=n}finish({values});
+    const values={};for(const item of items){if(!item.input.value.trim())continue;const n=parseRegionNumber(item.input.value,decimal);if(n===null){(window.RFLocale?window.RFLocale.setText(status,'Проверьте формат чисел в выделенных полях.'):status.textContent='Проверьте формат чисел в выделенных полях.');item.input.focus();return}values[item.key]=n}finish({values});
    }));
    const reset=(window.RFLocale?.trackText||((x)=>x))(button('Снять рамку',()=>{rect=null;start=null;box.hidden=true;crop.disabled=true}));
    const manual=(window.RFLocale?.trackText||((x)=>x))(button('Ввести значение без OCR',()=>addResult(field.value,fields.find(f=>f.key===field.value)?.label||field.value,'')));
@@ -235,20 +235,20 @@
     const storageKey=()=>{const name=templateName.value.trim().normalize('NFKC').toLowerCase();if(!name){(window.RFLocale?window.RFLocale.setText(status,'Укажите название игры или шаблона.'):status.textContent='Укажите название игры или шаблона.');return null}return 'rfnext.ocr.regions.v1:'+templateKey+':'+name};
     const saveTemplate=(window.RFLocale?.trackText||((x)=>x))(button('Сохранить области на этом устройстве',()=>{
      const regions=items.filter(x=>x.region).map(x=>({key:x.key,rect:x.region}));
-     if(pending||!regions.length||!image.naturalWidth){status.textContent='Сначала выделите и распознайте хотя бы одну область.';return}
-     const key=storageKey();if(!key)return;try{localStorage.setItem(key,JSON.stringify({aspect:image.naturalWidth/image.naturalHeight,regions:regions.slice(0,50)}));status.textContent='Области сохранены локально. Снимки и текст не сохраняются.'}catch{status.textContent='Не удалось сохранить шаблон на этом устройстве.'}
+     if(pending||!regions.length||!image.naturalWidth){(window.RFLocale?window.RFLocale.setText(status,'Сначала выделите и распознайте хотя бы одну область.'):status.textContent='Сначала выделите и распознайте хотя бы одну область.');return}
+     const key=storageKey();if(!key)return;try{localStorage.setItem(key,JSON.stringify({aspect:image.naturalWidth/image.naturalHeight,regions:regions.slice(0,50)}));(window.RFLocale?window.RFLocale.setText(status,'Области сохранены локально. Снимки и текст не сохраняются.'):status.textContent='Области сохранены локально. Снимки и текст не сохраняются.')}catch{(window.RFLocale?window.RFLocale.setText(status,'Не удалось сохранить шаблон на этом устройстве.'):status.textContent='Не удалось сохранить шаблон на этом устройстве.')}
     }));
     const loadTemplate=(window.RFLocale?.trackText||((x)=>x))(button('Распознать по сохранённым областям',async()=>{
      if(pending||ended||!image.naturalWidth)return;
      const key=storageKey();if(!key)return;let t;try{t=JSON.parse(localStorage.getItem(key)||'null')}catch{}
-     if(!t||!Array.isArray(t.regions)||!Number.isFinite(t.aspect)||Math.abs(t.aspect/(image.naturalWidth/image.naturalHeight)-1)>.03){status.textContent='Нет сохранённых областей для такого формата снимка. Выделите заново.';return}
+     if(!t||!Array.isArray(t.regions)||!Number.isFinite(t.aspect)||Math.abs(t.aspect/(image.naturalWidth/image.naturalHeight)-1)>.03){(window.RFLocale?window.RFLocale.setText(status,'Нет сохранённых областей для такого формата снимка. Выделите заново.'):status.textContent='Нет сохранённых областей для такого формата снимка. Выделите заново.');return}
      const regions=t.regions.slice(0,50).filter(x=>fields.some(f=>f.key===x.key)&&x.rect&&['x','y','w','h'].every(k=>Number.isFinite(x.rect[k])));
-     if(!regions.length){status.textContent='Поля шаблона больше не доступны.';return}
-     pending++;crop.disabled=true;apply.disabled=true;status.textContent='Распознаём по выбранному шаблону…';
-     try{for(const x of regions){if(ended)return;const label=fields.find(f=>f.key===x.key)?.label||x.key;try{const raw=await readRegion(file,x.rect,names?'names':'number');if(ended)return;addResult(x.key,label,raw,x.rect)}catch{if(!ended)addResult(x.key,label,'',x.rect)}}if(!ended)status.textContent='Проверьте результаты перед переносом. Шаблон не гарантирует совпадение интерфейса.'}
+     if(!regions.length){(window.RFLocale?window.RFLocale.setText(status,'Поля шаблона больше не доступны.'):status.textContent='Поля шаблона больше не доступны.');return}
+     pending++;crop.disabled=true;apply.disabled=true;(window.RFLocale?window.RFLocale.setText(status,'Распознаём по выбранному шаблону…'):status.textContent='Распознаём по выбранному шаблону…');
+     try{for(const x of regions){if(ended)return;const label=fields.find(f=>f.key===x.key)?.label||x.key;try{const raw=await readRegion(file,x.rect,names?'names':'number');if(ended)return;addResult(x.key,label,raw,x.rect)}catch{if(!ended)addResult(x.key,label,'',x.rect)}}if(!ended)(window.RFLocale?window.RFLocale.setText(status,'Проверьте результаты перед переносом. Шаблон не гарантирует совпадение интерфейса.'):status.textContent='Проверьте результаты перед переносом. Шаблон не гарантирует совпадение интерфейса.')}
      finally{pending--;if(!ended){crop.disabled=!rect;apply.disabled=false}}
     }));
-    const clearTemplate=(window.RFLocale?.trackText||((x)=>x))(button('Забыть сохранённые области',()=>{const key=storageKey();if(!key)return;try{localStorage.removeItem(key);status.textContent='Локальный шаблон удалён.'}catch{status.textContent='Не удалось удалить локальный шаблон.'}}));
+    const clearTemplate=(window.RFLocale?.trackText||((x)=>x))(button('Забыть сохранённые области',()=>{const key=storageKey();if(!key)return;try{localStorage.removeItem(key);(window.RFLocale?window.RFLocale.setText(status,'Локальный шаблон удалён.'):status.textContent='Локальный шаблон удалён.')}catch{(window.RFLocale?window.RFLocale.setText(status,'Не удалось удалить локальный шаблон.'):status.textContent='Не удалось удалить локальный шаблон.')}}));
     actions.append(saveTemplate,loadTemplate,clearTemplate);
    }const footer=make('div',undefined,'guild-actions');footer.append(apply,(window.RFLocale?.trackText||((x)=>x))(button('Отмена',cancel)));
    status.setAttribute('role','status');(window.RFLocale?window.RFLocale.setAttr(field,'aria-label','Поле распознавания'):field.setAttribute('aria-label','Поле распознавания'));dialog.append(header,desc);if(!names)dialog.append(field);dialog.append(stage,actions,status,results,footer);dialog.addEventListener('cancel',e=>{e.preventDefault();cancel()});document.body.append(dialog);dialog.showModal();

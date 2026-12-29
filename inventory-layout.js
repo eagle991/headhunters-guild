@@ -17,9 +17,9 @@ function draw(){
   const row=el('article',undefined,'guild-card'),actions=el('div',undefined,'guild-actions'),name=el('input');name.value=t.name;name.maxLength=60;name.required=true;name.disabled=busy;(window.RFLocale?window.RFLocale.setAttr(name,'aria-label','Название вкладки'):name.setAttribute('aria-label','Название вкладки'));name.oninput=()=>{t.name=name.value;update();drawAssignments()};
   const up=button('↑',()=>move(i,-1)),down=button('↓',()=>move(i,1));up.disabled=busy||i===0;down.disabled=busy||i===tabs.length-1;(window.RFLocale?window.RFLocale.setAttr(up,'aria-label','Выше'):up.setAttribute('aria-label','Выше'));(window.RFLocale?window.RFLocale.setAttr(down,'aria-label','Ниже'):down.setAttribute('aria-label','Ниже'));
   actions.append(up,down,(window.RFLocale?.trackText||((x)=>x))(button(t.status==='active'?'Архивировать':'Восстановить',()=>{t.status=t.status==='active'?'archived':'active';update();draw()})));
-  row.append(name,el('p',t.status==='active'?'Активная вкладка':'Архив · назначенные слоты попадут в «Другие»','hint'),actions);ts.append(row)
+  row.append(name,(window.RFLocale?.trackText||((x)=>x))(el('p',t.status==='active'?'Активная вкладка':'Архив · назначенные слоты попадут в «Другие»','hint')),actions);ts.append(row)
  });
- if(!tabs.length)ts.append(el('p','Добавьте собственную вкладку или перенесите текущую компоновку.','hint'));
+ if(!tabs.length)ts.append((window.RFLocale?.trackText||((x)=>x))(el('p','Добавьте собственную вкладку или перенесите текущую компоновку.','hint')));
  drawAssignments();controls()
 }
 function drawAssignments(){
@@ -40,8 +40,8 @@ function drawAssignments(){
   }else if(x.status==='archived'){actions.append((window.RFLocale?.trackText||((x)=>x))(button('Восстановить',async ()=>{if((await window.RFDialog.ask(window.RFDialog.t('Восстановить категорию?'))))changeEntity('guildCategoryStatus',{id:x.key,active:true})})));if(!x.assignedCount&&!x.childCount)actions.append((window.RFLocale?.trackText||((x)=>x))(button('Удалить',async ()=>{if((await window.RFDialog.ask(window.RFDialog.t('Удалить пустую категорию?'))))changeEntity('guildCategoryDelete',{id:x.key,confirm:true})})))}
   else if(x.assignedCount||x.childCount){actions.append((window.RFLocale?.trackText||((x)=>x))(button('Удалить из распределения',async ()=>{if((await window.RFDialog.ask(window.RFDialog.t('Архивировать категорию? Предметы и дочерние ветки сохранятся.'))))changeEntity('guildCategoryStatus',{id:x.key,active:false})})))}
   else actions.append((window.RFLocale?.trackText||((x)=>x))(button('Удалить',async ()=>{if((await window.RFDialog.ask(window.RFDialog.t('Удалить пустую категорию? История сохранится.'))))changeEntity('guildCategoryDelete',{id:x.key,confirm:true})})));
-  row.append(el('td',x.kind==='slot'?'Слот':'Категория'),el('td',x.label+(x.status==='archived'||x.effectiveStatus==='archived'?' · архив':'')),cell,actions);body.append(row)}
- if(!shown.length)root.append(el('p','Сначала добавьте предметы и категории в каталог.','hint'));else root.append(wrap)
+  row.append((window.RFLocale?.trackText||((x)=>x))(el('td',x.kind==='slot'?'Слот':'Категория')),el('td',x.label+(x.status==='archived'||x.effectiveStatus==='archived'?' · архив':'')),cell,actions);body.append(row)}
+ if(!shown.length)root.append((window.RFLocale?.trackText||((x)=>x))(el('p','Сначала добавьте предметы и категории в каталог.','hint')));else root.append(wrap)
 }
 async function changeEntity(action,payload){
  const n=scope;if(!view?.canEdit||busy||loading||!same(n,identity()))return;
@@ -60,7 +60,7 @@ function legacyDefaults(){
  else for(const slot of view.available.slots||[])if(slot.status!=='archived')add(gearSlotFallback(slot.label),slot.key);
  tabs=[];assignments=[];for(const [name,keys] of groups){const id=newId();tabs.push({id,name,status:'active'});for(const key of keys)assignments.push({kind:'slot',key,tabId:id})}update();draw()
 }
-function paint(x){view=x;tabs=x.tabs.map(t=>({...t}));assignments=x.assignments.map(a=>({...a}));dirty=false;$('inventoryLayoutOrigin').textContent=x.configured?'Ваша собственная компоновка действует в инвентаре.':'Сейчас используется прежняя компоновка. При желании перенесите её в конструктор или создайте свои вкладки.';draw()}
+function paint(x){view=x;tabs=x.tabs.map(t=>({...t}));assignments=x.assignments.map(a=>({...a}));dirty=false;(window.RFLocale?window.RFLocale.setText($('inventoryLayoutOrigin'),x.configured?'Ваша собственная компоновка действует в инвентаре.':'Сейчас используется прежняя компоновка. При желании перенесите её в конструктор или создайте свои вкладки.'):$('inventoryLayoutOrigin').textContent=x.configured?'Ваша собственная компоновка действует в инвентаре.':'Сейчас используется прежняя компоновка. При желании перенесите её в конструктор или создайте свои вкладки.');draw()}
 async function load(force=false){const n=sync();if(n?.role!=='leader'||!visible()||loading||busy||!force&&view)return;const r=++seq;loading=true;controls();status('Загрузка…');try{const x=await api('guildInventoryLayoutGet',{token:token(),guildId:n.gid});if(r===seq&&same(n,identity())&&x.guildId===n.gid){loading=false;paint(x);status('')}}catch(e){if(r===seq&&same(n,identity()))status('Не удалось загрузить компоновку инвентаря.',true)}finally{if(r===seq){loading=false;controls()}}}
 $('inventoryLayoutRefresh').onclick=async ()=>{if(!dirty||(await window.RFDialog.ask(window.RFDialog.t('Сбросить несохранённую компоновку?'))))load(true)};
 $('inventoryLayoutDefaults').onclick=async ()=>{if(!dirty||(await window.RFDialog.ask(window.RFDialog.t('Заменить черновик текущей компоновкой?'))))legacyDefaults()};

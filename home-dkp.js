@@ -11,7 +11,7 @@ function personal(x){$('homeDkpBalance').textContent=money(x?.balance);$('homeDk
 function clear(){revision++;scope=null;view=null;loading=false;lastPoll=0;dirty=true;latestAuctionAt=0;expanded.clear();limits.clear();personal(null);$('homeDkpSpent').textContent='—';$('homeDkpGuildRows').replaceChildren();$('homeDkpGuild').hidden=true;$('homeDkpPersonal').hidden=true;$('homeDkpRefresh').disabled=false;$('homeDkpGuildRefresh').disabled=false;info('')}
 function sync(){const n=identity();if(!same(n,scope)){clear();scope=n}
  if(n){$('homeDkpPersonal').hidden=false;$('homeDkpGuild').hidden=false;$('homeDkpRefresh').disabled=loading;$('homeDkpGuildRefresh').disabled=loading}
- else if(current&&current.role!=='guest'){$('homeDkpPersonal').hidden=false;$('homeDkpRefresh').disabled=true;$('homeDkpState').textContent=guildData?'Баланс DKP доступен участникам активной гильдии.':'Загружаем DKP…'}
+ else if(current&&current.role!=='guest'){$('homeDkpPersonal').hidden=false;$('homeDkpRefresh').disabled=true;(window.RFLocale?window.RFLocale.setText($('homeDkpState'),guildData?'Баланс DKP доступен участникам активной гильдии.':'Загружаем DKP…'):$('homeDkpState').textContent=guildData?'Баланс DKP доступен участникам активной гильдии.':'Загружаем DKP…')}
  return scope
 }
 function historyLine(h){const row=el('div',undefined,'home-dkp-history');if(h.kind==='adjustment')row.append(el('p','Прочее списание / корректировка · '+money(h.amount)+' · '+date(h.date),'hint'));

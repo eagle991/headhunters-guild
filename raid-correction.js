@@ -20,7 +20,7 @@ function showPreview(p){
 function render(x){
  context=x;$('raidCorrectionTitle').textContent='Исправление состава: '+x.name;$('raidCorrectionEditor').hidden=!!x.pending;
  if(x.pending){showPreview({...x.pending,canApply:true});return}
- $('raidCorrectionSnapshot').textContent=x.snapshotKnown?'Список зафиксирован на момент отправки рейда.':'Исторического снимка состава нет. Доступны только ранее подтверждённые участники.';
+ (window.RFLocale?window.RFLocale.setText($('raidCorrectionSnapshot'),x.snapshotKnown?'Список зафиксирован на момент отправки рейда.':'Исторического снимка состава нет. Доступны только ранее подтверждённые участники.'):$('raidCorrectionSnapshot').textContent=x.snapshotKnown?'Список зафиксирован на момент отправки рейда.':'Исторического снимка состава нет. Доступны только ранее подтверждённые участники.');
  const root=$('raidCorrectionMembers');root.replaceChildren();boxes.clear();for(const m of x.candidates){const label=el('label',undefined,'raid-correction-member'),b=el('input');b.type='checkbox';b.checked=x.before.includes(m.userId);b.setAttribute('aria-label',m.nickname);b.onchange=invalidate;boxes.set(m.userId,b);label.append(b,el('span',m.nickname+' · начислено '+fmt(m.creditedDkp)+' DKP'));root.append(label)}
 }
 async function request(action,data={}){

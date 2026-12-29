@@ -13,8 +13,8 @@ const interval=x=>format(x.from)+(x.from===x.to?'':' — '+format(x.to))+' МС�
 function render(x){
  view=x;loadedAt=Date.now();const member=membership();if(!member)return;
  $('guildAbsenceHome').hidden=false;$('guildAbsenceManage').hidden=!manager(member);
- $('guildAbsenceMode').textContent=x.enabled?'Разрешено. Объявленные заранее пропуски не снижают посещаемость, если настройка включена в момент рейда.':'Глава или офицеры пока отключили эту возможность.';
- $('guildAbsenceManageMode').textContent=x.enabled?'Функция включена.':'Функция отключена.';
+ (window.RFLocale?window.RFLocale.setText($('guildAbsenceMode'),x.enabled?'Разрешено. Объявленные заранее пропуски не снижают посещаемость, если настройка включена в момент рейда.':'Глава или офицеры пока отключили эту возможность.'):$('guildAbsenceMode').textContent=x.enabled?'Разрешено. Объявленные заранее пропуски не снижают посещаемость, если настройка включена в момент рейда.':'Глава или офицеры пока отключили эту возможность.');
+ (window.RFLocale?window.RFLocale.setText($('guildAbsenceManageMode'),x.enabled?'Функция включена.':'Функция отключена.'):$('guildAbsenceManageMode').textContent=x.enabled?'Функция включена.':'Функция отключена.');
  $('guildAbsenceDeclareForm').hidden=!x.enabled;$('guildAbsenceEnabled').checked=x.enabled===true;
  $('guildAbsenceFrom').min=x.today;
  if(!$('guildAbsenceFrom').value||$('guildAbsenceFrom').value<x.today)$('guildAbsenceFrom').value=x.today;

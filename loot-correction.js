@@ -16,9 +16,9 @@ function controls(){const okay=active()&&!busy;$('lootCorrectionPreview').disabl
 function open(kind,record,ops){
  const n=identity(),correction=record.correction;if(!n||ops.role!==n.role||ops.guildId!==n.gid||!correction?.canCorrect||!['pending','history'].includes(correction.mode)||ops.isBusy?.())return;
  const candidates=(correction.participants||[]).filter(p=>p?.userId&&!p.excluded);if(!candidates.length)return;
- reset();context={scope:n,kind,id:record.id,mode:correction.mode,ops,candidates};$('lootCorrectionPanelTitle').textContent=correction.mode==='history'?'Историческая пометка':'Исключить участника до выдачи';
+ reset();context={scope:n,kind,id:record.id,mode:correction.mode,ops,candidates};(window.RFLocale?window.RFLocale.setText($('lootCorrectionPanelTitle'),correction.mode==='history'?'Историческая пометка':'Исключить участника до выдачи'):$('lootCorrectionPanelTitle').textContent=correction.mode==='history'?'Историческая пометка':'Исключить участника до выдачи');
  $('lootCorrectionItem').textContent=record.item?.name||'Розыгрыш';
- $('lootCorrectionHint').textContent=correction.mode==='history'?'Выдача уже состоялась. Пометка сохранится в истории; получатель, выданный предмет и списанные DKP останутся прежними.':'Результат будет пересчитан сервером без исключённого участника. Предмет и DKP будут подтверждены отдельно обычной кнопкой выдачи.';
+ (window.RFLocale?window.RFLocale.setText($('lootCorrectionHint'),correction.mode==='history'?'Выдача уже состоялась. Пометка сохранится в истории; получатель, выданный предмет и списанные DKP останутся прежними.':'Результат будет пересчитан сервером без исключённого участника. Предмет и DKP будут подтверждены отдельно обычной кнопкой выдачи.'):$('lootCorrectionHint').textContent=correction.mode==='history'?'Выдача уже состоялась. Пометка сохранится в истории; получатель, выданный предмет и списанные DKP останутся прежними.':'Результат будет пересчитан сервером без исключённого участника. Предмет и DKP будут подтверждены отдельно обычной кнопкой выдачи.');
  const sel=$('lootCorrectionTarget');for(const p of candidates){const o=el('option',p.nickname);o.value=p.userId;sel.append(o)}sel.value=candidates[0].userId;modal.showModal();controls()
 }
 function payload(){const userId=$('lootCorrectionTarget').value,reason=$('lootCorrectionReason').value.trim();if(!context?.candidates.some(p=>p.userId===userId)||reason.length<2||reason.length>500)return null;return {[actions[context.kind][2]]:context.id,userId,reason}}
@@ -34,7 +34,7 @@ function paint(x){
   if(kind==='dice'&&x.afterStatus==='empty')list.append((window.RFLocale?.trackText||((x)=>x))(el('p','После исключения нет действующих претендентов.','hint')));
   list.append((window.RFLocale?.trackText||((x)=>x))(el('p','Предмет пока не выдан. Корректировка не списывает DKP за выдачу.','hint')));
  }
- $('lootCorrectionApply').textContent=x.mode==='history'?'Подтвердить историческую пометку':'Подтвердить исключение';$('lootCorrectionApply').hidden=false
+ (window.RFLocale?window.RFLocale.setText($('lootCorrectionApply'),x.mode==='history'?'Подтвердить историческую пометку':'Подтвердить исключение'):$('lootCorrectionApply').textContent=x.mode==='history'?'Подтвердить историческую пометку':'Подтвердить исключение');$('lootCorrectionApply').hidden=false
 }
 async function preview(){
  if(!active()||busy)return;invalidate();const p=payload();if(!p){state('Выберите участника и укажите причину от 2 до 500 символов.',true);return}
@@ -54,10 +54,10 @@ $('lootCorrectionPreview').onclick=preview;$('lootCorrectionApply').onclick=appl
 $('lootCorrectionTarget').onchange=$('lootCorrectionReason').oninput=()=>{if(!busy){invalidate();state('');controls()}};modal.addEventListener('close',()=>{if(!modal.open)reset()});
 function notes(root,kind,record){
  const c=record.correction;if(!c)return;
- if(c.winnerExcluded===true&&['settled','delivered'].includes(record.status))root.append(el('p','Фактический получатель помечен как исключённый из исторического результата. Предмет и DKP не изменены.','loot-correction-mark'));
+ if(c.winnerExcluded===true&&['settled','delivered'].includes(record.status))root.append((window.RFLocale?.trackText||((x)=>x))(el('p','Фактический получатель помечен как исключённый из исторического результата. Предмет и DKP не изменены.','loot-correction-mark')));
  if(c.entries?.length){const list=el('details',undefined,'loot-correction-history');list.append(el('summary','Корректировки ('+c.entries.length+')'));for(const x of c.entries){const row=el('div',undefined,'loot-correction-entry');row.append(el('strong',x.nickname||'Участник'),el('p',(x.mode==='history'?'Историческая пометка':'Исключён до выдачи')+' · '+date(x.at),'hint'),el('p','Причина: '+x.reason,'hint'));if(x.mode==='pending')row.append(el('p','После: '+winner(x.afterWinner,kind),'hint'));else row.append((window.RFLocale?.trackText||((x)=>x))(el('p','Фактическая выдача и DKP сохранены.','hint')));list.append(row)}root.append(list)}
 }
-window.RFLootCorrection={mount(root,kind,record,ops){notes(root,kind,record);const n=identity(),c=record.correction;if(!n||ops.guildId!==n.gid||ops.role!==n.role||c?.canCorrect!==true||!['pending','history'].includes(c.mode)||!(c.participants||[]).some(p=>!p.excluded))return null;const b=el('button',c.mode==='history'?'Историческая пометка':'Исключить участника','compact loot-correction-action');b.type='button';b.disabled=!!ops.isBusy?.();b.onclick=()=>open(kind,record,ops);root.append(b);return b}};
+window.RFLootCorrection={mount(root,kind,record,ops){notes(root,kind,record);const n=identity(),c=record.correction;if(!n||ops.guildId!==n.gid||ops.role!==n.role||c?.canCorrect!==true||!['pending','history'].includes(c.mode)||!(c.participants||[]).some(p=>!p.excluded))return null;const b=(window.RFLocale?.trackText||((x)=>x))(el('button',c.mode==='history'?'Историческая пометка':'Исключить участника','compact loot-correction-action'));b.type='button';b.disabled=!!ops.isBusy?.();b.onclick=()=>open(kind,record,ops);root.append(b);return b}};
 const priorClear=catalogClear;catalogClear=function(...a){if(modal.open)close();return priorClear(...a)};
 const priorGuild=renderGuilds;renderGuilds=function(...a){const ret=priorGuild(...a);if(context&&!active())close();return ret};
 })();
