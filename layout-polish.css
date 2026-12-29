@@ -156,3 +156,18 @@
 #dashboard #auctionEquipmentPanel .rf-auction-gear-target>.rf-selected-icon-preview>.catalog-icon{box-sizing:border-box;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;max-width:36px!important;max-height:36px!important;flex:0 0 36px!important;object-fit:contain!important;object-position:center}
 #dashboard #auctionEquipmentPanel .rf-auction-gear-target>.rf-selected-icon-preview>span:last-child:not(.catalog-icon){display:none!important}
 @media(max-width:600px){#dashboard #auctionEquipmentPanel .rf-auction-gear-target{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto}#dashboard #auctionEquipmentPanel .rf-auction-gear-target>label{grid-column:1/-1;grid-row:1}#dashboard #auctionEquipmentPanel .rf-auction-gear-target>#equipmentTarget{grid-column:1;grid-row:2}#dashboard #auctionEquipmentPanel .rf-auction-gear-target>.rf-selected-icon-preview{grid-column:2;grid-row:2}#dashboard #auctionEquipmentPanel .rf-auction-gear-target:has(>.rf-selected-icon-preview[hidden])>#equipmentTarget,#dashboard #auctionEquipmentPanel .rf-auction-gear-target:not(:has(>.rf-selected-icon-preview))>#equipmentTarget{grid-column:1/-1}}
+
+/* Character profession: one labelled dropdown and one compact icon, no duplicate title. */
+#dashboard #characterPanel #professionOwnForm{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:8px;min-width:0;margin:6px 0}
+#dashboard #characterPanel #professionOwnForm>label{margin:0!important;min-width:0;max-width:100%;display:block;white-space:normal}
+#dashboard #characterPanel #professionOwnForm>.profession-picker{display:flex;align-items:center;gap:8px;min-width:0;width:100%}
+#dashboard #characterPanel #professionOwnForm #professionOwnSelect{flex:1 1 0;min-width:0;width:100%;margin:0!important}
+#dashboard #characterPanel #professionOwnForm #professionOwnCurrent{display:flex;align-items:center;flex:0 0 36px;width:36px;height:36px;margin:0!important}
+#dashboard #characterPanel #professionOwnForm #professionOwnCurrent[hidden]{display:none!important}
+#dashboard #characterPanel #professionOwnCurrent>.catalog-icon{box-sizing:border-box;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;max-width:36px!important;max-height:36px!important;object-fit:contain!important}
+@media(max-width:600px){#dashboard #characterPanel #professionOwnForm{grid-template-columns:minmax(0,1fr);gap:4px}}
+
+/* Keep biosuit and rover within the equipment column, not character statistics. */
+#dashboard #ownEquipmentPanel #rfEquipmentSpecials{margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line);min-width:0}
+#dashboard #ownEquipmentPanel #rfEquipmentSpecials>h4{text-align:center;margin:0 0 6px}
+#dashboard #ownEquipmentPanel #rfEquipmentSpecials .rf-wheel-specials{grid-template-columns:repeat(auto-fit,minmax(min(100%,104px),112px));justify-content:center;gap:8px;align-items:start}
