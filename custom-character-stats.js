@@ -37,12 +37,28 @@ window.RFCharacterCustomMember=(id)=>{
 };
 function refreshOverview(){if(profileData&&same(scope,identity())){profileTable($('profileConfirmed'),profileData.profile,'Подтверждённые характеристики персонажа');const p=profileData.latest;if(p&&p.status!=='approved'){const grid=el('div',undefined,'profile-summary');profileTable(grid,p,'Характеристики последней заявки');const box=$('profilePendingValues');box.replaceChildren(el('p',stateLabels[p.status]||p.status,'guild-tag'),grid);if(p.evidence==='manual')box.append(el('p','Ручной ввод · без скриншотов','hint'));if(p.status==='rejected')box.append(el('p','Исправьте сведения и отправьте повторно, при необходимости со скриншотами.','hint'))}}}
 function reviewBlock(r,own=false){
- const box=el('article',undefined,'guild-card custom-stat-review');if(!own)box.append(memberLink(r.nickname,r.userId));
+ const box=el('article',undefined,'guild-card custom-stat-review');box.dataset.reviewId=String(r.id);if(!own)box.append(memberLink(r.nickname,r.userId));
  box.append(el('p',(stateLabels[r.status]||r.status)+' · '+date(r.submittedAt),'hint'));
  const rows=(r.fields||custom()).map(d=>[d.label,r.values?.[d.id]]);box.append(table(rows,'Заявленные характеристики'));
  if(r.status==='pending'){if(own)box.append(button('Отозвать заявку',()=>confirm('Отозвать эту заявку?')&&mutate('characterStatWithdraw',{reviewId:r.id})));else if(manager()&&(scope.role==='leader'||r.userId!==scope.uid)){box.append(button('Подтвердить',()=>confirm('Подтвердить указанные характеристики?')&&mutate('characterStatDecide',{reviewId:r.id,decision:'approve'}),'primary'),button('Отклонить',()=>confirm('Отклонить заявку?')&&mutate('characterStatDecide',{reviewId:r.id,decision:'reject'})))}}
  return box
 }
+// Local crop OCR for guild-defined fields. Existing review API still accepts only numeric values.
+const customOCRLabel=el('label','Распознать дополнительные характеристики по снимку'),customOCRFile=el('input');customOCRFile.type='file';customOCRFile.accept='image/png,image/jpeg,image/webp';customOCRFile.id='customStatsOCRFile';customOCRLabel.append(customOCRFile);
+const customOCRHint=el('p','Выделите область каждого показателя. Скриншот обрабатывается локально; на проверку отправляются только проверенные числа.','hint');
+$('customStatsFields').before(customOCRLabel,customOCRHint);
+customOCRFile.onchange=async()=>{
+ const file=customOCRFile.files?.[0],n=identity();customOCRFile.value='';
+ if(!file||busy||!same(scope,n)||view?.own?.latest?.status==='pending')return;
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>20*1024*1024)return status('Выберите PNG, JPG или WebP до 20 МБ.',true);
+ const fields=custom().map(d=>({key:d.id,label:d.label}));if(!fields.length)return;
+ try{
+  const result=await window.RFOCR.chooseRegions(file,fields,{decimal:true,templateKey:JSON.stringify([n.uid,n.gid,'custom-stats'])});
+  if(!result||busy||!same(scope,n)||!same(n,identity())||view?.own?.latest?.status==='pending')return;
+  for(const input of $('customStatsFields').querySelectorAll('input[data-stat-id]'))if(Object.hasOwn(result.values,input.dataset.statId)&&!input.disabled){input.value=String(result.values[input.dataset.statId]);input.dispatchEvent(new Event('input',{bubbles:true}))}
+  status('Проверьте значения перед отправкой на проверку.');
+ }catch{if(same(scope,n))status('Распознавание недоступно. Введите значения вручную.',true)}
+};
 function drawOwn(){
  const list=$('customStatsFields'),pending=$('customStatsPending'),latest=view.own.latest;list.replaceChildren();pending.replaceChildren();
  $('customStatsForm').hidden=!custom().length||latest?.status==='pending';$('customStatsPanel').hidden=!custom().length&&!latest;
@@ -52,7 +68,7 @@ function drawOwn(){
   input.setAttribute('aria-label',d.label);input.dataset.statId=d.id;input.value=drafts.has(d.id)?drafts.get(d.id):latest?.status==='rejected'&&Object.hasOwn(latest.values||{},d.id)?String(latest.values[d.id]):view.own.values?.[d.id]??'';
   input.disabled=busy;input.oninput=()=>drafts.set(d.id,input.value);label.append(input);list.append(label);
  }
- $('customStatsSubmit').disabled=busy;
+ $('customStatsSubmit').disabled=busy;customOCRFile.disabled=busy||Boolean(window.RF_CONFIG?.demo);
 }
 function drawDefinitions(){
  const root=$('customStatsDefinitions');root.replaceChildren();if(scope.role!=='leader')return;

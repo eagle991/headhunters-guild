@@ -11,10 +11,30 @@ function read(n,merge=false){let s={};try{const raw=localStorage.getItem(storage
 function stopTone(){if(ctx?.state==='running')ctx.suspend().catch(()=>{})}
 function clear(){rev++;scope=null;flight=null;last=0;data=null;pending.clear();pendingStamp={auction:0,dice:0};records=[];seen.clear();baseline=null;settings=null;$('notifyBell').hidden=true;$('notifyPanel').hidden=true;$('notifyWins').hidden=true;$('notifyWinsRows').replaceChildren();$('notifyRows').replaceChildren();$('notifyHistoryRows').replaceChildren();$('notifyHistory').hidden=true;$('notifyHistory').open=false;$('notifyHistorySummary').textContent='Прочитанные уведомления';$('notifyToast').hidden=true;clearTimeout(toastEnd);stopTone()}
 function sync(){const n=ident();if(!same(n,scope)){clear();if(n){scope=n;read(n);$('notifyBell').hidden=false;drawSettings();render()}}return scope}
-function openTarget(target,ref,type){$('notifyPanel').hidden=true;if(type==='review'&&manage(scope)){return $('homeReviewOpen').onclick?.()}if(target==='auctions'&&ref&&typeof window.RFOpenAuctionLot==='function'){window.RFOpenAuctionLot(ref);return}if(target==='dice'&&ref&&typeof window.RFOpenDiceContest==='function'){window.RFOpenDiceContest(ref);return}const id={home:'homeTab',character:'characterTab',raids:'raidsTab',guild:'guildTab',auctions:'auctionsTab',dice:'diceTab'}[target];if(id&&!$(id).hidden)$(id).click()}
+async function openReviewTarget(target,ref,eventId){
+ const n=scope;if(!manage(n))return;
+ let container;
+ if(eventId?.startsWith('review:custom:')){
+  switchDashboardTab('manage');selectManagementSection('people',false);
+  await $('customStatsReviewRefresh').onclick?.();container=$('customStatsReviews');
+ }else if(target==='raids'){
+  switchDashboardTab('raids');await loadRaids(true);container=$('raidRequests');
+ }else if(target==='guild'){
+  if(n.role!=='leader')return;
+  switchDashboardTab('manage');selectManagementSection('people',false);
+  await loadGuilds();container=$('guildApplications');
+ }else{
+  switchDashboardTab('manage');selectManagementSection('people',false);
+  await loadReviews(true);container=$('profileReviews');
+ }
+ if(!same(n,ident())||!container||container.hidden)return;
+ const row=[...container.querySelectorAll('[data-review-id]')].find(x=>x.dataset.reviewId===String(ref))||container;
+ row.scrollIntoView?.({behavior:'smooth',block:'center'});
+}
+function openTarget(target,ref,type,eventId){$('notifyPanel').hidden=true;if(type==='review'&&manage(scope)){return openReviewTarget(target,ref,eventId)}if(target==='auctions'&&ref&&typeof window.RFOpenAuctionLot==='function'){window.RFOpenAuctionLot(ref);return}if(target==='dice'&&ref&&typeof window.RFOpenDiceContest==='function'){window.RFOpenDiceContest(ref);return}const id={home:'homeTab',character:'characterTab',raids:'raidsTab',guild:'guildTab',auctions:'auctionsTab',dice:'diceTab'}[target];if(id&&!$(id).hidden)$(id).click()}
 function icon(item){if(typeof rfEntityIcon==='function')return rfEntityIcon(item,'item','notify-prize-icon');const im=el('img',undefined,'notify-prize-icon');if(typeof iconValid==='function'&&iconValid(item?.icon))im.src=item.icon;else im.hidden=true;im.alt='';return im}
 function renderPending(){const root=$('notifyWinsRows');root.replaceChildren();for(const p of pending.values()){const line=el('article',undefined,'notify-prize'),body=el('div');body.append(el('strong',p.item?.name||'Предмет'),el('span',p.own?'Ваш выигрыш · ожидает выдачи':'Получатель: '+p.nickname,'hint'));const b=el('button',p.own?'К розыгрышу':'К выдаче','compact');b.type='button';b.onclick=()=>openTarget(p.target,p.ref);line.append(icon(p.item),body,b);root.append(line)}$('notifyWins').hidden=!pending.size}
-function drawEntry(r){const card=el('article',undefined,'notify-entry'+(r.read?'':' unread'));const b=el('button',r.title,'compact');b.type='button';b.onclick=()=>{r.read=true;persist();render();openTarget(r.target,r.ref,r.type)};const dt=el('small',new Date(r.at).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК');card.append(b,dt);return card}
+function drawEntry(r){const card=el('article',undefined,'notify-entry'+(r.read?'':' unread'));const b=el('button',r.title,'compact');b.type='button';b.onclick=()=>{r.read=true;persist();render();openTarget(r.target,r.ref,r.type,r.id)};const dt=el('small',new Date(r.at).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК');card.append(b,dt);return card}
 function render(){if(!scope)return;const unread=records.filter(r=>!r.read).reverse(),history=records.filter(r=>r.read).reverse(),count=unread.length;$('notifyCount').hidden=!count;$('notifyCount').textContent=count>99?'99+':String(count);$('notifyBell').setAttribute('aria-label','Уведомления: '+count+' непрочитанных');$('notifyReadAll').disabled=!count;
  const root=$('notifyRows');root.replaceChildren();for(const r of unread)root.append(drawEntry(r));if(!count)root.append(el('p','Новых уведомлений пока нет.','hint'));
  const details=$('notifyHistory'),historyRoot=$('notifyHistoryRows');historyRoot.replaceChildren();details.hidden=!history.length;$('notifyHistorySummary').textContent='Прочитанные уведомления ('+history.length+')';if(!history.length)details.open=false;for(const r of history)historyRoot.append(drawEntry(r));renderPending()}

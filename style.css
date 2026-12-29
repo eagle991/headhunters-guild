@@ -1513,3 +1513,14 @@ img:is(.catalog-icon,.hero-guild-icon,.guild-icon,.rf-gear-item-icon,.gear-inven
 #dashboard #customStatsManager .custom-stat-edit-fields{align-items:stretch}
 #dashboard #customStatsManager .custom-stat-edit-fields>label{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:4px;margin:0;min-width:0}
 #dashboard #customStatsManager .custom-stat-edit-fields>label>input{margin-top:auto!important;margin-bottom:0!important;box-sizing:border-box;width:100%;min-width:0}
+
+/* User-selected OCR regions; the overlay and source coordinates scale together. */
+.rf-region-dialog{width:min(920px,94vw);max-height:92vh;overflow:auto;padding:16px;border:1px solid currentColor;border-radius:12px;background:var(--panel,#17202d);color:var(--text,#f2f4f8)}
+.rf-region-dialog::backdrop{background:#0009}
+.rf-region-stage{position:relative;display:table;max-width:100%;margin:12px auto;touch-action:none;user-select:none;cursor:crosshair}
+.rf-region-stage img{display:block;max-width:100%;width:auto;height:auto;max-height:56vh;object-fit:contain;pointer-events:none}
+.rf-region-box{position:absolute;border:2px solid #ffc547;background:#ffc54724;pointer-events:none;box-sizing:border-box}
+.rf-region-result{display:flex;align-items:end;gap:8px;margin:8px 0}
+.rf-region-result label{flex:1;min-width:0}
+.rf-region-result input,.rf-region-result textarea{width:100%;box-sizing:border-box}
+.rf-region-dialog .guild-actions{flex-wrap:wrap}
