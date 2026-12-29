@@ -1394,7 +1394,7 @@ function gearGridRender(list,data,own,editable=false){
   if(extra&&!editable)info.append(el('span',extra,'rf-gear-meta'));
   // Full accessible text remains available when the equal-height visual card clamps a long label.
   const accessibleSlot=[rfHeadSlotLabel_(slot.label||slot.key),item?rfItemShort(item,upgrade,data.items):value==='empty'?'Пустой слот':value==='unknown'?'Не указано':'Предмет недоступен',queued==='error'?'Не сохранено':queued==='invalid'?'Ошибка заточки':queued==='saving'?'Сохраняем…':queued?'Ожидает сохранения':''].filter(Boolean).join(' · ');
-  tile.setAttribute('title',accessibleSlot);if(editable)tile.setAttribute('aria-label',accessibleSlot);
+  const fullLabel=editable&&item?.name?[accessibleSlot,item.name].filter(Boolean).join(' · '):accessibleSlot;tile.setAttribute('title',fullLabel);if(editable)tile.setAttribute('aria-label',fullLabel);
 
   const hex=item?.reference?.colorHex||item?.colorHex;if(/^#[0-9a-f]{6}$/i.test(hex||'')){square.style.borderColor=hex;if(editable)square.style.setProperty('--rf-wheel-rarity',hex)}
   tile.classList.toggle('is-empty',value==='empty');tile.classList.toggle('is-unknown',value==='unknown');
