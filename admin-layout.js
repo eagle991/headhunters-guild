@@ -3,11 +3,11 @@
 'use strict';
 const panel=$('rfAdminLayoutPanel');if(!panel)return;
 const root=document.documentElement,buttons=[...panel.querySelectorAll('[data-layout-choice]')],reset=$('rfAdminLayoutReset');
-const layouts=new Set(['centered','wide','sidebar','compact']);
+const layouts=new Set(['centered','sidebar']);
 let owner=null,authorized=false,selected='centered';
 const identity=()=>!config.demo&&current?.role==='admin'&&typeof current.userId==='string'&&current.userId&&typeof token==='function'&&token()?current.userId:null;
 const key=id=>'dkp.adminLayoutPreview.v1.'+encodeURIComponent(id);
-function stored(id){try{const choice=sessionStorage.getItem(key(id));return layouts.has(choice)?choice:'centered'}catch{return 'centered'}}
+function stored(id){try{const choice=sessionStorage.getItem(key(id));if(choice&&!layouts.has(choice))sessionStorage.removeItem(key(id));return layouts.has(choice)?choice:'centered'}catch{return 'centered'}}
 function store(id,choice){try{if(choice==='centered')sessionStorage.removeItem(key(id));else sessionStorage.setItem(key(id),choice)}catch{}}
 function draw(choice){
  selected=layouts.has(choice)?choice:'centered';
