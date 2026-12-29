@@ -85,6 +85,8 @@ function repeat(type,interval){return template(({days:'repeatDays',weeks:'repeat
 function notifyTitle(type,title){const row=notificationPrefixes[type];if(row&&typeof title==='string'&&title.startsWith(row[0]))return word(row)+title.slice(row[0].length);if(type==='review'&&reviewTitles.has(title))return translate(title);return title}
 function format(key,a=[]){
  if(key==='literal')return translate(a[0]);
+ if(key==='gearCompareStatus'){const status=a[0];return word(status==='same'?['Нужный тир','Required tier','Passende Stufe','Palier requis']:status==='different'?['Другой тир','Different tier','Andere Stufe','Autre palier']:status==='missing'?['Пустой слот','Empty slot','Leerer Platz','Emplacement vide']:['Не указано','Not specified','Nicht angegeben','Non renseigné'])}
+ if(key==='gearCompareCounts')return word(['Есть нужный тир: {0} · Нет нужного тира: {1} · Не указано: {2}','Required tier: {0} · No required tier: {1} · Unspecified: {2}','Passende Stufe: {0} · Keine passende Stufe: {1} · Nicht angegeben: {2}','Palier requis : {0} · Sans le palier requis : {1} · Non renseigné : {2}']).replace(/\{(\d+)\}/g,(m,i)=>String(a[+i]??''));
  if(key==='uiParts')return a.map(p=>p[0]==='ui'?translate(String(p[1]??'')):String(p[1]??'')).join('');
  if(key==='plainClock')return String(a[0]);
  if(key==='diceStats')return template(key,[date(a[0]),a[1],a[2]]);
