@@ -3,7 +3,7 @@
 'use strict';
 const root=document.documentElement,dashboard=$('dashboard'),home=$('homePanel'),account=$('rfPortalAccountDock'),navDock=$('rfPortalNavDock'),flow=$('rfPortalHomeFlow');
 if(!dashboard||!home||!account||!navDock||!flow)return;
-const anchors=new Map();let mounted=false,homeMounted=false,guildTitleAnchor=null,auctionAnchor=null,nicknameNode=null,characterLower=null,allianceFlow=null,managementFlow=null;
+const anchors=new Map();let mounted=false,homeMounted=false,guildTitleAnchor=null,auctionAnchor=null,nicknameNode=null,identityNode=null,characterLower=null,allianceFlow=null,managementFlow=null;
 function move(node,dest,group){if(!node||!dest||node===dest||node.parentNode===dest)return;const anchor=document.createComment('rf-portal-original');node.parentNode.insertBefore(anchor,node);anchors.set(node,{anchor,group});dest.append(node)}
 function restore(group){for(const [node,entry] of [...anchors])if(!group||entry.group===group){if(entry.anchor.parentNode)entry.anchor.parentNode.replaceChild(node,entry.anchor);anchors.delete(node)}}
 function admitted(){return root.getAttribute('data-rf-portal-layout')==='portal'&&!!current&&!dashboard.hidden}
@@ -57,7 +57,7 @@ function compactManagement(){
  if(!pane||!roster||!applications||!recruitment||managementFlow)return;
  const wrap=document.createElement('div'),right=document.createElement('div');wrap.id='rfPortalManagementPeople';right.className='rf-portal-management-applications';pane.insertBefore(wrap,roster);managementFlow=wrap;move(roster,wrap,'management');wrap.append(right);move(applications,right,'management');move(recruitment,right,'management');
 }
-function nickname(){if(!nicknameNode){nicknameNode=document.createElement('span');nicknameNode.id='rfPortalNickname';account.insertBefore(nicknameNode,account.firstChild)}const name=String(current?.nickname||'');nicknameNode.textContent=name;nicknameNode.title=name;nicknameNode.hidden=!name}
+function nickname(){if(!nicknameNode){identityNode=document.createElement('div');identityNode.id='rfPortalIdentity';nicknameNode=document.createElement('span');nicknameNode.id='rfPortalNickname';identityNode.append(nicknameNode);account.insertBefore(identityNode,account.firstChild)}const name=String(current?.nickname||'');nicknameNode.textContent=name;nicknameNode.title=name;nicknameNode.hidden=!name;window.RFHeaderMetrics?.()}
 function mount(){
  if(!mounted){
   const header=dashboard.querySelector(':scope > .panelhead'),actions=header?.querySelector('.dashboard-header-actions'),nav=dashboard.querySelector(':scope > .task-tabs');
@@ -65,7 +65,7 @@ function mount(){
  }
  mountHome();compactGuildHeader();compactAuction();compactCharacter();compactAlliance();compactDkp();compactManagement();nickname();root.setAttribute('data-rf-portal-page',typeof activeDashboardTab==='string'?activeDashboardTab:'home')
 }
-function unmount(){if(!mounted&&!homeMounted)return;restore();restoreGuildHeader();restoreAuction();if(characterLower){characterLower.remove();characterLower=null}if(allianceFlow){allianceFlow.remove();allianceFlow=null}if(managementFlow){managementFlow.remove();managementFlow=null}if(nicknameNode){nicknameNode.remove();nicknameNode=null}root.removeAttribute('data-rf-portal-page');account.hidden=true;navDock.hidden=true;flow.hidden=true;root.removeAttribute('data-rf-portal-composed');mounted=homeMounted=false}
+function unmount(){if(!mounted&&!homeMounted)return;restore();restoreGuildHeader();restoreAuction();if(characterLower){characterLower.remove();characterLower=null}if(allianceFlow){allianceFlow.remove();allianceFlow=null}if(managementFlow){managementFlow.remove();managementFlow=null}if(identityNode){identityNode.remove();identityNode=null;nicknameNode=null}root.removeAttribute('data-rf-portal-page');account.hidden=true;navDock.hidden=true;flow.hidden=true;root.removeAttribute('data-rf-portal-composed');mounted=homeMounted=false}
 function sync(){if(admitted())mount();else unmount()}
 const auth=showAuth;showAuth=function(...a){unmount();return auth(...a)};
 const show=showDashboard;showDashboard=function(...a){const result=show(...a);sync();return result};

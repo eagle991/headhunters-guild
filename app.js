@@ -169,7 +169,7 @@ function setMode(mode){
  (window.RFLocale?window.RFLocale.setText($('panelsub'),mode==='login'?'Введите позывной и пароль для доступа к своему аккаунту.':mode==='register'?'Создайте игровой профиль. Сохраните секретную фразу.':'Введите секретную фразу, заданную при регистрации.'):$('panelsub').textContent=mode==='login'?'Введите позывной и пароль для доступа к своему аккаунту.':mode==='register'?'Создайте игровой профиль. Сохраните секретную фразу.':'Введите секретную фразу, заданную при регистрации.');
  message('');
 }
-function showAuth(){window.RFImageEditor?.cancel();window.RFDialog?.cancel();window.RFRecruitmentRender?.(null);window.RFLocale?.setAccount(null);rfBulkSelection.clear();taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';characterChoice='overview';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=true;(window.RFLocale?window.RFLocale.setText($('portalTitle'),'ГИЛЬДЕЙСКИЙ ПОРТАЛ'):$('portalTitle').textContent='ГИЛЬДЕЙСКИЙ ПОРТАЛ');(window.RFLocale?window.RFLocale.setText($('portalSubtitle'),'Твоя гильдия. Твой путь.'):$('portalSubtitle').textContent='Твоя гильдия. Твой путь.');clearProfileFiles();setManagementRole(null);clearAdmin();clearRaid();current=null;$('sessionLoading').hidden=true;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
+function showAuth(){profileDataOwner=null;window.RFImageEditor?.cancel();window.RFDialog?.cancel();window.RFRecruitmentRender?.(null);window.RFLocale?.setAccount(null);rfBulkSelection.clear();taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';characterChoice='overview';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=true;(window.RFLocale?window.RFLocale.setText($('portalTitle'),'ГИЛЬДЕЙСКИЙ ПОРТАЛ'):$('portalTitle').textContent='ГИЛЬДЕЙСКИЙ ПОРТАЛ');(window.RFLocale?window.RFLocale.setText($('portalSubtitle'),'Твоя гильдия. Твой путь.'):$('portalSubtitle').textContent='Твоя гильдия. Твой путь.');clearProfileFiles();setManagementRole(null);clearAdmin();clearRaid();current=null;$('sessionLoading').hidden=true;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
 const dashboardSections={home:['homeTab','homePanel'],character:['characterTab','characterPanel'],guild:['guildTab','guildPanel'],raids:['raidsTab','raidsPanel'],dkp:['dkpTab','dkpPanel'],items:['itemsTab','itemsPanel'],loot:['lootTab','lootPanel'],contacts:['contactsTab','contactsPanel'],community:['communityTab','communityPanel'],auctions:['auctionsTab','auctionsPanel'],dice:['diceTab','dicePanel'],awards:['awardsTab','awardsPanel'],manage:['manageTab','managePanel'],admin:['adminTab','adminPanel']};
 const lootPages=new Set(['auctions','dice','awards']),guildTaskPages=new Set(['raids','dkp','items','loot','contacts',...lootPages]);
 const managementSections={people:['managePeopleTab','managePeoplePane'],raids:['manageRaidsTab','manageRaidsPane'],catalog:['manageCatalogTab','manageCatalogPane'],loot:['manageLootTab','manageLootPane'],settings:['manageSettingsTab','manageSettingsPane']};
@@ -573,7 +573,7 @@ $('raidForm').onsubmit=async e=>{
  finally{raidBusy=false;if(who===current)$('raidSubmit').disabled=raidOCRBusy||!!window.RFFreeze?.blocked('raid')}
 };
 
-function showDashboard(user,restore=false){window.RFRecruitmentRender?.(null);taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';characterChoice='overview';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=user.role==='guest';
+function showDashboard(user,restore=false){profileDataOwner=null;window.RFRecruitmentRender?.(null);taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';characterChoice='overview';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=user.role==='guest';
  const requested=restore?getStorage(sessionStorage,DASH_TAB_KEY):null;
  const legacyCharacterSubview=['equipment','design'].includes(requested)||['#characterEquipmentPane','#characterEquipmentTab','#equipment','#characterDesignPane','#characterDesignTab','#design'].includes(location.hash);
  current=user;window.RFLocale?.setAccount(user);$('sessionLoading').hidden=true;$('auth').hidden=true;$('dashboard').hidden=false;
@@ -765,7 +765,7 @@ $('guildCreateToggle').onclick=()=>{$('guildCreateForm').hidden=!$('guildCreateF
 $('guildCreateForm').onsubmit=e=>{e.preventDefault();guildAction('guildCreate',{name:$('guildName').value,description:$('guildDescription').value},'Гильдия создана. Вы её глава.')};
 
 const PROFILE_FIELDS=[['attack','profileAttack','Общая атака'],['defense','profileDefense','Общая защита'],['accuracy','profileAccuracy','Общая меткость'],['evasion','profileEvasion','Уклонение'],['combatPower','profileCombatPower','Боевая мощь'],['level','profileLevel','Уровень']];
-let profileData=null,profileBusy=false,profileRevision=0,reviewRevision=0,files={stats:null,hud:null};
+let profileData=null,profileDataOwner=null,profileBusy=false,profileRevision=0,reviewRevision=0,files={stats:null,hud:null};
 let fileGeneration={stats:0,hud:0};
 let previewUrls={stats:null,hud:null};
 let recognized={stats:null,hud:null},correctedOrder=false;
@@ -816,7 +816,7 @@ function profileTable(target,data,label){
  table.append(body);target.append(table);
 }
 function renderProfile(data){
- profileData=data;const p=data.latest;
+ profileData=data;profileDataOwner=current;window.RFHeaderMetrics?.();const p=data.latest;
  $('profileState').textContent=data.guildRole?'Гильдия: '+data.guildName+'. Новые данные проходят проверку.':'Вы без гильдии. Подтверждённые вами данные сохраняются сразу.';
  profileTable($('profileConfirmed'),data.profile,'Подтверждённые характеристики персонажа');
  $('profilePending').hidden=!p||p.status==='approved';
@@ -965,7 +965,7 @@ $('profileRefresh').onclick=()=>{if(!profileBusy){clearProfileFiles();loadProfil
 $('statsFile').onchange=()=>selectScreenshot('stats');$('hudFile').onchange=()=>selectScreenshot('hud');
 $('profileForm').onsubmit=submitProfile;
 $('reviewsRefresh').onclick=()=>loadReviews(true);
-$('profileWithdraw').onclick=async()=>{if(profileBusy||!profileData?.latest)return;profileSetBusy(true);try{const r=await api('profileWithdraw',{token:token(),reviewId:profileData.latest.id});resetManagerReads('review');renderProfile({...r,guildRole:profileData.guildRole,guildName:profileData.guildName});message('Заявка отозвана.',false,'profileMessage')}catch(e){message(profileError(e),true,'profileMessage')}finally{profileSetBusy(false)}};
+$('profileWithdraw').onclick=async()=>{if(profileBusy||!profileData?.latest||profileDataOwner!==current)return;const who=current,rev=++profileRevision;profileSetBusy(true);try{const r=await api('profileWithdraw',{token:token(),reviewId:profileData.latest.id});if(who!==current||rev!==profileRevision)return;resetManagerReads('review');renderProfile({...r,guildRole:profileData.guildRole,guildName:profileData.guildName});message('Заявка отозвана.',false,'profileMessage')}catch(e){if(who===current&&rev===profileRevision)message(profileError(e),true,'profileMessage')}finally{if(who===current&&rev===profileRevision)profileSetBusy(false)}};
 // A single live form moves beside its record; it is never cloned or detached during list repaint.
 const rfInlineEditors=new Map();
 function rfInlineState(id){

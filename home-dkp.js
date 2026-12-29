@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const rfResidualParts=(node,parts,attr=null)=>{if(window.RFLocale?.bindFormat)return window.RFLocale.bindFormat(node,'uiParts',parts,attr);const value=parts.map(x=>String(x[1]??'')).join('');if(attr)node.setAttribute(attr,value);else node.textContent=value;return node};
-let scope=null,view=null,revision=0,loading=false,flight=null,lastPoll=0,dirty=true,dirtyEpoch=0,staleRetryEpoch=-1,latestAuctionAt=0,lastAuctionSignature=null,rowSignature=null,refreshTimer=null,expanded=new Set(),limits=new Map();
+let scope=null,view=null,headerBalance=null,revision=0,loading=false,flight=null,lastPoll=0,dirty=true,dirtyEpoch=0,staleRetryEpoch=-1,latestAuctionAt=0,lastAuctionSignature=null,rowSignature=null,refreshTimer=null,expanded=new Set(),limits=new Map();
 const REENTRY_MS=300000;
 const identity=()=>{const m=myGuild();return current?.userId&&m?{who:current,gid:m.guildId,uid:current.userId,role:m.role}:null};
 const same=(a,b)=>!a&&!b||!!a&&!!b&&a.who===b.who&&a.gid===b.gid&&a.uid===b.uid&&a.role===b.role;
@@ -9,7 +9,8 @@ const visible=()=>!$('dashboard').hidden&&(!$('homePanel').hidden||!$('dkpPanel'
 const money=x=>typeof x==='number'&&Number.isFinite(x)?x.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP':'—';
 const date=t=>{const d=new Date(t||'');return Number.isFinite(d.getTime())?d.toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК':'Дата не указана'};
 function info(s){$('homeDkpState').textContent=s;$('homeDkpGuildState').textContent=s}
-function personal(x){$('homeDkpBalance').textContent=money(x?.balance);$('homeDkpAvailable').textContent=money(x?.available);$('homeDkpReserved').textContent=money(x?.reserved);if(x&&Object.prototype.hasOwnProperty.call(x,'spent'))$('homeDkpSpent').textContent=money(x.spent)}
+function personal(x){$('homeDkpBalance').textContent=money(x?.balance);$('homeDkpAvailable').textContent=money(x?.available);$('homeDkpReserved').textContent=money(x?.reserved);if(x&&Object.prototype.hasOwnProperty.call(x,'spent'))$('homeDkpSpent').textContent=money(x.spent);headerBalance=x?.balance??null;window.RFHeaderMetrics?.()}
+window.RFHeaderBalance=()=>scope&&same(scope,identity())?headerBalance:null;
 function clear(){revision++;scope=null;view=null;loading=false;flight=null;lastPoll=0;dirty=true;dirtyEpoch++;staleRetryEpoch=-1;latestAuctionAt=0;lastAuctionSignature=null;rowSignature=null;if(refreshTimer!==null)clearTimeout(refreshTimer);refreshTimer=null;expanded.clear();limits.clear();personal(null);$('homeDkpSpent').textContent='—';$('homeDkpGuildRows').replaceChildren();$('homeDkpGuild').hidden=true;$('homeDkpPersonal').hidden=true;$('homeDkpRefresh').disabled=false;$('homeDkpGuildRefresh').disabled=false;info('')}
 function sync(){const n=identity();if(!same(n,scope)){clear();scope=n}
  if(n){$('homeDkpPersonal').hidden=false;$('homeDkpGuild').hidden=false;$('homeDkpRefresh').disabled=loading;$('homeDkpGuildRefresh').disabled=loading}

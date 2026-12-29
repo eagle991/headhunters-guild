@@ -1,0 +1,29 @@
+/* Small account metrics: one inline row on desktop, one dedicated identity row on narrow screens. */
+:root[data-rf-portal-layout="portal"] body>.topbar #rfPortalIdentity{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;flex:0 1 auto}
+:root[data-rf-portal-layout="portal"] body>.topbar #rfPortalIdentity #rfPortalNickname{flex:0 1 auto;max-width:145px}
+#rfPortalHeaderStats[hidden]{display:none!important}
+#rfPortalHeaderStats:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,max-content));gap:4px;min-width:0;align-items:stretch}
+#rfPortalHeaderStats .rf-header-stat{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;min-width:0;border:1px solid #405672;background:#13283b;border-radius:5px;padding:3px 6px;line-height:1.15;text-align:center;overflow-wrap:anywhere;white-space:normal}
+#rfPortalHeaderStats .rf-header-stat-label{color:#b4c6d9;font-size:10px;font-weight:600;line-height:1.15}
+#rfPortalHeaderStats .rf-header-stat-value{color:#f3f6fa;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.15}
+#rfPortalHeaderStats [data-stat="dkp"] .rf-header-stat-value{color:#a7d8ff}
+#rfPortalHeaderStats [data-stat="power"] .rf-header-stat-value{color:#ffcf77}
+#rfPortalHeaderStats [data-state="yes"] .rf-header-stat-value{color:#83eba7}
+#rfPortalHeaderStats :is([data-state="no"],[data-state="frozen"]) .rf-header-stat-value{color:#ffa0a0}
+#rfPortalHeaderStats :is([data-state="unknown"],[data-state="notGuild"]) .rf-header-stat-value{color:#b4c6d9}
+@media (max-width:1280px){
+ :root[data-rf-portal-layout="portal"] body>.topbar:has(#rfPortalHeaderStats:not([hidden])){grid-template-columns:minmax(0,1fr)!important;gap:5px!important}
+ :root[data-rf-portal-layout="portal"] body>.topbar>.top-actions:has(#rfPortalHeaderStats:not([hidden])){display:grid!important;grid-template-columns:minmax(0,1fr) auto auto auto!important;justify-self:stretch!important;justify-content:stretch!important;width:100%!important;gap:5px!important}
+ :root[data-rf-portal-layout="portal"] body>.topbar .rf-portal-account-dock:has(#rfPortalHeaderStats:not([hidden])){display:contents!important}
+ :root[data-rf-portal-layout="portal"] body>.topbar #rfPortalIdentity:has(#rfPortalHeaderStats:not([hidden])){grid-column:1/-1;justify-content:flex-start;align-items:center;max-width:100%;gap:8px}
+ :root[data-rf-portal-layout="portal"] body>.topbar #rfPortalIdentity:has(#rfPortalHeaderStats:not([hidden])) #rfPortalNickname{max-width:min(36vw,180px)}
+ :root[data-rf-portal-layout="portal"] body>.topbar .rf-portal-account-dock:has(#rfPortalHeaderStats:not([hidden]))>.dashboard-header-actions{grid-column:1;justify-content:flex-start;min-width:0}
+}
+@media (max-width:520px){
+ :root[data-rf-portal-layout="portal"] body>.topbar #rfPortalIdentity:has(#rfPortalHeaderStats:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr);gap:4px;width:100%}
+ :root[data-rf-portal-layout="portal"] body>.topbar #rfPortalIdentity:has(#rfPortalHeaderStats:not([hidden])) #rfPortalNickname{max-width:100%;justify-self:start}
+ #rfPortalHeaderStats:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:3px}
+ #rfPortalHeaderStats .rf-header-stat{padding:4px 3px}
+ #rfPortalHeaderStats .rf-header-stat-label{font-size:10px}
+ #rfPortalHeaderStats .rf-header-stat-value{font-size:12px}
+}
