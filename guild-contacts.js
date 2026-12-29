@@ -53,10 +53,10 @@ async function load(force=false,reset=false){
  finally{if(rev===revision){loading=false;if(!same(n,identity()))lastTry=0;controls()}}
 }
 $('guildContactsRefresh').onclick=()=>load(true);
-$('guildContactsManageRefresh').onclick=()=>{if(dirty&&!window.confirm('Сбросить несохранённые изменения и загрузить контакты?'))return;load(true,true)};
+$('guildContactsManageRefresh').onclick=async ()=>{if(dirty&&!(await window.RFDialog.ask(window.RFDialog.t('Сбросить несохранённые изменения и загрузить контакты?'))))return;load(true,true)};
 $('guildContactsAdd').onclick=()=>{if(busy||!view?.canEdit||editRows.length>=20)return;editRows.push({kind:'teamspeak',label:'',address:''});dirty=true;drawEditor()};
 $('guildContactsForm').onsubmit=async e=>{e.preventDefault();const n=scope;if(!n||!same(n,identity())||n.role!=='leader'||!view?.canEdit||busy||!dirty)return;
- const rows=editRows.map(r=>({id:r.id,kind:r.kind,label:r.label.trim(),address:r.address.trim(),...(r.kind==='custom'?{typeName:String(r.typeName||'').trim()}:{})}));if(!window.confirm('Сохранить контакты гильдии? Их увидят только действующие участники.'))return;
+ const rows=editRows.map(r=>({id:r.id,kind:r.kind,label:r.label.trim(),address:r.address.trim(),...(r.kind==='custom'?{typeName:String(r.typeName||'').trim()}:{})}));if(!(await window.RFDialog.ask(window.RFDialog.t('Сохранить контакты гильдии? Их увидят только действующие участники.'))))return;
  const rev=++revision;busy=true;loading=false;controls();msg('',false,'guildContactsHomeState');msg('Сохраняем…');try{const x=await api('guildContactSave',{token:token(),guildId:n.gid,rows,expectedUpdatedAt:editRevision,confirm:true});if(rev===revision&&same(n,identity())){busy=false;render(x,true);msg('',false,'guildContactsHomeState');msg('Контакты сохранены.')}}catch(e){if(rev===revision&&same(n,identity()))msg(errors[e?.code]||'Не удалось сохранить контакты. Повторите попытку.',true)}finally{if(rev===revision){busy=false;controls()}}
 };
 const prevAuth=showAuth;showAuth=function(...a){clear();return prevAuth(...a)};

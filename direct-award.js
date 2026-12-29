@@ -64,7 +64,7 @@ function render(x){
  fill('directAwardItem',x.items||[],'id',itemName,selectedItem);
  if(draft){$('directAwardCost').value=String(draft.cost);$('directAwardCount').checked=draft.countForMultiplier;status('Есть запрос с неизвестным результатом. Повторите тот же запрос; предмет повторно не выдавайте.')}
  const pending=$('directAwardPending');pending.replaceChildren();$('directAwardPendingSection').hidden=!(x.pending||[]).length;
- for(const p of x.pending||[]){const c=drawRow(p),b=(window.RFLocale?.trackText||((x)=>x))(el('button','Завершить сохранение','compact'));b.type='button';b.disabled=busy;b.onclick=async()=>{if(!window.confirm('Завершить сохранение ранее подтверждённой выдачи «'+itemName(p.item)+'» игроку '+p.nickname+' ('+money(p.cost)+')? Предмет повторно не выдавайте.'))return;await mutate('guildDirectAwardRetry',{awardId:p.id,confirm:true},false)};c.append(el('p',p.paid?'DKP уже списаны, осталось подтвердить запись.':'Запрос сохранён; завершаем его без повторной выдачи.','hint'),b);pending.append(c)}
+ for(const p of x.pending||[]){const c=drawRow(p),b=(window.RFLocale?.trackText||((x)=>x))(el('button','Завершить сохранение','compact'));b.type='button';b.disabled=busy;b.onclick=async()=>{if(!(await window.RFDialog.ask(window.RFDialog.t('Завершить сохранение ранее подтверждённой выдачи «')+itemName(p.item)+window.RFDialog.t('» игроку ')+p.nickname+' ('+money(p.cost)+window.RFDialog.t(')? Предмет повторно не выдавайте.'))))return;await mutate('guildDirectAwardRetry',{awardId:p.id,confirm:true},false)};c.append(el('p',p.paid?'DKP уже списаны, осталось подтвердить запись.':'Запрос сохранён; завершаем его без повторной выдачи.','hint'),b);pending.append(c)}
  controls();
 }
 async function load(force=false){
@@ -80,12 +80,12 @@ async function mutate(action,payload,isDraft){
  }catch(e){if(rev===revision&&same(n,identity())){busy=false;if(isDraft&&clearDraftErrors.has(e?.code))saveDraft(null);status(knownErrors[e?.code]||'Не удалось подтвердить результат. Не выдавайте предмет повторно: повторите тот же запрос или проверьте незавершённые записи.',true);controls()}}
  finally{if(rev===revision){busy=false;controls()}}
 }
-$('directAwardForm').onsubmit=e=>{
+$('directAwardForm').onsubmit=async e=>{
  e.preventDefault();if(busy||!view||!manager(scope?.role))return;
- if(draft){if(!window.confirm('Повторить сохранение прежней выдачи без повторной передачи предмета?'))return;mutate('guildDirectAwardCreate',{...draft,confirm:true},true);return}
+ if(draft){if(!(await window.RFDialog.ask(window.RFDialog.t('Повторить сохранение прежней выдачи без повторной передачи предмета?'))))return;mutate('guildDirectAwardCreate',{...draft,confirm:true},true);return}
  const m=member(),i=item(),cost=validCost(),countForMultiplier=$('directAwardCount').checked===true;
  if(!m||!i||cost===null||cost>m.available)return;
- if(!window.confirm('Подтвердить фактическую выдачу «'+itemName(i)+'» игроку '+m.nickname+'?\n'+(cost===0?'Бесплатно, DKP не списываются.':'Списать ровно '+money(cost)+', без множителя.')+'\n'+(countForMultiplier?'Учитывать при повторном коэффициенте.':'Не учитывать при повторном коэффициенте.')))return;
+ if(!(await window.RFDialog.ask(window.RFDialog.t('Подтвердить фактическую выдачу «')+itemName(i)+window.RFDialog.t('» игроку ')+m.nickname+'?\n'+(cost===0?window.RFDialog.t('Бесплатно, DKP не списываются.'):window.RFDialog.t('Списать ровно ')+money(cost)+window.RFDialog.t(', без множителя.'))+'\n'+(countForMultiplier?window.RFDialog.t('Учитывать при повторном коэффициенте.'):window.RFDialog.t('Не учитывать при повторном коэффициенте.')))))return;
  const requestId=crypto.randomUUID?.()||'direct_'+Date.now()+'_'+Math.random().toString(36).slice(2);
  saveDraft({requestId,userId:m.userId,itemId:i.id,cost,countForMultiplier});mutate('guildDirectAwardCreate',{...draft,confirm:true},true)
 };

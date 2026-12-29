@@ -46,7 +46,7 @@ async function preview(){
 }
 async function apply(){
  if(!active()||busy||!proposal||context.ops.isBusy?.())return;const p=payload(),c=context,q=proposal;if(!p||p.userId!==q.userId||p.reason!==q.reason){invalidate();state('Проверьте изменённые данные снова.',true);controls();return}
- const question=q.mode==='history'?'Сохранить историческую пометку? Фактическая выдача и DKP останутся неизменными.':'Исключить участника и пересчитать результат без подтверждения выдачи?';if(!window.confirm(question))return;
+ const question=q.mode==='history'?window.RFDialog.t('Сохранить историческую пометку? Фактическая выдача и DKP останутся неизменными.'):window.RFDialog.t('Исключить участника и пересчитать результат без подтверждения выдачи?');if(!(await window.RFDialog.ask(question)))return;
  const r=++revision;busy=true;controls();state('Сохраняем исправление…');let ok=false;try{ok=await c.ops.mutate(actions[c.kind][1],{...p,digest:q.digest,confirm:true},q.mode==='history'?'Историческая пометка сохранена. Выдача и DKP не изменены.':'Участник исключён. Итог пересчитан, проверьте нового победителя.')}catch(e){if(r===revision&&active())state(errors[e.code]||'Не удалось сохранить корректировку.',true)};
  if(r!==revision||!active()||context!==c)return;busy=false;if(ok){close();return}invalidate();state('Не удалось подтвердить результат. Обновите список и проверьте актуальные данные перед повтором.',true);controls()
 }

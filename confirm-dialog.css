@@ -1,0 +1,9 @@
+.rf-confirm-dialog{box-sizing:border-box;width:min(34rem,calc(100vw - 2rem));max-width:calc(100vw - 2rem);max-height:88dvh;overflow:auto;background:var(--panel,#101924);color:var(--ink,#f2f5f7);border:1px solid var(--line,#263746);border-radius:.7rem;padding:1.2rem;box-shadow:0 12px 50px #0009}
+.rf-confirm-dialog::backdrop{background:#0009}
+.rf-confirm-dialog h3{margin:0 0 .85rem;font-size:1.15rem}
+.rf-confirm-dialog p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;margin:0 0 1rem}
+.rf-confirm-dialog textarea{display:block;width:100%;font:inherit;resize:vertical;min-height:3rem;margin-bottom:1rem;background:var(--bg,#090e16);color:var(--ink,#f2f5f7);border:1px solid var(--line,#263746);border-radius:.3rem;padding:.6rem}
+.rf-confirm-dialog textarea[hidden]{display:none}
+.rf-confirm-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.6rem}
+.rf-confirm-actions button{min-height:2.6rem;min-width:6.5rem}
+@media(max-width:450px){.rf-confirm-actions button{flex:1}.rf-confirm-dialog{padding:.9rem}}

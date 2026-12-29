@@ -29,12 +29,12 @@ async function load(force=false){
 }
 for(const id of inputs)$(id).oninput=()=>{dirty=true;controls()};
 $('gameConfigPlatform').onchange=()=>{dirty=true;controls()};
-$('gameConfigRefresh').onclick=()=>{if(!dirty||window.confirm('Сбросить несохранённые изменения и загрузить параметры игры?'))load(true)};
+$('gameConfigRefresh').onclick=async ()=>{if(!dirty||(await window.RFDialog.ask(window.RFDialog.t('Сбросить несохранённые изменения и загрузить параметры игры?'))))load(true)};
 $('guildGameConfigForm').onsubmit=async e=>{
  e.preventDefault();const n=sync();if(!allowed(n)||!visible()||!view?.canEdit||!dirty||saving||loading)return;
  const config={gameName:$('gameConfigName').value.trim(),platform:$('gameConfigPlatform').value,region:$('gameConfigRegion').value.trim(),server:$('gameConfigServer').value.trim(),timezone:$('gameConfigZone').value.trim()};
  if(!config.gameName||!config.timezone){status('Укажите название игры и часовой пояс.',true);return}
- if(!window.confirm('Сохранить параметры игры вашей гильдии? Действующие персонажи, рейды, предметы и DKP не изменятся.'))return;
+ if(!(await window.RFDialog.ask(window.RFDialog.t('Сохранить параметры игры вашей гильдии? Действующие персонажи, рейды, предметы и DKP не изменятся.'))))return;
  const r=++seq;saving=true;controls();status('Сохраняем…');
  try{const x=await api('guildGameConfigSave',{token:token(),guildId:n.gid,config,expectedRevision:view.config.revision,confirm:true});if(r!==seq||!same(n,identity()))return;saving=false;paint(x,true);status('Параметры игры сохранены.')}
  catch(e){if(r===seq&&same(n,identity()))status(({GAME_CONFIG_CHANGED:'Параметры изменены в другой вкладке. Обновите данные.',GAME_CONFIG_INVALID:'Проверьте название, платформу, сервер, регион и часовой пояс.',FORBIDDEN:'Недостаточно прав.'})[e?.code]||'Не удалось сохранить. Проверьте ответ после обновления.',true)}
