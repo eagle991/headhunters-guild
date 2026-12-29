@@ -45,13 +45,9 @@
  flex:1 1 auto;flex-wrap:wrap;justify-content:flex-end;
 }
 @media(min-width:1000px){
- :root[data-rf-portal-layout="sidebar"] #dashboard:not([hidden]){
- grid-template-columns:clamp(195px,17vw,238px) minmax(0,1fr);
- }
- :root[data-rf-portal-layout="sidebar"] #dashboard>.task-tabs{
- grid-template-columns:minmax(0,1fr)!important;
- }
- :root[data-rf-portal-layout="sidebar"] #dashboard>.task-tabs>button{text-align:start;padding-inline:12px}
+ 
+ 
+ 
 }
 @media(max-width:650px){
  :root:not([data-rf-portal-layout="portal"]) #dashboard>.task-tabs{

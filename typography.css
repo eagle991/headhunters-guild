@@ -1,10 +1,10 @@
 /* One ordinary UI typeface per visual theme. Decorative hero/title artwork and
    explicit theme samples remain independent. Font weight/size hierarchy stays. */
 :root{--rf-ui-font:"Segoe UI",Inter,Arial,sans-serif}
-:root[data-portal-theme="retro-90"]{--rf-ui-font:Consolas,"Courier New",monospace}
-:root[data-portal-theme="retro-60"]{--rf-ui-font:"Trebuchet MS","Segoe UI",Arial,sans-serif}
-:root[data-portal-theme="win98-lite"]{--rf-ui-font:Tahoma,"Segoe UI",Arial,sans-serif}
-:root:is([data-portal-theme="rf-arsenal"],[data-portal-theme="rf-titans"],[data-portal-theme="infernal-pig"]){--rf-ui-font:"Segoe UI",Tahoma,Arial,sans-serif}
+
+
+
+
 :root[data-rf-portal-layout="portal"]{--rf-ui-font:"Segoe UI",Inter,Arial,sans-serif}
 :root,:root body{font-family:var(--rf-ui-font)!important}
 /* Native form controls, dialog content and all functional/ordinary labels. Keep

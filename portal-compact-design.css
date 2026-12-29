@@ -33,7 +33,7 @@
 :root[data-rf-portal-layout="portal"] #dashboard .rf-character-equipment-layout{align-items:start;min-height:0}
 :root[data-rf-portal-layout="portal"] #dashboard :is(#aucLots,#diceActive,#diceHistory){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:10px;align-items:start}
 :root[data-rf-portal-layout="portal"] #dashboard :is(#aucLots,#diceActive,#diceHistory)>*{min-width:0;max-width:100%;align-self:start}
-:root[data-rf-portal-layout="portal"] #dashboard #adminThemePanel .theme-options{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));align-items:start}
+
 @media(min-width:1050px){
 :root[data-rf-portal-layout="portal"] #dashboard :is(#characterOverviewPane,#guildPanel,#raidContent,#dkpPanel,#itemsPanel,#awardsPanel,#managePeoplePane,#manageRaidsPane,#manageCatalogPane,#manageLootPane,#manageSettingsPane,#adminManagementPanel):not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
 :root[data-rf-portal-layout="portal"] #dashboard #dkpPanel:not([hidden]){grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}

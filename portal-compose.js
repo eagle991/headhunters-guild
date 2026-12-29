@@ -6,7 +6,7 @@ if(!dashboard||!home||!account||!navDock||!flow)return;
 const anchors=new Map();let mounted=false,homeMounted=false,guildTitleAnchor=null,auctionAnchor=null,nicknameNode=null,characterLower=null,allianceFlow=null,managementFlow=null;
 function move(node,dest,group){if(!node||!dest||node===dest||node.parentNode===dest)return;const anchor=document.createComment('rf-portal-original');node.parentNode.insertBefore(anchor,node);anchors.set(node,{anchor,group});dest.append(node)}
 function restore(group){for(const [node,entry] of [...anchors])if(!group||entry.group===group){if(entry.anchor.parentNode)entry.anchor.parentNode.replaceChild(node,entry.anchor);anchors.delete(node)}}
-function admitted(){return root.getAttribute('data-rf-portal-layout')==='portal'&&!!current&&current.role!=='guest'&&(current.role==='admin'||config.demo===true)&&!dashboard.hidden}
+function admitted(){return root.getAttribute('data-rf-portal-layout')==='portal'&&!!current&&!dashboard.hidden}
 function classify(node){
  const id=node.id||'';
  if(id==='homeNoGuild')return 'rfPortalHomeNotice';

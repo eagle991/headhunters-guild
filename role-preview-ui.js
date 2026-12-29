@@ -13,8 +13,7 @@ const roleButtons=new Map();
 function select(role){
  if(current?.role!=='admin'||!roleButtons.has(role))return;
  for(const [key,b] of roleButtons){b.classList.toggle('active',key===role);b.setAttribute('aria-pressed',String(key===role))}
- const theme=document.documentElement.getAttribute('data-portal-theme')||'comic-blue';
- frame.src='role-preview.html?role='+encodeURIComponent(role)+'&theme='+encodeURIComponent(theme);
+ frame.src='role-preview.html?role='+encodeURIComponent(role);
  frame.title='Предпросмотр: '+roles.find(x=>x[0]===role)[1];
 }
 for(const [key,label] of roles){const b=el('button',label,'compact');b.type='button';b.setAttribute('aria-pressed','false');b.onclick=()=>select(key);roleButtons.set(key,b);tabs.append(b)}

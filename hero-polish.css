@@ -9,3 +9,11 @@
  min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:normal;
 }
 @media(max-width:600px){:root[data-rf-portal-layout="portal"] .hero>.hero-crest{--rf-hero-cut:12px}}
+
+/* Keep the custom guild slogan and the subtitle immediately beneath the title, not beneath the crest. */
+:root[data-rf-portal-layout="portal"] .hero-title-row .rf-portal-title-stack{
+ display:flex;flex-direction:column;align-items:flex-start;min-width:0;max-width:100%;text-align:left;overflow-wrap:anywhere;
+}
+:root[data-rf-portal-layout="portal"] .rf-portal-title-stack #portalTitle{margin:0!important;text-align:left!important}
+:root[data-rf-portal-layout="portal"] .rf-portal-title-stack #rfGuildBrandingSlogan{margin-top:5px!important;text-align:left!important}
+:root[data-rf-portal-layout="portal"] .rf-portal-title-stack #portalSubtitle{margin-top:5px!important;text-align:left!important}

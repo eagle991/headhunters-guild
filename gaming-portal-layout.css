@@ -1,9 +1,9 @@
 /* ADMIN-LOCAL only: a game-styled chrome and overview, with exactly the existing portal DOM and data.
    Theme attribute and its saved settings are never changed. Inner cards/forms retain theme variables. */
-.rf-layout-sample.portal{grid-template-rows:25px 8px 1fr;padding-inline:5%}
-.rf-layout-sample.portal i{background:linear-gradient(90deg,#172e43,#47637a);border-color:#9bb9d0}
-.rf-layout-sample.portal b{background:#102033;border-color:#536b86}
-.rf-layout-sample.portal em{background:linear-gradient(90deg,transparent 58%,currentColor 58% 59%,transparent 59%)}
+
+
+
+
 :root[data-rf-portal-layout="portal"]{
  --rf-portal-navy:#091725;--rf-portal-blue:#182c3f;--rf-portal-gold:#ffcf77;--rf-portal-line:#415c76;
 }
