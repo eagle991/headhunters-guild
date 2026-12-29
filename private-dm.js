@@ -44,20 +44,21 @@ function draw(){
  drawThread()
 }
 function drawThread(){
- threadRoot.replaceChildren();if(!thread)return;threadRoot.append(thread.scope==='dm'?el('h4',thread.name):local(el('h4'),thread.scope==='guild'?'Гильдия':'Альянс'));if(thread.scope==='dm'&&!thread.canSend)threadRoot.append((window.RFLocale?.trackText||((x)=>x))(el('p','Этому игроку нельзя написать','hint')));
+ threadRoot.replaceChildren();if(!thread)return;const flag={guild:'guildChat',alliance:'allianceChat',dm:'directChat'}[thread.scope];const freeze=!!window.RFFreeze?.blocked(flag),freezeButton=b=>{b.disabled=freeze;return b};threadRoot.append(thread.scope==='dm'?el('h4',thread.name):local(el('h4'),thread.scope==='guild'?'Гильдия':'Альянс'));if(thread.scope==='dm'&&!thread.canSend)threadRoot.append((window.RFLocale?.trackText||((x)=>x))(el('p','Этому игроку нельзя написать','hint')));
  if(thread.hasOlder&&thread.messages.length)threadRoot.append((window.RFLocale?.trackText||((x)=>x))(button('Показать предыдущие',()=>call('guildDmThread',{...key(),beforeId:thread.messages[0].id}))));if(thread.beforeId)threadRoot.append((window.RFLocale?.trackText||((x)=>x))(button('К последним сообщениям',()=>load(false))));
- const index=new Map(thread.messages.map(m=>[m.id,m]));
+ const frozenNote=window.RFFreeze?.text(flag);if(frozenNote)threadRoot.append(el('p',frozenNote,'rf-freeze-control-note'));const index=new Map(thread.messages.map(m=>[m.id,m]));
  for(const m of thread.messages){const c=el('article',undefined,'guild-card');c.append(m.own?local(el('strong'),'Вы'):el('strong',m.nickname),el('p',new Date(m.at).toLocaleString(window.RFLocale?.language||'ru'),'hint'));
  if(m.editedAt&&!m.deleted)c.append(local(el('small'),'изменено'));if(m.replyTo){const parent=index.get(m.replyTo);c.append(parent&&!parent.deleted?el('p','↪ '+parent.text.slice(0,120),'hint'):local(el('p',undefined,'hint'),'Сообщение недоступно'))}
- c.append(m.deleted?local(el('p'),'Сообщение удалено'):el('p',m.text));if(!m.deleted){if(thread.canSend)c.append((window.RFLocale?.trackText||((x)=>x))(button('Ответить',()=>{editing=null;reply=m.id;request=null;drawThread()})));if(m.own&&thread.canSend)c.append((window.RFLocale?.trackText||((x)=>x))(button('Изменить',()=>{editing={id:m.id,revision:m.revision};reply=null;draft=m.text;request=null;drawThread()})));if(m.own)c.append((window.RFLocale?.trackText||((x)=>x))(button('Удалить',async()=>{if(!window.confirm(window.RFLocale?.translate('Удалить своё сообщение из переписки?')??'Удалить своё сообщение из переписки?'))return;await call('guildDmDelete',{...key(),messageId:m.id,expectedRevision:m.revision,requestId:requestId(),confirm:true})})))}threadRoot.append(c)}
+ c.append(m.deleted?local(el('p'),'Сообщение удалено'):el('p',m.text));if(!m.deleted){if(thread.canSend)c.append((window.RFLocale?.trackText||((x)=>x))(freezeButton(button('Ответить',()=>{if(freeze)return;editing=null;reply=m.id;request=null;drawThread()}))));if(m.own&&thread.canSend)c.append((window.RFLocale?.trackText||((x)=>x))(freezeButton(button('Изменить',()=>{if(freeze)return;editing={id:m.id,revision:m.revision};reply=null;draft=m.text;request=null;drawThread()}))));if(m.own)c.append((window.RFLocale?.trackText||((x)=>x))(button('Удалить',async()=>{if(!window.confirm(window.RFLocale?.translate('Удалить своё сообщение из переписки?')??'Удалить своё сообщение из переписки?'))return;await call('guildDmDelete',{...key(),messageId:m.id,expectedRevision:m.revision,requestId:requestId(),confirm:true})})))}threadRoot.append(c)}
  if(!thread.canSend&&!editing)return;const input=el('textarea');input.maxLength=1000;input.rows=4;(window.RFLocale?window.RFLocale.setAttr(input,"placeholder",'Напишите сообщение'):input.placeholder='Напишите сообщение');input.value=draft;input.oninput=()=>{draft=input.value;request=null};
  if(reply||editing){threadRoot.append((window.RFLocale?.trackText||((x)=>x))(el('p',editing?'Редактирование сообщения':'Ответ на сообщение','hint')),(window.RFLocale?.trackText||((x)=>x))(button('Отменить',()=>{editing=null;reply=null;draft='';request=null;drawThread()})))}
- threadRoot.append(input,(window.RFLocale?.trackText||((x)=>x))(button(editing?'Сохранить изменение':'Отправить',async()=>{
+ threadRoot.append(input,(window.RFLocale?.trackText||((x)=>x))(freezeButton(button(editing?'Сохранить изменение':'Отправить',async()=>{if(window.RFFreeze?.blocked(flag))return;
  if(!draft.trim())return;if(!request)request=requestId();const payload={...key(),requestId:request,text:draft,confirm:true};
  if(editing)Object.assign(payload,{messageId:editing.id,expectedRevision:editing.revision});else payload.replyTo=reply;
  if(await call(editing?'guildDmEdit':'guildDmSend',payload)){draft='';reply=null;editing=null;request=null;drawThread()}
- })))
+ }))))
 }
+document.addEventListener('rf-freeze-changed',()=>{if(modal.open)drawThread()});
 const beforeAuth=showAuth;showAuth=function(...args){clear();return beforeAuth(...args)};
 const beforeGuilds=renderGuilds;renderGuilds=function(...args){const r=beforeGuilds(...args);if(sync())load(true);return r};
 const beforeDash=showDashboard;showDashboard=function(...args){const r=beforeDash(...args);sync();return r};
