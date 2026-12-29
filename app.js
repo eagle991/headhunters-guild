@@ -2,8 +2,9 @@
 const $=id=>document.getElementById(id);
 const config=window.RF_CONFIG;
 const SESSION_KEY='rfnext.v2.session', NICK_KEY='rfnext.v2.nickname', GUEST_KEY='rfnext.v2.guest', DASH_TAB_KEY='rfnext.v2.dashboardTab';
-const errors={INVALID:'Проверьте введённые данные.',AUTH:'Неверный позывной или пароль.',RECOVERY:'Неверный позывной или секретная фраза.',TAKEN:'Этот позывной уже занят.',RATE:'Слишком много попыток. Попробуйте позже.',SERVER_BUSY:'Сервер занят. Повторите обновление через минуту.',EXPIRED:'Сессия истекла. Войдите снова.',NOT_READY:'Сервер ещё не подключён.',SERVER:'Сервис временно недоступен. Повторите позже.',NETWORK:'Нет связи с сервером. Проверьте подключение и повторите.',INVALID_SECRET:'Пароль должен содержать не менее 10 символов, секретная фраза — не менее 16.'};
+const errors={SITE_CLOSED:'Сайт временно доступен только администратору. Ваш аккаунт и данные сохранены.',REGISTRATION_CLOSED:'Регистрация новых аккаунтов временно выключена.',SITE_ACCESS_CHANGED:'Режим уже изменился. Обновите настройки и повторите.',INVALID:'Проверьте введённые данные.',AUTH:'Неверный позывной или пароль.',RECOVERY:'Неверный позывной или секретная фраза.',TAKEN:'Этот позывной уже занят.',RATE:'Слишком много попыток. Попробуйте позже.',SERVER_BUSY:'Сервер занят. Повторите обновление через минуту.',EXPIRED:'Сессия истекла. Войдите снова.',NOT_READY:'Сервер ещё не подключён.',SERVER:'Сервис временно недоступен. Повторите позже.',NETWORK:'Нет связи с сервером. Проверьте подключение и повторите.',INVALID_SECRET:'Пароль должен содержать не менее 10 символов, секретная фраза — не менее 16.'};
 let busy=false, current=null;
+let siteAccessPublic={siteClosed:false,registrationEnabled:true},siteAccessAdmin=null,siteAccessBusy=false,siteAccessHealthFlight=null;
 const iconEdits=new Map();
 // One confirmation for a snapshot of eligible visible rows, never for a hidden or protected row.
 // Every operation still uses its existing server permission and record validation.
@@ -125,6 +126,7 @@ function delStorage(store,key){try{store.removeItem(key)}catch{}}
 function endpoint(){return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(config.apiUrl)}
 function message(text,error=false,where='message'){const m=$(where);m.textContent=text;m.classList.toggle('error',error)}
 function setMode(mode){
+ if(mode==='register'&&(siteAccessPublic.siteClosed||!siteAccessPublic.registrationEnabled))mode='login';
  for(const [id,m] of [['loginForm','login'],['registerForm','register'],['recoverForm','recover']]) $(id).hidden=m!==mode;
  $('loginTab').classList.toggle('active',mode==='login');$('loginTab').setAttribute('aria-selected',String(mode==='login'));
  $('registerTab').classList.toggle('active',mode==='register');$('registerTab').setAttribute('aria-selected',String(mode==='register'));
@@ -132,7 +134,7 @@ function setMode(mode){
  $('panelsub').textContent=mode==='login'?'Введите позывной и пароль для доступа к своему аккаунту.':mode==='register'?'Создайте игровой профиль. Сохраните секретную фразу.':'Введите секретную фразу, заданную при регистрации.';
  message('');
 }
-function showAuth(){rfBulkSelection.clear();taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';characterChoice='overview';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=true;$('portalTitle').textContent='ГИЛЬДЕЙСКИЙ ПОРТАЛ';$('portalSubtitle').textContent='Твоя гильдия. Твой путь.';clearProfileFiles();setManagementRole(null);clearAdmin();clearRaid();current=null;$('sessionLoading').hidden=true;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
+function showAuth(){window.RFRecruitmentRender?.(null);rfBulkSelection.clear();taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';characterChoice='overview';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=true;$('portalTitle').textContent='ГИЛЬДЕЙСКИЙ ПОРТАЛ';$('portalSubtitle').textContent='Твоя гильдия. Твой путь.';clearProfileFiles();setManagementRole(null);clearAdmin();clearRaid();current=null;$('sessionLoading').hidden=true;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
 const dashboardSections={home:['homeTab','homePanel'],character:['characterTab','characterPanel'],guild:['guildTab','guildPanel'],raids:['raidsTab','raidsPanel'],dkp:['dkpTab','dkpPanel'],items:['itemsTab','itemsPanel'],loot:['lootTab','lootPanel'],contacts:['contactsTab','contactsPanel'],auctions:['auctionsTab','auctionsPanel'],dice:['diceTab','dicePanel'],awards:['awardsTab','awardsPanel'],manage:['manageTab','managePanel'],admin:['adminTab','adminPanel']};
 const lootPages=new Set(['auctions','dice','awards']),guildTaskPages=new Set(['raids','dkp','items','loot','contacts',...lootPages]);
 const managementSections={people:['managePeopleTab','managePeoplePane'],raids:['manageRaidsTab','manageRaidsPane'],catalog:['manageCatalogTab','manageCatalogPane'],loot:['manageLootTab','manageLootPane'],settings:['manageSettingsTab','manageSettingsPane']};
@@ -298,7 +300,7 @@ async function kickAction(action,payload,success){
 $('kickRefresh').onclick=()=>loadKicks(true);
 $('kickForm').onsubmit=e=>{e.preventDefault();const targetId=$('kickTarget').value,reason=$('kickReason').value;if(!targetId||!reason.trim())return;if(managementRole==='leader'&&!window.confirm('Исключить участника из гильдии? Его аккаунт и история сохранятся.'))return;kickAction('kickRequest',{targetId,reason},managementRole==='leader'?'Участник исключён.':'Заявка создана; ваш голос за учтён.')};
 const adminLabels={active:'Активен',blocked:'Заблокирован',deleted:'Удалён в архив',suspended:'Приостановлена'};
-function clearAdmin(){adminRevision++;adminData=null;adminBusy=false;$('adminTab').hidden=true;$('adminUsers').replaceChildren();$('adminGuilds').replaceChildren();$('adminAudit').replaceChildren();$('adminSearch').value=''}
+function clearAdmin(){siteAccessAdmin=null;siteAccessBusy=false;$('adminSiteMode').disabled=true;$('adminRegistrationEnabled').disabled=true;$('adminSiteAccessSave').disabled=true;$('adminSiteAccessStatus').textContent='';adminRevision++;adminData=null;adminBusy=false;$('adminTab').hidden=true;$('adminUsers').replaceChildren();$('adminGuilds').replaceChildren();$('adminAudit').replaceChildren();$('adminSearch').value=''}
 function adminButton(label,fn,aria=label){const b=el('button',label,'compact');b.type='button';b.disabled=adminBusy;b.onclick=fn;return rfCatalogActionIcon(b,label,aria)}
 function adminConfirm(target,description){
  const reason=window.prompt(description+'\nПричина (обязательно):');if(!reason||reason.trim().length<2)return null;
@@ -311,6 +313,7 @@ function adminCompactCell(value,cls=''){return el('td',value,cls)}
 function adminCompactEmpty(body,columns,text){const row=el('tr'),cell=adminCompactCell(text,'muted');cell.setAttribute('colspan',String(columns));row.append(cell);body.append(row)}
 function renderAdmin(){
  if(!adminData||current?.role!=='admin')return;
+ if(adminData.access)siteAccessRenderAdmin(adminData.access);
  const term=String($('adminSearch').value||'').trim().toLowerCase(),users=adminCompactTable($('adminUsers'),['Позывной','Гильдия','Статус','Действия']);let userCount=0;const bulkUsers=[];
  for(const u of adminData.users||[]){
   if(term&&!String(u.nickname).toLowerCase().includes(term))continue;
@@ -531,7 +534,7 @@ $('raidForm').onsubmit=async e=>{
  finally{raidBusy=false;if(who===current)$('raidSubmit').disabled=raidOCRBusy}
 };
 
-function showDashboard(user,restore=false){taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';characterChoice='overview';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=user.role==='guest';
+function showDashboard(user,restore=false){window.RFRecruitmentRender?.(null);taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';characterChoice='overview';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=user.role==='guest';
  const requested=restore?getStorage(sessionStorage,DASH_TAB_KEY):null;
  const legacyCharacterSubview=['equipment','design'].includes(requested)||['#characterEquipmentPane','#characterEquipmentTab','#equipment','#characterDesignPane','#characterDesignTab','#design'].includes(location.hash);
  current=user;$('sessionLoading').hidden=true;$('auth').hidden=true;$('dashboard').hidden=false;
@@ -553,7 +556,7 @@ function failure(e){return errors[e&&e.code]||errors.NETWORK}
 function err(code){const e=new Error(code);e.code=code;return e}
 // Only share concurrent, identical read requests. No completed response or token is persisted.
 const RF_READ_INFLIGHT=new Map();let rfReadEpoch=0;
-const RF_READ_ACTIONS=new Set(['guildToolList','guildGameConfigGet','health','guildList','guildCatalog','memberDirectory','memberHistory','personalThemeGet','siteThemeGet','guildRanking','guildAbsenceList','guildDirectAwardList','guildContactList','guildScheduleList','profileGet','profileReviewList','profileReviewImage','kickList','raidList','raidAttendanceHistory','raidImage','raidLootList','guildDkpSummary','auctionList','diceList','guildElectionList','guildNotificationList','adminList','adminLogList','gameReferenceList','characterStatCatalog','characterStatHistory']);
+const RF_READ_ACTIONS=new Set(['guildTeamList','guildWarehouseList','guildInventoryLayoutGet','guildRecruitmentGet','guildRecruitmentManage','guildToolList','guildGameConfigGet','health','guildList','guildCatalog','memberDirectory','memberHistory','personalThemeGet','siteThemeGet','guildRanking','guildAbsenceList','guildDirectAwardList','guildContactList','guildScheduleList','profileGet','profileReviewList','profileReviewImage','kickList','raidList','raidAttendanceHistory','raidImage','raidLootList','guildDkpSummary','auctionList','diceList','guildElectionList','guildNotificationList','adminList','adminLogList','gameReferenceList','characterStatCatalog','characterStatHistory']);
 // Apps Script serializes requests by a shared lock. Keep one authenticated request in flight per tab;
 // writes and interactive lists jump ahead of queued background reads. Never replay a mutation.
 const rfTransportQueue=[];let rfTransportActive=false;
@@ -593,7 +596,7 @@ async function apiRaw(action,payload={}){
  try{response=await fetch(config.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,...payload}),credentials:'omit',cache:'no-store',redirect:'follow',signal:AbortSignal.timeout(action.startsWith('raid')?180000:action.startsWith('profile')?60000:RF_READ_ACTIONS.has(action)?45000:20000)})}catch{throw err('NETWORK')}
  if(!response.ok)throw err('NETWORK');
  let json;try{json=await response.json()}catch{throw err('NETWORK')}
- if(!json||json.ok!==true)throw err(json?.code||'SERVER');
+ if(!json||json.ok!==true){if(json?.code==='SITE_CLOSED'&&current&&current.role!=='admin')siteAccessApplyPublic({siteClosed:true,registrationEnabled:false});throw err(json?.code||'SERVER');}
  return json;
 }
 function normalized(s){return String(s).trim().normalize('NFKC').toLowerCase()}
@@ -620,8 +623,8 @@ $('backLogin').onclick=()=>{if(!busy)setMode('login')};
 for(const b of document.querySelectorAll('[data-eye]'))b.onclick=()=>{const input=$(b.dataset.eye);const show=input.type==='password';input.type=show?'text':'password';b.setAttribute('aria-label',show?'Скрыть значение':'Показать значение');b.setAttribute('aria-pressed',String(show));b.textContent=show?'◎':'◉'};
 $('saveLogin').onclick=()=>{if(busy)return;try{const name=$('loginName').value.trim();checkName(name);if(!putStorage(localStorage,NICK_KEY,name))throw err('SERVER');$('remember').checked=true;message('Позывной сохранён. Чтобы сохранить пароль, разрешите браузеру запомнить его после входа.')}catch(e){message(failure(e),true)}};
 $('clearSaved').onclick=()=>{if(busy)return;clearLocal();delStorage(localStorage,NICK_KEY);$('loginName').value='';$('loginPassword').value='';$('remember').checked=false;message('Сохранённая сессия и позывной очищены. Если пароль сохранён браузером, удалите его в менеджере паролей Chrome.')};
-$('guestBtn').onclick=()=>{if(busy)return;putStorage(sessionStorage,GUEST_KEY,'1');showDashboard({nickname:'Гость',role:'guest'})};
-$('logout').onclick=async()=>{if(busy)return;if(current?.role==='guest'){clearLocal();showAuth();return}const t=token();if(t){try{await api('logout',{token:t})}catch(e){if(e.code!=='EXPIRED'){message('Не удалось завершить серверную сессию. Проверьте связь.',true,'dashboardMessage');return}}}clearLocal();showAuth()};
+$('guestBtn').onclick=async()=>{if(busy)return;try{if(endpoint()&&!config.demo)await siteAccessRefresh();if(siteAccessPublic.siteClosed){message(errors.SITE_CLOSED,true);return}putStorage(sessionStorage,GUEST_KEY,'1');showDashboard({nickname:'Гость',role:'guest'})}catch{message('Не удалось проверить доступ к сайту. Повторите позже.',true)}};
+$('logout').onclick=async()=>{if(busy)return;if(current?.role==='guest'){clearLocal();showAuth();return}const t=token();if(t){try{await api('logout',{token:t})}catch(e){if(!['EXPIRED','SITE_CLOSED'].includes(e.code)){message('Не удалось завершить серверную сессию. Проверьте связь.',true,'dashboardMessage');return}}}clearLocal();showAuth()};
 $('loginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;const f=e.currentTarget;setBusy(f,true);try{const name=$('loginName').value.trim();checkName(name);message('Проверяем доступ…');const c=await api('challenge',{nickname:name});const passwordVerifier=await derive($('loginPassword').value,c.passwordSalt);const result=await api('login',{nickname:name,passwordVerifier,remember:$('remember').checked});storeSession(result,$('remember').checked);$('loginPassword').value=''}catch(e){message(failure(e),true)}finally{setBusy(f,false)}};
 $('registerForm').onsubmit=async e=>{e.preventDefault();if(busy)return;const f=e.currentTarget;setBusy(f,true);try{const name=$('regName').value.trim(),pass=$('regPassword').value,recovery=$('regRecovery').value;checkName(name);checkSecret(pass,10);checkSecret(recovery,16);if(pass!==$('regConfirm').value){message('Пароли не совпадают.',true);return}if(pass===recovery){message('Пароль и секретная фраза должны различаться.',true);return}message('Создаём аккаунт…');const c=await api('challenge',{nickname:name});const [passwordVerifier,recoveryVerifier]=await Promise.all([derive(pass,c.passwordSalt),derive(recovery,c.recoverySalt)]);const result=await api('register',{nickname:name,passwordVerifier,recoveryVerifier,remember:$('regRemember').checked});storeSession(result,$('regRemember').checked);f.reset()}catch(e){message(failure(e),true)}finally{setBusy(f,false)}};
 $('recoverForm').onsubmit=async e=>{e.preventDefault();if(busy)return;const f=e.currentTarget;setBusy(f,true);try{const name=$('recName').value.trim(),pass=$('recPassword').value,word=$('recWord').value;checkName(name);checkSecret(pass,10);checkSecret(word,16);if(pass!==$('recConfirm').value){message('Пароли не совпадают.',true);return}if(pass===word){message('Новый пароль не должен совпадать с секретной фразой.',true);return}message('Проверяем секретную фразу…');const c=await api('challenge',{nickname:name});const [passwordVerifier,recoveryVerifier]=await Promise.all([derive(pass,c.passwordSalt),derive(word,c.recoverySalt)]);await api('recover',{nickname:name,passwordVerifier,recoveryVerifier});clearLocal();f.reset();$('loginName').value=name;setMode('login');message('Пароль изменён. Войдите с новым паролем.')}catch(e){message(failure(e),true)}finally{setBusy(f,false)}};
@@ -637,10 +640,8 @@ async function init(){
   if(t){
    $('auth').hidden=true;$('sessionLoading').hidden=false;
    try{const r=await api('session',{token:t});setOnline(true);showDashboard(r.user,true);return}
-   catch(e){if(e.code==='EXPIRED'){clearLocal();showAuth();message(errors.EXPIRED,true)}else{setOnline(false);$('sessionStatus').textContent='Не удалось проверить сохранённую сессию. Она сохранена; повторите проверку, когда связь восстановится.';$('sessionRetry').hidden=false;$('sessionBack').hidden=false;return}}
-  }else if(isGuest){showDashboard({role:'guest',nickname:'Гость'},true)}
-  else showAuth();
-  try{await api('health');setOnline(true)}catch{setOnline(false)}
+   catch(e){if(['EXPIRED','SITE_CLOSED'].includes(e.code)){clearLocal();showAuth();message(errors[e.code],true);if(e.code==='SITE_CLOSED')siteAccessApplyPublic({siteClosed:true,registrationEnabled:false})}else{setOnline(false);$('sessionStatus').textContent='Не удалось проверить сохранённую сессию. Она сохранена; повторите проверку, когда связь восстановится.';$('sessionRetry').hidden=false;$('sessionBack').hidden=false;return}}
+  }else{showAuth();try{await siteAccessRefresh();setOnline(true);if(isGuest&&!siteAccessPublic.siteClosed)showDashboard({role:'guest',nickname:'Гость'},true);else if(siteAccessPublic.siteClosed)message(errors.SITE_CLOSED,true)}catch{setOnline(false)}}
  }finally{checkingSession=false}
 }
 $('sessionRetry').onclick=init;
@@ -653,7 +654,7 @@ const guildErrors={INVALID_TRANSFER:'Передача не выполнена: �
 let guildBusy=false,guildRevision=0,guildData=null;
 const el=(tag,txt,cls)=>{const x=document.createElement(tag);if(txt!==undefined)x.textContent=txt;if(cls)x.className=cls;return x};
 function guildBtn(label,handler){const b=el('button',label,'compact');b.type='button';b.disabled=guildBusy;b.onclick=handler;return b}
-function guildError(e){return guildErrors[e?.code]||failure(e)}
+function guildError(e){if(e?.code==='RECRUIT_CHANGED')return 'Анкета набора обновилась. Откройте её снова.';if(e?.code==='RECRUIT_REQUIRED'||e?.code==='RECRUIT_INVALID')return 'Проверьте поля анкеты набора.';return guildErrors[e?.code]||failure(e)}
 function guildDisable(on){guildBusy=on;for(const id of ['guildPanel','guildRoster','guildApplications','guildIconPanel'])for(const b of $(id).querySelectorAll('button'))b.disabled=on}
 function renderGuilds(data){catalogGuildSync(data);
  guildData=data;
@@ -687,13 +688,14 @@ function renderGuilds(data){catalogGuildSync(data);
   top.append(iconTitle(g.name,g.icon),el('span',String(g.memberCount)+' чел.','guild-count'));card.append(top,el('p','Глава: '+g.leader,'muted'));
   if(g.description)card.append(el('p',g.description,'guild-description'));
   if(m?.guildId===g.id)card.append(el('span','Моя гильдия','guild-tag'));
-  if(p?.guildId===g.id){card.append(el('span','Заявка подана','guild-tag'),guildBtn('Отозвать заявку',()=>guildAction('guildWithdraw',{guildId:g.id},'Заявка отозвана.')))}
-  else if(!guest&&!m&&!p)card.append(guildBtn('Подать заявку',()=>guildAction('guildApply',{guildId:g.id},'Заявка отправлена.')));
+  if(p?.guildId===g.id){card.append(el('span','Заявка подана','guild-tag'),guildBtn('Отозвать заявку',()=>guildAction('guildWithdraw',{guildId:g.id},'Заявка отозвана.')));if(window.RFRecruitmentOpen)card.append(guildBtn('Моя анкета',()=>window.RFRecruitmentOpen(g,true)))}
+  else if(!guest&&!m&&!p)card.append(guildBtn('Подать заявку',()=>window.RFRecruitmentOpen?window.RFRecruitmentOpen(g):guildAction('guildApply',{guildId:g.id},'Заявка отправлена.')));
   list.append(card);
  }
+ window.RFRecruitmentRender?.(data);
 }
 async function loadGuilds(){
- const revision=++guildRevision,who=current;guildData=null;guildBusy=false;clearHome();window.RFHomeDkpLoading?.();
+ const revision=++guildRevision,who=current;window.RFRecruitmentRender?.(null);guildData=null;guildBusy=false;clearHome();window.RFHomeDkpLoading?.();
  $('guildCreateForm').hidden=true;$('guildCreateBox').hidden=true;$('guildApplications').hidden=true;$('guildRoster').hidden=true;$('guildIconPanel').hidden=true;
  $('guildState').textContent='Загрузка каталога…';$('guildList').replaceChildren();message('',false,'guildMessage');
  try{const data=await api('guildList',who?.role==='guest'?{}:{token:token(),withDkpSummary:true});if(revision===guildRevision&&current===who)renderGuilds(data)}
@@ -745,6 +747,14 @@ function profileTable(target,data,label){
  target.replaceChildren();
  const configured=window.RFCharacterStatRows?.(data,label);
  if(!data&&!configured){target.append(el('p','Характеристики ещё не сохранены.','muted'));return}
+ if(target.id==='profileConfirmed'){
+  const rows=configured||PROFILE_FIELDS.map(([key,,name])=>[name,data?.[key]]),builtins=window.RFCharacterStatBuiltinFields?.(PROFILE_FIELDS.map(([id,,name])=>[id,name]))||PROFILE_FIELDS.map(([id,,name])=>[id,name]);
+  const powerLabel=builtins.find(([id])=>id==='combatPower')?.[1],powerIndex=powerLabel?rows.findIndex(([name])=>name===powerLabel):-1;
+  const formatted=raw=>raw!==null&&raw!==undefined&&raw!==''&&Number.isFinite(Number(raw))?Number(raw).toLocaleString('ru-RU',{maximumFractionDigits:20}):'—';
+  if(powerIndex>=0){const power=el('section',undefined,'rf-character-power');power.append(el('span',powerLabel),el('strong',formatted(rows[powerIndex][1])),el('p','Подтверждённое значение','hint'));target.append(power)}
+  const others=rows.filter((_,i)=>i!==powerIndex);if(others.length){const cards=el('div',undefined,'rf-character-stat-cards');cards.setAttribute('aria-label','Подтверждённые характеристики персонажа');for(const [name,value] of others){const tile=el('div',undefined,'rf-character-stat-card');tile.append(el('span',name),el('strong',formatted(value)));cards.append(tile)}target.append(cards)}
+  if(!rows.length)target.append(el('p','Глава пока не настроил отображаемые характеристики.','hint'));return;
+ }
  const table=el('table',undefined,'profile-value-table');
  table.setAttribute('aria-label',label);
  const head=el('thead'),headers=el('tr');for(const text of ['Показатель','Значение']){const th=el('th',text);th.setAttribute('scope','col');headers.append(th)}head.append(headers);table.append(head);
@@ -1265,9 +1275,9 @@ function gearAutoAttach(key,select,upgrade,sourceColor,data){
 
 // Inventory arrangement only. Actual slot keys, controls and autosave remain unchanged.
 // Display-only inventory: the catalog defines every real slot. No new equipment semantics.
-let gearGridOpenKey=null,gearGridScope=null;
+let gearGridOpenKey=null,gearGridScope=null,gearGridActiveTab=null,gearGridPage=0;
 const gearGridTiles=new Map();
-function gearGridClear(){gearGridOpenKey=null;gearGridScope=null;gearGridTiles.clear()}
+function gearGridClear(){gearGridOpenKey=null;gearGridScope=null;gearGridActiveTab=null;gearGridPage=0;gearGridTiles.clear();const side=$('rfEquipmentSpecials');if(side){side.replaceChildren();side.hidden=true}}
 function gearGridArea(slot,group){
  const n=gearNorm(slot.label||slot.key);
  if(group==='Биокостюмы')return 'biosuit';if(group==='Роверы')return 'rover';
@@ -1275,7 +1285,7 @@ function gearGridArea(slot,group){
  if(group==='Броня'){
   if(/^(голов|шлем|каск|head|helmet)/i.test(n))return 'head';
   if(/^(торс|груд|нагруд|chest|body|torso|верх)/i.test(n))return 'torso';
-  if(/^(ноги|колен|бедр|понож|legs|ниж)/i.test(n))return 'legs';
+  if(/^(ноги|колен|бедр|понож|штан|брюк|legs|pants|trousers|ниж)/i.test(n))return 'legs';
   if(/^(ботин|ступ|обув|сапог|boots|feet)/i.test(n))return 'boots';
   if(/^(рук|локт|перчат|кист|arms|glove|hand)/i.test(n))return 'arms';
   if(/^(шея|плеч|neck|shoulder)/i.test(n))return 'neck';
@@ -1286,10 +1296,43 @@ function gearGridGroups(data){
  const groups=new Map(),seen=new Set();for(const [group,slots] of gearGroupOrder(data)){for(const slot of slots){if(seen.has(slot.key))continue;seen.add(slot.key);const area=gearGridArea(slot,group);if(!groups.has(area))groups.set(area,[]);groups.get(area).push(slot)}}
  return groups;
 }
+// Inventory tabs are derived from existing catalog slots; no fictitious equipment records.
+function rfWheelGroups(data,own){
+ const pages=new Map(),labels=new Map(),special=[],seen=new Set(),layout=data.inventoryLayout;
+ if(layout?.configured){
+  const valid=(layout.tabs||[]).filter(t=>t.status==='active').sort((a,b)=>a.order-b.order||String(a.id).localeCompare(String(b.id)));
+  for(const t of valid){pages.set(t.id,[]);labels.set(t.id,t.name)}
+  const slots=new Map(),categories=new Map(),categoryData=new Map((layout.available?.categories||data.categories||[]).map(c=>[c.id,c]));
+  for(const a of layout.assignments||[])if(a.kind==='slot')slots.set(a.key,a.tabId);else if(a.kind==='category')categories.set(a.key,a.tabId);
+  function categoryTab(id){
+   const visited=new Set();while(id&&!visited.has(id)){visited.add(id);if(categories.has(id))return categories.get(id);id=categoryData.get(id)?.parentId}
+   return null;
+  }
+  const available=data.items||[],UNASSIGNED='__rf_ui_unassigned';function append(tab,slot){const id=pages.has(tab)?tab:UNASSIGNED;if(!pages.has(id)){pages.set(id,[]);labels.set(id,'Другие')}pages.get(id).push(slot)}
+  for(const slot of data.equipment.slots){if(seen.has(slot.key))continue;seen.add(slot.key);let tab;
+   if(slots.has(slot.key))tab=slots.get(slot.key);
+   else{
+    const pick=own?.slots?.find(x=>x.key===slot.key),actual=pick?.item?(available.find(x=>x.id===pick.item.id)||pick.item):null;
+    if(actual?.categoryId)tab=categoryTab(actual.categoryId);
+    else{const matching=available.filter(x=>x.status==='active'&&gearNorm(x.slot)===gearNorm(slot.key)),assignments=new Set(matching.map(x=>categoryTab(x.categoryId)));if(assignments.size===1)tab=[...assignments][0]}
+   }
+   append(tab,slot)
+  }
+  return {pages,labels,special}
+ }
+ // Previous guilds without layout configuration retain the preexisting category grouping.
+ for(const [group,slots] of gearGroupOrder(data))for(const slot of slots){
+  if(seen.has(slot.key))continue;seen.add(slot.key);
+  if(group==='Биокостюмы'||group==='Роверы'){special.push(slot);continue}
+  let label=group==='Оружие'||group==='Броня'?'Оружие / броня':group==='Бижутерия и аксессуары'?'Аксессуары':group;
+  if(!pages.has(label)){pages.set(label,[]);labels.set(label,label)}pages.get(label).push(slot);
+ }
+ return {pages,labels,special};
+}
 function gearGridRender(list,data,own,editable=false){
  const identity=editable?gearAutoIdentity():null;if(editable){if(!gearAutoSame(identity,gearGridScope)){gearGridClear();gearGridScope=identity}gearGridTiles.clear()}
- const wrap=el('div',undefined,'rf-gear-grid'),board=el('div',undefined,'rf-gear-body'),heroes=el('div',undefined,'rf-gear-heroes'),bottom=el('div',undefined,'rf-gear-extras'),editor=el('div',undefined,'rf-gear-editors');
- list.append(wrap);wrap.append(heroes,board,bottom);if(editable)wrap.append(editor);
+ const wrap=el('div',undefined,'rf-gear-grid'+(editable?' rf-wheel-mode':'')),board=el('div',undefined,'rf-gear-body'),heroes=el('div',undefined,'rf-gear-heroes'),bottom=el('div',undefined,'rf-gear-extras'),editor=el('div',undefined,'rf-gear-editors');
+ list.append(wrap);if(!editable)wrap.append(heroes,board,bottom);else wrap.append(board,bottom,editor);
  const groups=gearGridGroups(data),panels=new Map(),tiles=new Map();
  const getItem=id=>data.items.find(x=>x.id===id);
  function pickFor(slot){return own?.slots.find(x=>x.key===slot.key)}
@@ -1299,12 +1342,13 @@ function gearGridRender(list,data,own,editable=false){
   const square=el('span',undefined,'rf-gear-icon-square');if(icon)square.append(icon);else square.append(el('span',item?'Нет иконки':value==='empty'?'Пусто':'—','rf-gear-placeholder'));
   const info=el('span',undefined,'rf-gear-text');info.append(el('strong',item?[item.tier||'Без тира',rfItemColor(item)||'Цвет не указан'].join(' · '):value==='empty'?'Пустой слот':value==='unknown'?'Не указано':'Предмет недоступен','rf-gear-item-name'));tile.append(square,info);
   const extra=[item&&upgrade!==''&&upgrade!=null?'+'+upgrade:'',item?rfItemVariant(item,data.items):''].filter(Boolean).join(' · ');
-  if(extra)info.append(el('span',extra,'rf-gear-meta'));
+  if(editable){info.replaceChildren(el('strong',item?(item.name||rfItemShort(item,upgrade,data.items)):value==='empty'?'Пустая ячейка':value==='unknown'?'Не указано':'Предмет недоступен','rf-gear-item-name'));if(item&&item.tier)square.append(el('span',String(item.tier),'rf-wheel-tier'));if(item&&upgrade!==''&&upgrade!=null)square.append(el('span','+'+upgrade,'rf-wheel-upgrade'))}
+  if(extra&&!editable)info.append(el('span',extra,'rf-gear-meta'));
   // Full accessible text remains available when the equal-height visual card clamps a long label.
   const accessibleSlot=[rfHeadSlotLabel_(slot.label||slot.key),item?rfItemShort(item,upgrade,data.items):value==='empty'?'Пустой слот':value==='unknown'?'Не указано':'Предмет недоступен',queued==='error'?'Не сохранено':queued==='invalid'?'Ошибка заточки':queued==='saving'?'Сохраняем…':queued?'Ожидает сохранения':''].filter(Boolean).join(' · ');
   tile.setAttribute('title',accessibleSlot);if(editable)tile.setAttribute('aria-label',accessibleSlot);
 
-  const hex=item?.reference?.colorHex||item?.colorHex;if(/^#[0-9a-f]{6}$/i.test(hex||''))square.style.borderColor=hex;
+  const hex=item?.reference?.colorHex||item?.colorHex;if(/^#[0-9a-f]{6}$/i.test(hex||'')){square.style.borderColor=hex;if(editable)square.style.setProperty('--rf-wheel-rarity',hex)}
   tile.classList.toggle('is-empty',value==='empty');tile.classList.toggle('is-unknown',value==='unknown');
   if(queued)tile.append(el('span',queued==='error'?'Не сохранено':queued==='invalid'?'Ошибка заточки':queued==='saving'?'Сохраняем…':'Ожидает сохранения','rf-gear-queue '+(['error','invalid'].includes(queued)?'is-error':'')));
  }
@@ -1337,6 +1381,26 @@ function gearGridRender(list,data,own,editable=false){
   if(!slots.length)return;
   const zone=el('div',undefined,'rf-gear-zone rf-gear-zone-'+name);for(const slot of slots)zone.append(tileFor(slot,hero,small));parent.append(zone)
  }
+ if(editable){
+  const sections=rfWheelGroups(data,own),tabs=el('div',undefined,'rf-wheel-tabs'),nav=el('div',undefined,'rf-wheel-pages'),prev=el('button','‹','compact'),next=el('button','›','compact'),counter=el('span'),ring=el('div',undefined,'rf-wheel-ring'),center=el('div',undefined,'rf-wheel-center'),badge=el('span','◇','rf-wheel-center-badge'),caption=el('strong'),all=new Map();
+  prev.type=next.type='button';prev.setAttribute('aria-label','Предыдущая страница слотов');next.setAttribute('aria-label','Следующая страница слотов');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Категории экипировки');center.append(badge,caption);ring.append(center);board.className='rf-wheel-board';board.append(ring);bottom.className='rf-wheel-bottom';bottom.append(nav,tabs);nav.append(prev,counter,next);
+  const keys=[...sections.pages.keys()];if(!keys.includes(gearGridActiveTab)){gearGridActiveTab=keys[0]||null;gearGridPage=0}
+  for(const slots of sections.pages.values())for(const slot of slots)all.set(slot.key,tileFor(slot));const side=$('rfEquipmentSpecials'),sideTiles=el('div',undefined,'rf-wheel-specials');
+  if(side){side.replaceChildren();side.hidden=!sections.special.length;if(sections.special.length)side.append(el('h4','Дополнительная экипировка'),sideTiles)}
+  else if(sections.special.length){wrap.append(heroes);heroes.append(sideTiles)}
+  for(const slot of sections.special)sideTiles.append(tileFor(slot,true));
+  const places=[[1,2],[1,1],[1,3],[3,1],[3,3],[3,2],[2,1],[2,3]],pageSize=places.length;
+  function renderTab(){
+   const slots=sections.pages.get(gearGridActiveTab)||[],num=Math.max(1,Math.ceil(slots.length/pageSize));gearGridPage=Math.max(0,Math.min(num-1,gearGridPage));
+   const page=slots.slice(gearGridPage*pageSize,(gearGridPage+1)*pageSize);ring.replaceChildren(center);
+   caption.textContent=sections.labels.get(gearGridActiveTab)||'Экипировка';badge.textContent='◇';ring.hidden=!keys.length;tabs.hidden=!keys.length;if(!slots.length&&keys.length)caption.append(el('span','Нет назначенных слотов','hint'));nav.hidden=num<=1;counter.textContent=(gearGridPage+1)+' / '+num;prev.disabled=gearGridPage===0;next.disabled=gearGridPage>=num-1;
+   page.forEach((slot,i)=>{const t=all.get(slot.key);t.style.setProperty('--rf-wheel-row',String(places[i][0]));t.style.setProperty('--rf-wheel-col',String(places[i][1]));ring.append(t)});
+   for(const b of tabs.children)b.setAttribute('aria-selected',String(b.dataset.wheelTab===gearGridActiveTab));
+   if(gearGridOpenKey&&!page.some(x=>x.key===gearGridOpenKey)&&!sections.special.some(x=>x.key===gearGridOpenKey)){gearAutoBlur(gearGridOpenKey);show(null)}
+  }
+  for(const label of keys){const b=el('button',sections.labels.get(label)||label,'rf-wheel-tab');b.type='button';b.dataset.wheelTab=label;b.setAttribute('role','tab');b.onclick=()=>{gearGridActiveTab=label;gearGridPage=0;renderTab()};tabs.append(b)}
+  prev.onclick=()=>{gearGridPage--;renderTab()};next.onclick=()=>{gearGridPage++;renderTab()};renderTab();show(panels.has(gearGridOpenKey)?gearGridOpenKey:null);
+ }else{
  area(heroes,'biosuit',groups.get('biosuit')||[],'Биокостюм',{hero:true});area(heroes,'rover',groups.get('rover')||[],'Ровер',{hero:true});
  for(const name of ['head','neck','torso','arms','legs','boots'])area(board,name,groups.get(name)||[],name);
  const weapons=groups.get('weapon')||[];area(board,'weapon-left',weapons.slice(0,1),'Оружие');area(board,'weapon-right',weapons.slice(1,2),'Доп. оружие');
@@ -1344,6 +1408,8 @@ function gearGridRender(list,data,own,editable=false){
  const extras=[['accessory','Бижутерия и аксессуары',groups.get('accessory')||[]],['module','Модули',groups.get('module')||[]],['other','Другие слоты',[...weapons.slice(2),...(groups.get('other')||[])]]];
  for(const [name,label,slots] of extras){if(!slots.length)continue;const section=el('section',undefined,'rf-gear-extra');section.append(el('h4',label));area(section,name,slots,label,{small:name!=='other'});bottom.append(section)}
  bottom.hidden=!bottom.children.length;if(editable)show(panels.has(gearGridOpenKey)?gearGridOpenKey:null);
+ }
+
  if(!data.equipment.slots.length)wrap.append(el('p','Глава ещё не добавил предметы со слотами.','hint'));
 }
 // Refresh compact status immediately when the original autosave queue updates.
@@ -1377,6 +1443,39 @@ for(const prefix of ['raidIcon','itemIcon','skillIcon','guildIcon'])bindIconEdit
 $('equipmentRefresh').onclick=()=>loadCatalog();$('equipmentTarget').onchange=eqRenderReport;
 $('auctionControlsForm').onsubmit=e=>{e.preventDefault();catalogMutate('guildAuctionControlsSave',{excludeSame:$('auctionExcludeSame').checked,priorityEnabled:$('auctionPriorityEnabled').checked,multiplierEnabled:$('auctionMultiplierEnabled').checked},'Правила сохранены.')};
 $('equipmentPrioritySave').onclick=()=>catalogMutate('guildAuctionPrioritySave',{itemId:$('equipmentTarget').value,users:[...$('equipmentReportRows').querySelectorAll('input[data-priority-user]:checked')].map(x=>x.dataset.priorityUser)},'Приоритет сохранён.');
+
+
+// Access controls: public read-only health, server authoritative. No feature depends on a local role claim.
+function siteAccessApplyPublic(x){
+ const closed=x.siteClosed===true,enabled=typeof x.registrationEnabled==='boolean'?x.registrationEnabled:true;
+ siteAccessPublic={siteClosed:closed,registrationEnabled:enabled&&!closed};
+ $('guestBtn').disabled=closed;$('registerTab').disabled=closed||!enabled;
+ if(closed&&current&&current.role!=='admin'){clearLocal();showAuth();message(errors.SITE_CLOSED,true)}
+ else if((closed||!enabled)&&!$('registerForm').hidden){setMode('login');message(closed?errors.SITE_CLOSED:errors.REGISTRATION_CLOSED,true)}
+}
+function siteAccessRefresh(){
+ if(siteAccessHealthFlight)return siteAccessHealthFlight;
+ if(!endpoint())return Promise.resolve(siteAccessPublic);
+ const p=api('health').then(x=>{siteAccessApplyPublic(x);return x});
+ siteAccessHealthFlight=p;const clear=()=>{if(siteAccessHealthFlight===p)siteAccessHealthFlight=null};p.then(clear,clear);return p
+}
+function siteAccessRenderAdmin(access){
+ if(current?.role!=='admin'||!access||typeof access.adminOnly!=='boolean'||typeof access.registrationEnabled!=='boolean'||typeof access.revision!=='string')return;
+ siteAccessAdmin={...access};$('adminSiteMode').value=access.adminOnly?'admin':'open';$('adminRegistrationEnabled').checked=access.registrationEnabled;
+ $('adminSiteMode').disabled=siteAccessBusy;$('adminRegistrationEnabled').disabled=siteAccessBusy;$('adminSiteAccessSave').disabled=siteAccessBusy;
+ $('adminSiteAccessStatus').textContent=access.adminOnly?'Действующий режим: только администратор.':'Действующий режим: сайт открыт.';
+}
+$('adminSiteAccessForm').onsubmit=async e=>{
+ e.preventDefault();if(current?.role!=='admin'||!siteAccessAdmin||siteAccessBusy)return;
+ const who=current,prev=siteAccessAdmin,adminOnly=$('adminSiteMode').value==='admin',registrationEnabled=$('adminRegistrationEnabled').checked;
+ if(adminOnly===prev.adminOnly&&registrationEnabled===prev.registrationEnabled)return;
+ if(!window.confirm(adminOnly?'Закрыть сайт для всех игроков и гостей, включая уже вошедших? Администраторы сохранят доступ.':'Применить выбранный режим доступа и регистрации?'))return;
+ siteAccessBusy=true;$('adminSiteAccessSave').disabled=true;$('adminSiteMode').disabled=true;$('adminRegistrationEnabled').disabled=true;
+ try{const x=await api('adminSiteAccessSet',{token:token(),adminOnly,registrationEnabled,expectedRevision:prev.revision,confirm:true});if(who!==current)return;siteAccessBusy=false;if(adminData)adminData.access=x.access;siteAccessRenderAdmin(x.access);siteAccessApplyPublic({siteClosed:x.access.adminOnly,registrationEnabled:x.access.registrationEnabled});}
+ catch(e){if(who===current){siteAccessBusy=false;siteAccessRenderAdmin(prev);$('adminSiteAccessStatus').textContent=failure(e);}}
+ finally{if(who===current){siteAccessBusy=false;$('adminSiteAccessSave').disabled=false;$('adminSiteMode').disabled=false;$('adminRegistrationEnabled').disabled=false}}
+};
+if(!config.demo){setInterval(()=>{if(!document.hidden&&endpoint())siteAccessRefresh().catch(()=>{})},90000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&endpoint())siteAccessRefresh().catch(()=>{})})}
 
 init();
 
