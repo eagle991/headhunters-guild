@@ -442,7 +442,7 @@ function drawCompletedRaids(){
   if(participants.length){card.append(box);if(unknown<participants.length)card.append(el('p',(unknown?'Известно начислено: ':'Всего начислено: ')+total.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP'+(unknown?' · без сведений: '+unknown:''),'muted'))}
   card.append(raidButton('Добыча рейда',()=>window.RFOpenRaidLoot?.(r)));
   if(r.canCorrect)card.append(raidButton(r.correctionPending?'Завершить исправление':'Исправить состав',()=>window.RFOpenRaidCorrection?.(r)));
-  if(r.corrections?.length){const journal=el('details',undefined,'guild-card'),heading=el('summary','Журнал исправлений ('+r.corrections.length+')');journal.append(heading);for(const q of r.corrections){const row=el('article',undefined,'guild-card');row.append(el('strong',q.actor+' · '+raidDate(q.at)+' МСК'),el('p',q.mode==='dkp'?'Посещаемость + DKP':'Только посещаемость','hint'),el('p','Причина: '+q.reason));if(q.completedBy&&q.completedBy!==q.actor)row.append(el('p','Завершил(а): '+q.completedBy,'hint'));if(q.added.length)row.append(memberListLinks('Добавлены: ',q.added,'hint'));if(q.removed.length)row.append(memberListLinks('Убраны: ',q.removed,'hint'));for(const d of q.deltas||[])if(d.amount)row.append(el('p',d.nickname+' · '+(d.amount>0?'+':'')+d.amount.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP','hint'));journal.append(row)}card.append(journal)}
+  if(r.corrections?.length){const journal=el('details',undefined,'guild-card'),heading=el('summary','Журнал исправлений ('+r.corrections.length+')');journal.append(heading);for(const q of r.corrections){const row=el('article',undefined,'guild-card');row.append(el('strong',q.actor+' · '+raidDate(q.at)+' МСК'),(window.RFLocale?.trackText||((x)=>x))(el('p',q.mode==='dkp'?'Посещаемость + DKP':'Только посещаемость','hint')),el('p','Причина: '+q.reason));if(q.completedBy&&q.completedBy!==q.actor)row.append(el('p','Завершил(а): '+q.completedBy,'hint'));if(q.added.length)row.append(memberListLinks('Добавлены: ',q.added,'hint'));if(q.removed.length)row.append(memberListLinks('Убраны: ',q.removed,'hint'));for(const d of q.deltas||[])if(d.amount)row.append(el('p',d.nickname+' · '+(d.amount>0?'+':'')+d.amount.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP','hint'));journal.append(row)}card.append(journal)}
  
   list.append(card)
  }
@@ -1104,7 +1104,7 @@ function renderCatalog(data){
  const activeItems=data.items.filter(x=>x.status==='active'),activeSkills=data.skills.filter(x=>x.status==='active');
  if(!window.RFCatalogTreeOwnsLists)items.append(rfPublicCatalogTable('Каталог аукциона',activeItems.map(x=>rfPublicCatalogRow(x,true))))
  const my=new Set(data.own);for(const type of ['active','passive']){
-  own.append(el('h4',type==='active'?'Активные':'Пассивные'));overview.append(el('h4',type==='active'?'Активные':'Пассивные'));
+  own.append((window.RFLocale?.trackText||((x)=>x))(el('h4',type==='active'?'Активные':'Пассивные')));overview.append((window.RFLocale?.trackText||((x)=>x))(el('h4',type==='active'?'Активные':'Пассивные')));
   const group=activeSkills.filter(x=>x.type===type);if(!group.length){own.append((window.RFLocale?.trackText||((x)=>x))(el('p','Пока нет навыков.','muted')));overview.append((window.RFLocale?.trackText||((x)=>x))(el('p','Пока нет навыков.','muted')));continue}
   for(const s of group){
    const label=el('label',undefined,'catalog-skill-check'),box=el('input');box.type='checkbox';box.checked=my.has(s.id);box.disabled=catalogBusy;
@@ -1363,7 +1363,7 @@ function gearGridRender(list,data,own,editable=false){
   tile.type='button';tile.setAttribute('aria-expanded','false');
   const panel=el('section',undefined,'rf-gear-editor guild-card');panel.hidden=true;
   const title=el('h4',rfHeadSlotLabel_(slot.label||slot.key)),dismiss=(window.RFLocale?.trackText||((x)=>x))(el('button','Готово','compact'));dismiss.type='button';
-  const select=el('select'),upgrade=el('input');select.setAttribute('aria-label',rfHeadSlotLabel_(slot.label));upgrade.setAttribute('aria-label','Заточка '+rfHeadSlotLabel_(slot.label));upgrade.type='number';upgrade.min='0';upgrade.max='999';upgrade.step='1';upgrade.placeholder='Заточка';
+  const select=el('select'),upgrade=el('input');select.setAttribute('aria-label',rfHeadSlotLabel_(slot.label));upgrade.setAttribute('aria-label','Заточка '+rfHeadSlotLabel_(slot.label));upgrade.type='number';upgrade.min='0';upgrade.max='999';upgrade.step='1';(window.RFLocale?window.RFLocale.setAttr(upgrade,"placeholder",'Заточка'):upgrade.placeholder='Заточка');
   select.append((window.RFLocale?.trackText||((x)=>x))(eqOption('unknown','Не указано')),(window.RFLocale?.trackText||((x)=>x))(eqOption('empty','Пустой слот')));
   const items=data.items.filter(x=>x.status==='active'&&String(x.slot||'').normalize('NFKC').trim().toLowerCase()===slot.key);
   for(const x of items)select.append(eqOption(x.id,rfItemShort(x,null,data.items)));

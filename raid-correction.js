@@ -12,7 +12,7 @@ function payload(){return {members:[...boxes].filter(([,b])=>b.checked).map(([id
 function showPreview(p){
  preview=p;$('raidCorrectionResult').hidden=false;const root=$('raidCorrectionChanges');root.replaceChildren();
  const names=new Map((context.candidates||[]).map(x=>[x.userId,x.nickname]));
- root.append(el('strong',p.mode==='dkp'?'Посещаемость + DKP':'Только посещаемость'),el('p','Причина: '+p.reason,'hint'));
+ root.append((window.RFLocale?.trackText||((x)=>x))(el('strong',p.mode==='dkp'?'Посещаемость + DKP':'Только посещаемость')),el('p','Причина: '+p.reason,'hint'));
  for(const d of p.deltas||[]){const basis={actual_credit:'фактически начислено',saved_bm:'сохранённый БМ',base_no_saved_bm:'БМ не был сохранён, базовая стоимость',base:'базовая стоимость',attendance_only:'без изменения DKP'}[d.basis]||'';root.append(el('p',(d.change==='added'?'Добавить: ':'Убрать: ')+(names.get(d.userId)||'Игрок')+' · '+(d.amount>0?'+':'')+fmt(d.amount)+' DKP'+(basis?' · '+basis:''),'hint'))}
  const bad=(p.funds||[]).filter(f=>!f.allowed);$('raidCorrectionFunds').textContent=bad.length?bad.map(f=>(names.get(f.userId)||'Игрок')+': нужно '+fmt(f.required)+', свободно '+fmt(f.available)+' DKP').join(' · '):context.pending?'Незавершённое сохранение: повторите прежнее подтверждение.':'Изменения вступят в силу только после подтверждения.';
  (window.RFLocale?window.RFLocale.setText($('raidCorrectionConfirm'),context.pending?'Завершить сохранение':'Подтвердить исправление'):$('raidCorrectionConfirm').textContent=context.pending?'Завершить сохранение':'Подтвердить исправление');$('raidCorrectionConfirm').disabled=busy||p.canApply===false;

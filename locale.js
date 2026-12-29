@@ -85,6 +85,7 @@ function repeat(type,interval){return template(({days:'repeatDays',weeks:'repeat
 function notifyTitle(type,title){const row=notificationPrefixes[type];if(row&&typeof title==='string'&&title.startsWith(row[0]))return word(row)+title.slice(row[0].length);if(type==='review'&&reviewTitles.has(title))return translate(title);return title}
 function format(key,a=[]){
  if(key==='literal')return translate(a[0]);
+ if(key==='uiParts')return a.map(p=>p[0]==='ui'?translate(String(p[1]??'')):String(p[1]??'')).join('');
  if(key==='plainClock')return String(a[0]);
  if(key==='diceStats')return template(key,[date(a[0]),a[1],a[2]]);
  if(key==='auctionQuote'){const [amount,factor,cost,left,min,available,hasInput,invalid]=a,fmt=v=>Number(v).toLocaleString(tags[active],{maximumFractionDigits:2});const base=hasInput&&Number.isFinite(cost)?template('quote',[fmt(amount),fmt(factor),money(cost),money(left)]):template('quoteMin',[money(min),fmt(factor),money(available)]);return base+(invalid?template('minimum',[money(min)]):'')}
