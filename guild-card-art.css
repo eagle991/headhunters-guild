@@ -11,3 +11,7 @@
 .rf-card-art-card[data-card-art-key="items"] .rf-card-art-preview{background-image:url("shortcut-items.svg")}
 .rf-card-art-card[data-card-art-key="community"] .rf-card-art-preview{background-image:url("shortcut-community.svg")}
 .rf-card-art-card[data-card-art-key="messages"] .rf-card-art-preview{background-image:url("shortcut-messages.svg")}
+
+/* A fitted artwork shows the whole frame even when responsive card ratio changes. */
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcut[data-rf-fit-art="true"]{background-color:#132639!important}
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcut[data-rf-fit-art="true"]>.rf-shortcut-custom-art:not([hidden]),.rf-card-art-preview[data-rf-fit-art="true"] img:not([hidden]){object-fit:contain!important;background:#132639}

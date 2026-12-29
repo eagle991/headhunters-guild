@@ -10,9 +10,12 @@
 #guildBrandingPanel{min-width:0}
 .rf-branding-crop-frame{position:relative;overflow:hidden;aspect-ratio:3/1;width:100%;max-width:920px;border:2px solid var(--accent);border-radius:8px;background:#102739;touch-action:none;cursor:grab;margin:10px 0;isolation:isolate}
 .rf-branding-crop-frame:active{cursor:grabbing}
-.rf-branding-crop-frame>img{display:block;position:absolute;max-width:none!important;max-height:none!important;margin:0!important;object-fit:fill!important;pointer-events:none;user-select:none;filter:none}
+.rf-branding-crop-frame>img{display:block;position:absolute;max-width:none!important;max-height:none!important;margin:0!important;object-fit:contain!important;pointer-events:none;user-select:none;filter:none}
 .rf-branding-crop-frame:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 33.25%,#fff5 33.3% 33.5%,transparent 33.6% 66.45%,#fff5 66.5% 66.7%,transparent 66.8%),linear-gradient(0deg,transparent 33.25%,#fff5 33.3% 33.5%,transparent 33.6% 66.45%,#fff5 66.5% 66.7%,transparent 66.8%)}
 .rf-branding-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:920px;margin:9px 0}
 .rf-branding-controls label{min-width:0;overflow-wrap:anywhere}
 .rf-branding-controls input[type=range]{width:100%;min-height:44px;margin:0;padding:0;accent-color:var(--accent)}
 @media(max-width:620px){.rf-branding-controls{grid-template-columns:minmax(0,1fr);gap:5px}}
+
+:root[data-rf-portal-layout="portal"] .hero-crest .rf-guild-branding-cover[data-rf-fit-art="true"]:not([hidden]){object-fit:contain!important;background:#132639}
+.rf-branding-crop-frame{background:#132639}
