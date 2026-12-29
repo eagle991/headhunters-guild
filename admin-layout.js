@@ -3,7 +3,7 @@
 'use strict';
 const panel=$('rfAdminLayoutPanel');if(!panel)return;
 const root=document.documentElement,buttons=[...panel.querySelectorAll('[data-layout-choice]')],reset=$('rfAdminLayoutReset');
-const layouts=new Set(['centered','sidebar']);
+const layouts=new Set(['centered','sidebar','portal']);
 let owner=null,authorized=false,selected='centered';
 const identity=()=>!config.demo&&current?.role==='admin'&&typeof current.userId==='string'&&current.userId&&typeof token==='function'&&token()?current.userId:null;
 const key=id=>'dkp.adminLayoutPreview.v1.'+encodeURIComponent(id);

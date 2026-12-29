@@ -1,0 +1,208 @@
+/* ADMIN-LOCAL only: a game-styled chrome and overview, with exactly the existing portal DOM and data.
+   Theme attribute and its saved settings are never changed. Inner cards/forms retain theme variables. */
+.rf-layout-sample.portal{grid-template-rows:25px 8px 1fr;padding-inline:5%}
+.rf-layout-sample.portal i{background:linear-gradient(90deg,#172e43,#47637a);border-color:#9bb9d0}
+.rf-layout-sample.portal b{background:#102033;border-color:#536b86}
+.rf-layout-sample.portal em{background:linear-gradient(90deg,transparent 58%,currentColor 58% 59%,transparent 59%)}
+:root[data-rf-portal-layout="portal"]{
+ --rf-portal-navy:#091725;--rf-portal-blue:#182c3f;--rf-portal-gold:#ffcf77;--rf-portal-line:#415c76;
+}
+:root[data-rf-portal-layout="portal"] .topbar{
+ background:linear-gradient(100deg,#081523,#162b3e);color:#e4edf7;
+ border-bottom:1px solid #47627b;padding-inline:max(12px,calc((100vw - 1600px)/2 + 28px))
+}
+:root[data-rf-portal-layout="portal"] .topbar .brand{color:var(--rf-portal-gold)}
+:root[data-rf-portal-layout="portal"] .topbar :is(select,.install-app,.signal){color:#e4edf7;background:#13283b;border-color:#52728f}
+:root[data-rf-portal-layout="portal"] .shell{width:min(100%,1600px);max-width:1600px;min-width:0;margin:0 auto 34px;padding:0 clamp(10px,1.2vw,24px);gap:12px;grid-template-columns:minmax(0,1fr)}
+:root[data-rf-portal-layout="portal"] .hero{margin:0 calc(-1 * clamp(10px,1.2vw,24px));padding:0;min-width:0;max-width:none}
+:root[data-rf-portal-layout="portal"] .hero-crest{
+ position:relative;isolation:isolate;overflow:hidden;margin:0;padding:16px clamp(18px,7vw,100px);
+ min-height:clamp(150px,14vw,218px);display:grid;align-content:center;justify-items:start;
+ background:radial-gradient(ellipse at 86% 30%,#3a526a66,transparent 58%),linear-gradient(100deg,#132739,#172e43 70%,#102639)!important;
+ border:0;border-bottom:1px solid #4d6985;border-radius:0;box-shadow:none;
+ color:#f0f3f8;text-shadow:0 2px 6px #000b;text-align:left;
+}
+:root[data-rf-portal-layout="portal"] .hero-crest:before{
+ content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#081824 0,#102638 18%,#13293ce8 34%,#10263970 57%,transparent 82%),linear-gradient(0deg,#08132066,transparent 45%)!important;
+ width:auto;height:auto;opacity:1;border:0;transform:none;
+}
+:root[data-rf-portal-layout="portal"] .hero-crest:after{display:none!important}
+:root[data-rf-portal-layout="portal"] .hero-title-row{display:flex;align-items:center;justify-content:flex-start;gap:clamp(12px,2vw,25px);max-width:100%;min-width:0;text-align:left}
+:root[data-rf-portal-layout="portal"] .hero-guild-icon{width:clamp(64px,9vw,135px);height:clamp(64px,9vw,135px);object-fit:contain;flex:0 0 auto;filter:drop-shadow(0 3px 7px #0009);border-radius:8px;background:transparent;border:0}
+:root[data-rf-portal-layout="portal"] .hero h1{font-family:Georgia,"Times New Roman",serif!important;line-height:1.13;font-size:clamp(1.7rem,3.8vw,3.25rem)!important;color:#f0f3f8!important;letter-spacing:.015em;text-shadow:0 3px 5px #000b;max-width:100%;min-width:0;overflow-wrap:anywhere}
+:root[data-rf-portal-layout="portal"] .hero .eyebrow{color:var(--rf-portal-gold)!important;font-size:.81rem;letter-spacing:.22em;margin:0 0 7px}
+:root[data-rf-portal-layout="portal"] .hero .lead{color:#dbe5ef!important;font-size:clamp(.81rem,1.2vw,.98rem);margin:7px 0 0;text-align:left;text-shadow:0 2px 4px #000}
+:root[data-rf-portal-layout="portal"] #dashboard{
+ width:100%;max-width:none;min-width:0;justify-self:stretch;border-radius:8px;padding:clamp(12px,1.5vw,25px);
+}
+:root[data-rf-portal-layout="portal"] #dashboard>.task-tabs{
+ display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;min-width:0;gap:0;scrollbar-width:thin;align-items:stretch;
+ background:linear-gradient(#13263a,#091725);border:1px solid #3c5972;border-radius:7px;margin:12px 0 14px;padding:0
+}
+:root[data-rf-portal-layout="portal"] #dashboard>.task-tabs>button{
+ flex:1 0 auto;min-width:min(112px,48vw);max-width:220px;min-height:48px;display:flex;align-items:center;justify-content:center;gap:7px;
+ background:transparent!important;color:#d9e5f4!important;border:0!important;border-bottom:3px solid transparent!important;box-shadow:none!important;border-radius:0!important;padding:8px 12px;line-height:1.3;text-align:center
+}
+:root[data-rf-portal-layout="portal"] #dashboard>.task-tabs>button.active,
+:root[data-rf-portal-layout="portal"] #dashboard>.task-tabs>button[aria-pressed="true"]{
+ background:radial-gradient(ellipse at bottom,#bc8a403b,transparent 75%)!important;color:var(--rf-portal-gold)!important;border-bottom-color:var(--rf-portal-gold)!important
+}
+:root[data-rf-portal-layout="portal"] #dashboard>.task-tabs>button:before{font-size:1.15rem;line-height:1;color:#c7d7e8}
+:root[data-rf-portal-layout="portal"] #dashboard>.task-tabs>button.active:before{color:var(--rf-portal-gold)}
+:root[data-rf-portal-layout="portal"] #homeTab:before{content:"⌂"}
+:root[data-rf-portal-layout="portal"] #characterTab:before{content:"♜"}
+:root[data-rf-portal-layout="portal"] #guildTab:before{content:"⚑"}
+:root[data-rf-portal-layout="portal"] #raidsTab:before{content:"⚔"}
+:root[data-rf-portal-layout="portal"] #dkpTab:before{content:"◉"}
+:root[data-rf-portal-layout="portal"] #itemsTab:before{content:"⬡"}
+:root[data-rf-portal-layout="portal"] #lootTab:before{content:"◇"}
+:root[data-rf-portal-layout="portal"] #contactsTab:before{content:"☏"}
+:root[data-rf-portal-layout="portal"] #manageTab:before,:root[data-rf-portal-layout="portal"] #adminTab:before{content:"⚙"}
+:root[data-rf-portal-layout="portal"] #dmTab:before{content:"✉"}
+:root[data-rf-portal-layout="portal"] #dashboard .guild-panel{min-width:0;max-width:100%;border-radius:8px}
+:root[data-rf-portal-layout="portal"] #dashboard :is(.guild-card,.moderation-section){border-radius:7px}
+@media(min-width:1000px){
+ :root[data-rf-portal-layout="portal"] #homePanel:not([hidden]){display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;align-items:start}
+ :root[data-rf-portal-layout="portal"] #homePanel>*{grid-column:1/-1;min-width:0;max-width:100%}
+ :root[data-rf-portal-layout="portal"] #homePanel>.guild-home-identity{grid-column:1}
+ :root[data-rf-portal-layout="portal"] #homePanel>#guildScheduleHome{grid-column:2}
+ :root[data-rf-portal-layout="portal"] #homePanel>#weeklyHomePanel{grid-column:1}
+ :root[data-rf-portal-layout="portal"] #homePanel>#homeAuctionWins{grid-column:2}
+}
+@media(max-width:600px){
+ :root[data-rf-portal-layout="portal"] .hero-crest{min-height:132px;padding:14px 12px;background-position:68% 50%!important}
+ :root[data-rf-portal-layout="portal"] .hero-crest:before{background:linear-gradient(90deg,#0b1c2a 0,#0d2132e0 35%,#1026398a 77%,transparent)!important}
+ :root[data-rf-portal-layout="portal"] .hero h1{font-size:clamp(1.4rem,5.5vw,2rem)!important}
+ :root[data-rf-portal-layout="portal"] #dashboard>.task-tabs>button{min-height:44px;min-width:90px;padding:7px 10px;font-size:.82rem}
+}
+/* Genuine user-selected decorative images, never injected as guild data. */
+.rf-portal-banner{display:contents}
+.rf-portal-shortcuts{display:none!important}
+/* Hanging heraldic cloth: brass rod and stitched swallowtail, no fake crest. */
+:root[data-rf-portal-layout="portal"] .rf-portal-banner{
+ display:grid;place-items:start center;position:relative;isolation:isolate;flex:0 0 auto;
+ width:clamp(76px,10.5vw,142px);height:clamp(96px,12.6vw,166px);padding:clamp(14px,1.5vw,23px) clamp(10px,1.2vw,17px) clamp(20px,2.4vw,35px);
+ background:transparent;filter:drop-shadow(3px 6px 6px #000b)
+}
+:root[data-rf-portal-layout="portal"] .rf-portal-banner:before{
+ content:"";position:absolute;inset:8px 4px 0;z-index:-1;
+ background:repeating-linear-gradient(90deg,transparent 0 18%,#050e1d33 21%,#b5cbdd20 26%,transparent 33%),linear-gradient(90deg,#d2b37a 0 4%,#193b60 5% 95%,#d2b37a 96% 100%);
+ clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%);
+ box-shadow:inset 0 0 0 2px #c9ab72aa,inset 0 0 24px #040e1b9c;
+}
+:root[data-rf-portal-layout="portal"] .rf-portal-banner:after{
+ content:"";position:absolute;top:3px;left:-4px;right:-4px;height:7px;border-radius:4px;
+ background:linear-gradient(0deg,#5b4b35,#dbc49a 45%,#8d7654 85%);box-shadow:0 2px 3px #0008;
+}
+:root[data-rf-portal-layout="portal"] .rf-portal-banner:has(img[hidden]){display:none}
+:root[data-rf-portal-layout="portal"] .rf-portal-banner .hero-guild-icon{
+ width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain!important;object-position:center;background:none!important;
+ border:0!important;box-shadow:none!important;border-radius:0!important;
+}
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcuts:not([hidden]){
+ display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:11px;width:100%;min-width:0;margin:6px 0 10px
+}
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcut{
+ position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;
+ min-height:clamp(116px,11vw,170px);min-width:0;padding:13px 15px;text-align:start;overflow:hidden;
+ background-color:#152a3c;background-size:cover;background-position:center top;background-repeat:no-repeat;
+ color:#f0f3f8!important;border:1px solid #536e88!important;border-radius:7px!important;box-shadow:inset 0 0 0 1px #cdd8e719!important
+}
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcut:before{
+ content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#071421f7 0,#0a1725dd 30%,#11253a33 75%,transparent)
+}
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcut:hover{border-color:var(--rf-portal-gold)!important}
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcut[data-rf-portal-shortcut="raids"]{background-image:url('gaming-portal-raids.webp')}
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcut[data-rf-portal-shortcut="warehouse"]{background-image:url('gaming-portal-warehouse.webp')}
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcut[data-rf-portal-shortcut="alliances"]{background-image:url('gaming-portal-alliances.webp')}
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcut[data-rf-portal-shortcut="loot"]{background-image:linear-gradient(135deg,#14293d,#584b29)}
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcut svg{
+ width:clamp(26px,3vw,40px);height:clamp(26px,3vw,40px);color:var(--rf-portal-gold);filter:drop-shadow(0 2px 3px #000);margin-bottom:3px;flex:none
+}
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcut strong{font-family:Georgia,"Times New Roman",serif;font-size:clamp(1rem,1.5vw,1.55rem);text-shadow:0 1px 5px #000;line-height:1.2}
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcut small{color:#d5e0ed!important;margin-top:3px;font-size:.78rem;line-height:1.3}
+:root[data-rf-portal-layout="portal"] .rf-portal-shortcut .rf-shortcut-arrow{position:absolute;right:13px;bottom:15px;font-size:1.2rem;color:#d9e8f4}
+@media(max-width:600px){
+ :root[data-rf-portal-layout="portal"] .rf-portal-shortcuts:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ :root[data-rf-portal-layout="portal"] .rf-portal-shortcut{min-height:110px;padding:9px 10px}
+ :root[data-rf-portal-layout="portal"] .rf-portal-shortcut small{font-size:.72rem}
+ :root[data-rf-portal-layout="portal"] .rf-portal-banner{width:76px;height:94px;padding:15px 10px 24px}
+}
+/* Existing real item rows retain every column/action; eligible award cards use the illustrated tile rhythm. */
+:root[data-rf-portal-layout="portal"] #dashboard .rf-public-items-table .rf-public-item-name .rf-entity-title{align-items:center;gap:12px}
+:root[data-rf-portal-layout="portal"] #dashboard .rf-public-items-table .rf-public-item-name .catalog-icon{
+ width:clamp(48px,4.7vw,72px);height:clamp(48px,4.7vw,72px);flex-basis:clamp(48px,4.7vw,72px);aspect-ratio:1;object-fit:contain!important;
+ background:radial-gradient(circle,#30466050,var(--panel));border:1px solid #71869e;border-radius:6px;padding:0;box-shadow:0 2px 6px #0004
+}
+:root[data-rf-portal-layout="portal"] #dashboard .rf-public-items-table .rf-public-item-name :is(.catalog-item-meta,.catalog-item-color){margin-inline-start:calc(clamp(48px,4.7vw,72px) + 12px)}
+:root[data-rf-portal-layout="portal"] #dashboard .rf-public-items-table :is(td,th){vertical-align:middle}
+:root[data-rf-portal-layout="portal"] #dashboard :is(#homeAuctionMine,#homeAuctionPending){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:7px;min-width:0}
+:root[data-rf-portal-layout="portal"] #dashboard :is(#homeAuctionMine,#homeAuctionPending)>.home-auction-row{
+ display:flex;flex-direction:column;align-items:center;text-align:center;padding:11px 9px!important;gap:6px!important;
+ border:1px solid var(--line)!important;border-radius:7px!important;background:color-mix(in srgb,var(--panel) 90%,#29425a)!important
+}
+:root[data-rf-portal-layout="portal"] #dashboard .home-auction-row>.home-auction-icon{
+ width:clamp(54px,5vw,84px);height:clamp(54px,5vw,84px);aspect-ratio:1;object-fit:contain!important;border:1px solid #71869e;border-radius:6px;padding:0
+}
+:root[data-rf-portal-layout="portal"] #dashboard .home-auction-row .home-auction-item{min-width:0;width:100%;text-align:center;align-items:center}
+:root[data-rf-portal-layout="portal"] #dashboard .home-auction-row button{min-height:40px}
+:root[data-rf-portal-layout="portal"] #dashboard .home-auction-row .hint{overflow-wrap:anywhere}
+:root[data-rf-portal-layout="portal"] #dashboard .raid-loot-choice .catalog-icon{width:100%;height:auto;max-width:84px;aspect-ratio:1;padding:0;object-fit:contain!important}
+.rf-portal-character-identity{display:none!important}
+:root[data-rf-portal-layout="portal"] .rf-portal-character-identity:not([hidden]){
+ display:flex!important;align-items:center;gap:10px;padding:11px 14px;margin:6px 0 12px;border:1px solid var(--line);border-radius:8px;
+ background:linear-gradient(110deg,color-mix(in srgb,var(--panel) 70%,#2b4662),var(--panel));
+}
+:root[data-rf-portal-layout="portal"] .rf-portal-character-identity>span{font-size:1.55rem;color:var(--accent);line-height:1}
+:root[data-rf-portal-layout="portal"] .rf-portal-character-name{font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.3rem,2.4vw,2rem);line-height:1.15;overflow-wrap:anywhere;color:var(--ink)}
+:root[data-rf-portal-layout="portal"] #characterOverviewPane .rf-character-power{border-color:var(--accent);border-radius:9px;padding:14px 10px;background:color-mix(in srgb,var(--panel) 80%,var(--accent) 20%)}
+:root[data-rf-portal-layout="portal"] #characterOverviewPane .rf-character-power>strong{font-size:clamp(28px,3vw,40px);font-variant-numeric:tabular-nums}
+:root[data-rf-portal-layout="portal"] #characterOverviewPane .rf-character-stat-card{padding:10px 6px;border-radius:7px;background:color-mix(in srgb,var(--panel) 92%,#3f5c7e)}
+:root[data-rf-portal-layout="portal"] #characterOverviewPane .rf-character-stat-card>span{font-size:.77rem;line-height:1.3}
+:root[data-rf-portal-layout="portal"] #characterOverviewPane .rf-character-stat-card>strong{font-size:clamp(18px,2.2vw,24px);color:var(--ink)}
+:root[data-rf-portal-layout="portal"] #ownEquipmentRows .rf-wheel-mode .rf-gear-icon-square,
+:root[data-rf-portal-layout="portal"] #rfEquipmentSpecials .rf-gear-icon-square{border-radius:7px;box-shadow:0 2px 7px #0005}
+:root[data-rf-portal-layout="portal"] #ownEquipmentRows .rf-wheel-mode .rf-gear-icon-square>img.rf-gear-item-icon,
+:root[data-rf-portal-layout="portal"] #rfEquipmentSpecials .rf-gear-icon-square>img.rf-gear-item-icon{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important}
+:root[data-rf-portal-layout="portal"] #ownEquipmentRows .rf-wheel-mode .rf-gear-item-name,
+:root[data-rf-portal-layout="portal"] #rfEquipmentSpecials .rf-gear-item-name{white-space:normal;overflow-wrap:anywhere;line-height:1.25;font-size:11px}
+:root[data-rf-portal-layout="portal"] :is(#ownEquipmentRows .rf-wheel-mode,#rfEquipmentSpecials) :is(.rf-wheel-tier,.rf-wheel-upgrade){font-size:11px;color:#f8e4ae;border:1px solid #8296b04d}
+@media(min-width:1000px){
+ :root[data-rf-portal-layout="portal"] #characterOverviewPane .rf-character-equipment-layout{grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr);gap:14px}
+}
+@media(max-width:600px){
+ :root[data-rf-portal-layout="portal"] #dashboard .rf-public-items-table .rf-public-item-name .catalog-icon{width:48px;height:48px;flex-basis:48px}
+}
+/* Actual private/group conversation dialog: no code or privacy setting change. */
+:root[data-rf-portal-layout="portal"] #rfHelpMessages[open]{
+ width:min(940px,94vw);max-width:94vw;max-height:90vh;overflow:auto;display:grid;grid-template-columns:minmax(205px,.9fr) minmax(0,2fr);gap:10px;
+ background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px;
+}
+:root[data-rf-portal-layout="portal"] #rfHelpMessages> :is(h3,p,details,div.guild-actions){grid-column:1/-1;min-width:0}
+:root[data-rf-portal-layout="portal"] #rfHelpMessages>h3{font-family:Georgia,"Times New Roman",serif;font-size:1.55rem;margin:0}
+:root[data-rf-portal-layout="portal"] #rfHelpMessages>div:nth-of-type(2){
+ grid-column:1;align-self:start;min-width:0;max-height:62vh;overflow:auto;padding:10px;border:1px solid var(--line);border-radius:7px;background:color-mix(in srgb,var(--panel) 90%,#29425a)
+}
+:root[data-rf-portal-layout="portal"] #rfHelpMessages>div:nth-of-type(2)>button{display:block;width:100%;margin:4px 0;min-height:40px;text-align:start;white-space:normal;overflow-wrap:anywhere}
+:root[data-rf-portal-layout="portal"] #rfHelpMessages>div:nth-of-type(2)>h4{margin:12px 0 6px;font-size:.88rem;color:var(--accent)}
+:root[data-rf-portal-layout="portal"] #rfHelpMessages>div:nth-of-type(2) details{padding:7px;border:1px solid var(--line);border-radius:5px;margin-bottom:8px;overflow-wrap:anywhere}
+:root[data-rf-portal-layout="portal"] #rfHelpMessages>div:nth-of-type(3){
+ grid-column:2;min-width:0;padding:12px;border:1px solid var(--line);border-radius:7px;max-height:62vh;overflow:auto;
+ display:flex;flex-direction:column;gap:8px;background:color-mix(in srgb,var(--panel) 96%,#29425a)
+}
+:root[data-rf-portal-layout="portal"] #rfHelpMessages>div:nth-of-type(3)>h4{font-size:1.12rem;color:var(--accent);border-bottom:1px solid var(--line);padding-bottom:8px;margin:0}
+:root[data-rf-portal-layout="portal"] #rfHelpMessages>div:nth-of-type(3)>article.guild-card{
+ align-self:flex-start;max-width:100%;width:min(100%,520px);border:1px solid var(--line);border-radius:10px 10px 10px 3px;padding:10px 12px;
+ background:color-mix(in srgb,var(--panel) 82%,#466584);box-shadow:none;overflow-wrap:anywhere
+}
+:root[data-rf-portal-layout="portal"] #rfHelpMessages>div:nth-of-type(3)>article.guild-card>strong{display:block;color:var(--ink);font-weight:750}
+:root[data-rf-portal-layout="portal"] #rfHelpMessages>div:nth-of-type(3)>article.guild-card>p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+:root[data-rf-portal-layout="portal"] #rfHelpMessages>div:nth-of-type(3)>article.guild-card>.hint{font-size:.77rem;color:var(--muted)}
+:root[data-rf-portal-layout="portal"] #rfHelpMessages>div:nth-of-type(3) textarea{width:100%;min-height:80px;resize:vertical}
+:root[data-rf-portal-layout="portal"] #rfHelpMessages :is(input,textarea,select){max-width:100%;min-width:0}
+@media(max-width:680px){
+ :root[data-rf-portal-layout="portal"] #rfHelpMessages[open]{grid-template-columns:minmax(0,1fr);padding:10px}
+ :root[data-rf-portal-layout="portal"] #rfHelpMessages>div:nth-of-type(2),:root[data-rf-portal-layout="portal"] #rfHelpMessages>div:nth-of-type(3){grid-column:1;max-height:none;overflow:visible}
+ :root[data-rf-portal-layout="portal"] #rfHelpMessages>div:nth-of-type(2){max-height:36vh;overflow:auto}
+ :root[data-rf-portal-layout="portal"] #rfHelpMessages>div:nth-of-type(3)>article.guild-card{width:100%}
+}

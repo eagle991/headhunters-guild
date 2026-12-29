@@ -4,12 +4,12 @@ const anchor=$('notifyBell');if(!anchor)return;
 const button=(txt,fn)=>{const b=el('button',txt,'compact');b.type='button';b.onclick=fn;return b};
 const bell=(window.RFLocale?.trackText||((x)=>x))(button('✉ Сообщения',open)),contacts=(window.RFLocale?.trackText||((x)=>x))(button('Открыть сообщения',open)),modal=el('dialog',undefined,'guild-card'),heading=(window.RFLocale?.trackText||((x)=>x))(el('h3','Сообщения')),status=el('p','','hint'),inbox=el('div'),threadRoot=el('div'),controls=el('div',undefined,'guild-actions');
 anchor.after(bell);$('contactsPanel')?.prepend(contacts);modal.append(heading,controls,status,inbox,threadRoot);document.body.append(modal);
-modal.id='rfHelpMessages';status.setAttribute('role','status');bell.hidden=true;contacts.hidden=true;
+modal.id='rfHelpMessages';bell.id='rfDmBell';bell.setAttribute('data-unread','0');status.setAttribute('role','status');bell.hidden=true;contacts.hidden=true;
 controls.append((window.RFLocale?.trackText||((x)=>x))(button('Обновить',()=>load(false))),(window.RFLocale?.trackText||((x)=>x))(button('Закрыть',()=>modal.close())));
 let scope=null,view=null,thread=null,seq=0,busy=false,reply=null,editing=null,draft='',request=null;
 const identity=()=>current?.userId&&current.role!=='guest'?{who:current,uid:current.userId,gid:myGuild()?.guildId||null}:null;
 const same=(a,b)=>a&&b&&a.who===b.who&&a.uid===b.uid&&a.gid===b.gid;
-function clear(){seq++;scope=null;view=null;thread=null;busy=false;reply=null;editing=null;draft='';request=null;inbox.replaceChildren();threadRoot.replaceChildren();(window.RFLocale?window.RFLocale.setText(bell,'✉ Сообщения'):bell.textContent='✉ Сообщения');bell.hidden=contacts.hidden=true;status.textContent='';if(modal.open)modal.close()}
+function clear(){seq++;scope=null;view=null;thread=null;busy=false;reply=null;editing=null;draft='';request=null;inbox.replaceChildren();threadRoot.replaceChildren();(window.RFLocale?window.RFLocale.setText(bell,'✉ Сообщения'):bell.textContent='✉ Сообщения');bell.setAttribute('data-unread','0');bell.hidden=contacts.hidden=true;status.textContent='';if(modal.open)modal.close()}
 function sync(){const n=identity();if(!same(n,scope)){clear();scope=n}bell.hidden=contacts.hidden=!n;return n}
 function opt(s,value,text){const o=el('option',text);window.RFLocale?.trackText(o);o.value=value;s.append(o)}
 function showStatus(t){if(window.RFLocale)window.RFLocale.setText(status,t);else status.textContent=t}
@@ -21,7 +21,7 @@ const errorText={DM_UNAVAILABLE:'Этому игроку нельзя напис
 async function call(a,p={},opts={}){
  const n=scope;if(!n||busy)return false;busy=true;const r=++seq;
  if(!opts.silent)showStatus('Загрузка…');
- try{const x=await api(a,{token:token(),guildId:n.gid,...p});if(r!==seq||!same(n,identity())||x.guildId!==n.gid)return false;view=x;local(bell,'✉ Сообщения',x.unread?' ('+x.unread+')':'');if(x.thread)setThread(x.thread);if(modal.open&&!opts.silent){draw();showStatus('')}return true}
+ try{const x=await api(a,{token:token(),guildId:n.gid,...p});if(r!==seq||!same(n,identity())||x.guildId!==n.gid)return false;view=x;local(bell,'✉ Сообщения',x.unread?' ('+x.unread+')':'');bell.setAttribute('data-unread',String(Math.max(0,Number(x.unread)||0)));bell.title=bell.textContent;if(x.thread)setThread(x.thread);if(modal.open&&!opts.silent){draw();showStatus('')}return true}
  catch(e){if(r===seq&&same(n,identity())){if(!opts.silent)showStatus(errorText[e?.code]||'Не удалось выполнить действие. Повторите запрос.');if(e?.code==='FORBIDDEN'&&thread){thread=null;draft='';reply=null;editing=null;request=null;threadRoot.replaceChildren()}}return false}
  finally{if(r===seq)busy=false}
 }

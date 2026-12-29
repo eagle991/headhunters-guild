@@ -1,0 +1,33 @@
+/* Portal-scoped reward shelf; local catalogue icons, no decorative item substitutes. */
+#rfPortalRewardCarousel{display:none!important}
+:root[data-rf-portal-layout="portal"] #rfPortalRewardCarousel:not([hidden]){display:grid!important;grid-column:1/-1;min-width:0;gap:12px;padding:clamp(12px,1.3vw,20px);border:1px solid var(--rf-portal-line,#415c76);border-radius:8px;background:linear-gradient(140deg,#172e43,#0a1929);color:#e2edf7;box-shadow:0 6px 16px #07111b55;}
+#rfPortalRewardCarousel .rf-reward-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0}
+#rfPortalRewardCarousel .rf-reward-title h4{margin:0;color:var(--rf-portal-gold,#ffcf77);font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.05rem,1.7vw,1.35rem);letter-spacing:.015em}
+#rfPortalRewardCarousel .rf-reward-title p{margin:4px 0 0;color:#aabed2;font-size:.8rem;line-height:1.35}
+#rfPortalRewardCarousel .rf-reward-controls{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:nowrap;color:#c5d5e6;font-size:.78rem;font-variant-numeric:tabular-nums}
+#rfPortalRewardCarousel .rf-reward-controls[hidden]{display:none!important}
+#rfPortalRewardCarousel .rf-reward-controls button{display:inline-grid;place-items:center;min-height:36px;width:36px;min-width:36px;margin:0;padding:0;border:1px solid #57728e;border-radius:6px;color:#eddfbc;background:#102338;box-shadow:none;font-size:1.35rem;line-height:1}
+#rfPortalRewardCarousel .rf-reward-controls button:disabled{opacity:.42;cursor:default}
+#rfPortalRewardsCards{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(145px,calc((100% - 50px)/6));align-items:stretch;gap:10px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;padding:2px 2px 8px;max-width:100%;min-width:0;scrollbar-width:thin;scrollbar-color:#506985 #0a1828}
+#rfPortalRewardsCards[hidden]{display:none!important}
+#rfPortalRewardCarousel .rf-portal-reward-card{display:grid;grid-template-rows:clamp(66px,7vw,96px) minmax(2.6em,auto) minmax(1.25em,auto) auto auto;gap:5px;align-items:center;justify-items:center;min-width:0;width:100%;min-height:0;margin:0;padding:10px 8px 9px;border-radius:6px;border:1px solid #47637c;background:linear-gradient(160deg,#20364b,#0d2133);color:#e5edf6;box-shadow:inset 0 1px #e3efff0d;scroll-snap-align:start;text-align:center;text-transform:none;letter-spacing:normal;line-height:1.25;}
+#rfPortalRewardCarousel .rf-portal-reward-card:hover,#rfPortalRewardCarousel .rf-portal-reward-card:focus-visible{border-color:var(--rf-portal-gold,#ffcf77);background:linear-gradient(160deg,#294861,#112b40);outline:2px solid #f6c46b;outline-offset:-2px}
+#rfPortalRewardCarousel .rf-portal-reward-card.is-wanted{border-color:#b9914d}
+#rfPortalRewardCarousel .rf-portal-reward-art{width:min(100%,100px);height:100%;min-width:0;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--reward-item-color,#88a7c3) 60%,#20374b);border-radius:6px;background:radial-gradient(ellipse,#344f663f,#09182888);overflow:hidden}
+#rfPortalRewardCarousel .rf-portal-reward-icon{display:block;width:88%;height:88%;max-width:100%;max-height:100%;object-fit:contain;aspect-ratio:1;border:0;background:transparent;border-radius:0;flex:none;margin:0;padding:2px;box-shadow:none}
+#rfPortalRewardCarousel .rf-portal-reward-icon.rf-entity-icon-placeholder{display:grid;place-items:center;font-size:2rem;color:#91a9c1}
+#rfPortalRewardCarousel .rf-portal-reward-name{font-size:.84rem;line-height:1.25;max-width:100%;min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:650}
+#rfPortalRewardCarousel .rf-portal-reward-tier{font-size:.76rem;color:#a9bccf;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rfPortalRewardCarousel .rf-portal-reward-price{font-size:.96rem;font-weight:750;color:var(--rf-portal-gold,#ffcf77);font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere}
+#rfPortalRewardCarousel .rf-portal-reward-demand{font-size:.7rem;line-height:1.2;color:#b4c6d9;min-height:1.1em}
+#rfPortalRewardsEmpty{margin:4px 0;color:#b4c6d9;font-size:.85rem}
+#rfPortalRewardDetails{width:min(510px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:16px;background:linear-gradient(145deg,#172e43,#0a1929);color:#e5edf6;border:1px solid #57728e;border-radius:9px;box-shadow:0 20px 70px #000b}
+#rfPortalRewardDetails::backdrop{background:#071019c7}
+#rfPortalRewardDetails .rf-reward-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+#rfPortalRewardDetails .rf-reward-dialog-head h3{margin:0;font:700 1.18rem Georgia,"Times New Roman",serif;color:#ffcf77;overflow-wrap:anywhere}
+#rfPortalRewardDetails #rfPortalRewardClose{margin:0;min-width:36px;min-height:36px;width:36px;padding:0;border:1px solid #57728e;border-radius:6px;background:#102338;color:#e5edf6;font-size:1.2rem;line-height:1}
+#rfPortalRewardDetails #rfPortalRewardBody .guild-card{background:#13293c;color:#e5edf6;border:1px solid #415c76;margin:0;min-width:0;padding:12px}
+#rfPortalRewardDetails #rfPortalRewardBody .hint,#rfPortalRewardDetails #rfPortalRewardStatus{color:#bacbdd;font-size:.84rem}
+#rfPortalRewardDetails #rfPortalRewardBody .catalog-icon{width:48px;height:48px;object-fit:contain;flex:0 0 48px}
+@media(max-width:850px){#rfPortalRewardsCards{grid-auto-columns:minmax(146px,calc((100% - 20px)/3))}}
+@media(max-width:520px){#rfPortalRewardsCards{grid-auto-columns:minmax(132px,calc((100% - 10px)/2));gap:8px}#rfPortalRewardCarousel .rf-portal-reward-card{grid-template-rows:64px minmax(2.6em,auto) minmax(1.25em,auto) auto auto;padding:8px 5px}#rfPortalRewardCarousel .rf-reward-title{gap:7px}#rfPortalRewardCarousel .rf-reward-title p{font-size:.76rem}}
