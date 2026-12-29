@@ -1,5 +1,7 @@
 (function(){
 'use strict';
+const rfUiParts=(node,parts,attr=null)=>{if(window.RFLocale?.bindFormat)return window.RFLocale.bindFormat(node,'uiParts',parts,attr);const value=parts.map(x=>String(x[1]??'')).join('');if(attr)node.setAttribute(attr,value);else node.textContent=value;return node};
+
 const modal=$('itemOwnersDialog');
 let selected=null,scope=null;
 const identity=()=>{const m=myGuild();return current?.userId&&m?{who:current,gid:m.guildId}:null};
@@ -28,7 +30,7 @@ function render(){
  // Prefer current catalogue metadata. History snapshots may describe archived items absent from public item list.
  const item=data.items.find(x=>String(x.id)===String(selected.id))||selected;
  $('itemOwnersItem').replaceChildren(rfEntityTitle(rfItemShort(item,null,data.items),item));const lists=exactLists(data,item);
- $('itemOwnersState').textContent=lists.slot?'Слот: '+String(item.slot)+' · Всего участников: '+(lists.have.length+lists.other.length+lists.unknown.length):'Слот предмета не указан: определить отсутствие нельзя. Известно только точное совпадение ID.';
+ rfUiParts($('itemOwnersState'),lists.slot?[['ui','Слот: '],['raw',String(item.slot)],['ui',' · Всего участников: '],['raw',lists.have.length+lists.other.length+lists.unknown.length]]:[['ui','Слот предмета не указан: определить отсутствие нельзя. Известно только точное совпадение ID.']]);
  drawNames('itemOwnersHave','itemOwnersHaveCount',lists.have);drawNames('itemOwnersOther','itemOwnersOtherCount',lists.other);drawNames('itemOwnersUnknown','itemOwnersUnknownCount',lists.unknown);$('itemOwnersLists').hidden=false;
 }
 function open(item){

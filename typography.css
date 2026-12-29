@@ -1,0 +1,24 @@
+/* One ordinary UI typeface per visual theme. Decorative hero/title artwork and
+   explicit theme samples remain independent. Font weight/size hierarchy stays. */
+:root{--rf-ui-font:"Segoe UI",Inter,Arial,sans-serif}
+:root[data-portal-theme="retro-90"]{--rf-ui-font:Consolas,"Courier New",monospace}
+:root[data-portal-theme="retro-60"]{--rf-ui-font:"Trebuchet MS","Segoe UI",Arial,sans-serif}
+:root[data-portal-theme="win98-lite"]{--rf-ui-font:Tahoma,"Segoe UI",Arial,sans-serif}
+:root:is([data-portal-theme="rf-arsenal"],[data-portal-theme="rf-titans"],[data-portal-theme="infernal-pig"]){--rf-ui-font:"Segoe UI",Tahoma,Arial,sans-serif}
+:root[data-rf-portal-layout="portal"]{--rf-ui-font:"Segoe UI",Inter,Arial,sans-serif}
+:root,:root body{font-family:var(--rf-ui-font)!important}
+/* Native form controls, dialog content and all functional/ordinary labels. Keep
+   icon-only button sizing (including 0px text hiding) and intentional glyphs. */
+:root body :is(button,input,select,textarea,optgroup,option,label,summary,table,th,td,output,legend,.badge,.auc-status,.signal,.coords,.eyebrow,.hint,.muted,.message,.separator,footer,.brand small,.hero .lead,.dashcards span,.hero-grid span,.hero-grid b,.profile-stat strong,.home-dkp-numbers strong,.gear-rating-score,.auc-clock strong,.auc-preview,.dice-timer,.weekly-period,.election-clock,#homeReviewCount,.ranking-place-medal,dialog,.rf-confirm-dialog,.rf-image-editor-dialog,#rfPortalAccountName>#welcome,#rfPortalAccountRole>#roleMessage,.rf-portal-character-name,#rfPortalHomePrimary #homeNickname,.schedule-clock){font-family:var(--rf-ui-font)!important}
+/* Higher specificity for historical portal-level !important shorthands. */
+:root[data-rf-portal-layout="portal"] body :is(#dashboard button,#dashboard input,#dashboard select,#dashboard textarea,#dashboard table,#dashboard .hint,#dashboard .muted,#dashboard .message,#rfHelpMessages button,#rfHelpMessages input,#rfHelpMessages textarea,#rfHelpMessages .hint,#rfPortalHomePrimary #homeNickname,#rfPortalHomePrimary .home-dkp-numbers strong,#rfPortalHomeEvents .schedule-clock,#rfPortalAccountName>#welcome,#rfPortalAccountRole>#roleMessage,.rf-portal-nav-dock>.task-tabs>button,footer){font-family:var(--rf-ui-font)!important}
+/* Ordinary heading hierarchy in the selected portal (hero title untouched).
+   Existing alternate theme display headings retain their theme font. */
+:root[data-rf-portal-layout="portal"] body :is(#dashboard h3,#dashboard h4,#rfHelpMessages h3,#rfHelpMessages h4,dialog h3,dialog h4){font-family:var(--rf-ui-font)!important}
+:root body :is(.profile-stat strong,.home-dkp-numbers strong,.gear-rating-score,.auc-clock strong,.auc-preview,.dice-timer,.weekly-period,.election-clock,#homeReviewCount,.ranking-place-medal){font-variant-numeric:tabular-nums}
+/* File chooser's native sub-button otherwise uses a different UA font. */
+:root body input[type=file]::file-selector-button{font-family:var(--rf-ui-font);font-size:inherit}
+/* Tiny visible legends/statuses remain secondary but readable. Don't alter
+   icon-only controls, nav badges, fixed card art or user-authored text. */
+:root[data-rf-portal-layout="portal"] #rfPortalAccountRole>#roleMessage,
+:root[data-rf-portal-layout="portal"] footer{font-size:12px!important;line-height:1.35!important}

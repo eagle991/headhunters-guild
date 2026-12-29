@@ -166,7 +166,7 @@ function setText(node,raw){node.textContent=raw;trackText(node);return raw}
 function setAttr(node,name,raw){node.setAttribute(name,raw);trackAttr(node,name);return raw}
 function setHTML(node,raw){node.innerHTML=raw;trackTree(node);return raw}
 function setParts(node,raw,suffix){node.textContent='';const a=document.createTextNode(raw),b=document.createTextNode(suffix);node.append(a,b);track(a);return raw+suffix}
-function apply(lang){active=valid(lang)?lang:'ru';document.documentElement.lang=active;if(selector)selector.value=active;for(const r of records){if(!r.node.isConnected){records.delete(r);continue}paint(r)}}
+function apply(lang){active=valid(lang)?lang:'ru';document.documentElement.lang=active;document.querySelector?.('meta[name="description"]')?.setAttribute('content',translate('Портал гильдии DKP MMORPG'));if(selector)selector.value=active;for(const r of records){if(!r.node.isConnected){records.delete(r);continue}paint(r)}}
 function keyFor(user){return user&&user.role!=='guest'&&typeof user.userId==='string'&&user.userId.length>0?'account.'+encodeURIComponent(user.userId):null}
 function setAccount(user){const next=keyFor(user);if(next===account)return;account=next;if(account){const chosen=read('localStorage',account)||pending||'ru';pending=null;remove('sessionStorage','pending');write('localStorage',account,chosen);apply(chosen)}else{pending=null;remove('sessionStorage','pending');apply(read('sessionStorage','guest')||'ru')}}
 function choose(lang){if(!valid(lang))return;if(account)write('localStorage',account,lang);else{write('sessionStorage','guest',lang);pending=lang;write('sessionStorage','pending',lang)}apply(lang)}

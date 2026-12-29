@@ -1,5 +1,7 @@
 (function(){
-'use strict';const modal=$('raidCorrectionDialog');
+'use strict';
+const rfUiParts=(node,parts,attr=null)=>{if(window.RFLocale?.bindFormat)return window.RFLocale.bindFormat(node,'uiParts',parts,attr);const value=parts.map(x=>String(x[1]??'')).join('');if(attr)node.setAttribute(attr,value);else node.textContent=value;return node};
+const modal=$('raidCorrectionDialog');
 let scope=null,event=null,context=null,preview=null,boxes=new Map(),busy=false,rev=0;
 const identity=()=>{const m=myGuild();return current?.userId&&m&&['leader','officer'].includes(m.role)?{who:current,gid:m.guildId,role:m.role}:null},same=(a,b)=>a&&b&&a.who===b.who&&a.gid===b.gid&&a.role===b.role;
 const active=()=>same(scope,identity())&&!!event;
@@ -12,16 +14,16 @@ function payload(){return {members:[...boxes].filter(([,b])=>b.checked).map(([id
 function showPreview(p){
  preview=p;$('raidCorrectionResult').hidden=false;const root=$('raidCorrectionChanges');root.replaceChildren();
  const names=new Map((context.candidates||[]).map(x=>[x.userId,x.nickname]));
- root.append((window.RFLocale?.trackText||((x)=>x))(el('strong',p.mode==='dkp'?'Посещаемость + DKP':'Только посещаемость')),el('p','Причина: '+p.reason,'hint'));
- for(const d of p.deltas||[]){const basis={actual_credit:'фактически начислено',saved_bm:'сохранённый БМ',base_no_saved_bm:'БМ не был сохранён, базовая стоимость',base:'базовая стоимость',attendance_only:'без изменения DKP'}[d.basis]||'';root.append(el('p',(d.change==='added'?'Добавить: ':'Убрать: ')+(names.get(d.userId)||'Игрок')+' · '+(d.amount>0?'+':'')+fmt(d.amount)+' DKP'+(basis?' · '+basis:''),'hint'))}
- const bad=(p.funds||[]).filter(f=>!f.allowed);$('raidCorrectionFunds').textContent=bad.length?bad.map(f=>(names.get(f.userId)||'Игрок')+': нужно '+fmt(f.required)+', свободно '+fmt(f.available)+' DKP').join(' · '):context.pending?'Незавершённое сохранение: повторите прежнее подтверждение.':'Изменения вступят в силу только после подтверждения.';
+ root.append((window.RFLocale?.trackText||((x)=>x))(el('strong',p.mode==='dkp'?'Посещаемость + DKP':'Только посещаемость')),rfUiParts(el('p',undefined,'hint'),[['ui','Причина: '],['raw',p.reason]]));
+ for(const d of p.deltas||[]){const basis={actual_credit:'фактически начислено',saved_bm:'сохранённый БМ',base_no_saved_bm:'БМ не был сохранён, базовая стоимость',base:'базовая стоимость',attendance_only:'без изменения DKP'}[d.basis]||'';root.append(rfUiParts(el('p',undefined,'hint'),[['ui',d.change==='added'?'Добавить: ':'Убрать: '],names.get(d.userId)?['raw',names.get(d.userId)]:['ui','Игрок'],['raw',' · '+(d.amount>0?'+':'')+fmt(d.amount)+' DKP'],...(basis?[['raw',' · '],['ui',basis]]:[])]))}
+ const bad=(p.funds||[]).filter(f=>!f.allowed);rfUiParts($('raidCorrectionFunds'),bad.length?bad.flatMap((f,i)=>[...(i?[['raw',' · ']]:[]),names.get(f.userId)?['raw',names.get(f.userId)]:['ui','Игрок'],['ui',': нужно '],['raw',fmt(f.required)],['ui',', свободно '],['raw',fmt(f.available)+' DKP']]):[['ui',context.pending?'Незавершённое сохранение: повторите прежнее подтверждение.':'Изменения вступят в силу только после подтверждения.']]);
  (window.RFLocale?window.RFLocale.setText($('raidCorrectionConfirm'),context.pending?'Завершить сохранение':'Подтвердить исправление'):$('raidCorrectionConfirm').textContent=context.pending?'Завершить сохранение':'Подтвердить исправление');$('raidCorrectionConfirm').disabled=busy||p.canApply===false;
 }
 function render(x){
- context=x;$('raidCorrectionTitle').textContent='Исправление состава: '+x.name;$('raidCorrectionEditor').hidden=!!x.pending;
+ context=x;rfUiParts($('raidCorrectionTitle'),[['ui','Исправление состава: '],['raw',x.name]]);$('raidCorrectionEditor').hidden=!!x.pending;
  if(x.pending){showPreview({...x.pending,canApply:true});return}
  (window.RFLocale?window.RFLocale.setText($('raidCorrectionSnapshot'),x.snapshotKnown?'Список зафиксирован на момент отправки рейда.':'Исторического снимка состава нет. Доступны только ранее подтверждённые участники.'):$('raidCorrectionSnapshot').textContent=x.snapshotKnown?'Список зафиксирован на момент отправки рейда.':'Исторического снимка состава нет. Доступны только ранее подтверждённые участники.');
- const root=$('raidCorrectionMembers');root.replaceChildren();boxes.clear();for(const m of x.candidates){const label=el('label',undefined,'raid-correction-member'),b=el('input');b.type='checkbox';b.checked=x.before.includes(m.userId);b.setAttribute('aria-label',m.nickname);b.onchange=invalidate;boxes.set(m.userId,b);label.append(b,el('span',m.nickname+' · начислено '+fmt(m.creditedDkp)+' DKP'));root.append(label)}
+ const root=$('raidCorrectionMembers');root.replaceChildren();boxes.clear();for(const m of x.candidates){const label=el('label',undefined,'raid-correction-member'),b=el('input');b.type='checkbox';b.checked=x.before.includes(m.userId);b.setAttribute('aria-label',m.nickname);b.onchange=invalidate;boxes.set(m.userId,b);label.append(b,rfUiParts(el('span'),[['raw',m.nickname],['ui',' · начислено '],['raw',fmt(m.creditedDkp)+' DKP']]));root.append(label)}
 }
 async function request(action,data={}){
  const n=scope,id=event?.id,r=++rev;busy=true;for(const b of boxes.values())b.disabled=true;$('raidCorrectionMode').disabled=true;$('raidCorrectionReason').disabled=true;$('raidCorrectionPreview').disabled=true;$('raidCorrectionConfirm').disabled=true;

@@ -1,5 +1,7 @@
 (function(){
 'use strict';
+const rfUiParts=(node,parts,attr=null)=>{if(window.RFLocale?.bindFormat)return window.RFLocale.bindFormat(node,'uiParts',parts,attr);const value=parts.map(x=>String(x[1]??'')).join('');if(attr)node.setAttribute(attr,value);else node.textContent=value;return node};
+
 let data=null;
 const activeItems=()=>data?.items?.filter(i=>i.status==='active')||[];
 const currentScope=()=>current&&current.role!=='guest'&&catalogGuildId&&data?.guildId===catalogGuildId;
@@ -30,7 +32,7 @@ function wishControls(x){const wrap=el('div'),label=el('label',undefined,'wish-c
  box.onchange=async()=>{const expected=box.checked;box.disabled=true;const ok=await catalogMutate('guildItemWish',{itemId:x.id,want:expected},expected?'Предмет добавлен в список желаемого.':'Предмет убран из списка желаемого.');if(!ok)box.checked=!expected;box.disabled=false};
  const names=x.interested||[];
  if(!names.length)wrap.append((window.RFLocale?.trackText||((x)=>x))(el('p','Хотят получить: 0','hint wish-interested')));
- else{const people=el('details',undefined,'wish-people');people.append(el('summary','Хотят получить: '+names.length));const list=el('div',undefined,'wish-interested');for(const m of names)list.append(memberLink(m.nickname,m.userId));people.append(list);wrap.append(people)}
+ else{const people=el('details',undefined,'wish-people');people.append(rfUiParts(el('summary'),[['ui','Хотят получить: '],['raw',names.length]]));const list=el('div',undefined,'wish-interested');for(const m of names)list.append(memberLink(m.nickname,m.userId));people.append(list);wrap.append(people)}
  return wrap
 }
 const prevLine=catalogLine;catalogLine=function(kind,x,...args){const out=prevLine(kind,x,...args);if(current&&current.role!=='guest'&&catalogGuildId&&kind==='item'&&x.status==='active'&&Array.isArray(x.interested))out.append(wishControls(x));return out};
@@ -38,6 +40,6 @@ const prevRender=renderCatalog;renderCatalog=function(...args){const result=prev
 const prevClear=catalogClear;catalogClear=function(...args){clear();return prevClear(...args)};
 $('ownWishlistRefresh').onclick=()=>loadCatalog();$('guildWishlistRefresh').onclick=()=>loadCatalog();$('guildWishlistMember').onchange=drawMember;
 catalogMessages.INVALID_WISH='Предмет недоступен или архивирован. Обновите каталог.';
-window.RFWishlistProfile=uid=>{if(!currentScope())return null;const p=data?.wishlistMembers?.find(m=>m.userId===uid);if(!p)return null;const section=el('details',undefined,'guild-card');section.append(el('summary','Хочет получить · '+p.wantedItemIds.length));for(const x of memberRows(uid))section.append(itemDetails(x));if(!p.wantedItemIds.length)section.append((window.RFLocale?.trackText||((x)=>x))(el('p','Нет отмеченных предметов.','hint')));return section};
+window.RFWishlistProfile=uid=>{if(!currentScope())return null;const p=data?.wishlistMembers?.find(m=>m.userId===uid);if(!p)return null;const section=el('details',undefined,'guild-card');section.append(rfUiParts(el('summary'),[['ui','Хочет получить'],['raw',' · '+p.wantedItemIds.length]]));for(const x of memberRows(uid))section.append(itemDetails(x));if(!p.wantedItemIds.length)section.append((window.RFLocale?.trackText||((x)=>x))(el('p','Нет отмеченных предметов.','hint')));return section};
 if(catalogData)draw(catalogData);else clear();
 })();
