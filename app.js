@@ -264,6 +264,7 @@ function renderRanking(){
 
 function rfApplyRankingDirectory(members,who,gid){if(who!==current||myGuild()?.guildId!==gid)return;rankingGuildId=gid;rankingOwner=who;rankingRows=members.map(r=>({userId:r.userId,nickname:r.nickname,role:r.role,profession:r.profession||null,stats:r.current||null}));renderRanking()}
 async function loadRanking(){
+ if(window.RFLoadMemberDirectory)return window.RFLoadMemberDirectory();
  const m=myGuild();if(!m)return;
  const who=current,gid=m.guildId,rev=++rankingRevision;$('rankingRefresh').disabled=true;(window.RFLocale?window.RFLocale.setText($('rankingState'),'Загрузка рейтинга…'):$('rankingState').textContent='Загрузка рейтинга…');
  try{const x=await api('memberDirectory',{token:token()});if(who!==current||rev!==rankingRevision||myGuild()?.guildId!==gid)return;rfApplyRankingDirectory(x.members||[],who,gid)}
@@ -385,13 +386,16 @@ async function adminAction(action,payload){
  finally{adminBusy=false}
 }
 $('adminRefresh').onclick=loadAdmin;$('adminSearch').oninput=renderAdmin;
-let raidCacheAt=0,raidReadActive=0;
+let raidCacheAt=0,raidReadActive=0,raidReadPromise=null,raidDkpEpoch=0;
+const raidReadVisible=()=>!document.hidden&&!$('dashboard').hidden&&(['raids','dkp'].includes(activeDashboardTab)||activeDashboardTab==='manage'&&manageChoice==='raids');
+function invalidateRaidDkp(external=false){raidCacheAt=0;raidDkpEpoch++;if(external&&raidReadVisible()&&!raidReadActive&&!raidBusy)setTimeout(()=>{if(raidReadVisible())loadRaids(false)},0)}
+window.RFDkpExternalChanged=()=>{invalidateRaidDkp(true);window.RFHomeDkpChanged?.()};
 let raidData=null,raidFiles=[],raidURLs=[],raidGen=0,raidVersion=0,raidBusy=false,raidOCRBusy=false,raidEditing=null,raidSelected=new Set();
 const raidErrors={INVALID_SCHEDULE_RAID:'Мероприятие или шаблон изменились. Обновите рейды и выберите снова.',SCHEDULE_RAID_ALREADY_LINKED:'По этому мероприятию уже есть заявка или подтверждённый рейд. Обновите список.',RAID_TYPE_DELETED:'Шаблон уже удалён. Создайте новый рейд; прежняя история сохранена.',RAID_TYPE_CHANGED:'Название рейда изменилось. Обновите каталог и подтвердите заново.',NO_GUILD:'Вступите в гильдию, чтобы участвовать в рейдах.',INVALID_RAID:'Проверьте название и стоимость рейда.',INVALID_ROSTER:'Выберите хотя бы одного действующего участника гильдии.',RAID_DUPLICATE:'Один из этих скриншотов уже отправлен на этот или другой рейд.',RAID_NEAR_DUPLICATE:'Похожий рейд уже подтверждён в последние 30 минут.',RAID_TAKEN:'Рейд с таким названием уже есть.',NO_RAID:'Заявка уже обработана.',INVALID_IMAGE:'Загрузите от 1 до 10 изображений.',FORBIDDEN:'Недостаточно прав.'};
 const raidError=e=>raidErrors[e?.code]||failure(e);
 const raidDate=x=>{try{return new Date(x).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})}catch{return x||''}};
 function clearRaidFiles(){window.RFOCR?.cancelRegions();raidGen++;raidOCRBusy=false;$('raidSkipOCR').hidden=true;raidFiles=[];raidURLs.forEach(u=>URL.revokeObjectURL(u));raidURLs=[];raidSelected.clear();$('raidFiles').value='';$('raidRaw').value='';$('raidPreviews').replaceChildren();$('raidOcrState').textContent='';$('raidMatchState').textContent='';$('raidRoster').replaceChildren()}
-function clearRaid(){rfInlineBefore('raidCatalogForm');resetCompletedRaids();$('raidCalendarOccurrence').value='';$('raidCalendarOccurrence').replaceChildren();$('raidSelectedIcon').hidden=true;$('raidSelectedIcon').removeAttribute('src');iconReset('raidIcon',null,false);raidVersion++;raidData=null;raidCacheAt=0;raidReadActive=0;raidBusy=false;raidEditing=null;clearRaidFiles();$('raidContent').hidden=true;$('raidCatalogManage').hidden=true;$('dkpLedgerPanel').hidden=true;$('raidBalance').textContent='—';$('dkpRaidState').textContent='';$('raidRequests').replaceChildren();$('raidCatalog').replaceChildren();rfInlineReset('raidCatalogForm',false);$('raidCatalogReadRows').replaceChildren();$('manageRaidState').textContent='';$('raidLedger').replaceChildren();$('raidState').textContent=''}
+function clearRaid(){rfInlineBefore('raidCatalogForm');resetCompletedRaids();$('raidCalendarOccurrence').value='';$('raidCalendarOccurrence').replaceChildren();$('raidSelectedIcon').hidden=true;$('raidSelectedIcon').removeAttribute('src');iconReset('raidIcon',null,false);raidVersion++;raidData=null;raidCacheAt=0;raidReadActive=0;raidReadPromise=null;raidDkpEpoch++;raidBusy=false;raidEditing=null;clearRaidFiles();$('raidContent').hidden=true;$('raidCatalogManage').hidden=true;$('dkpLedgerPanel').hidden=true;$('raidBalance').textContent='—';$('dkpRaidState').textContent='';$('raidRequests').replaceChildren();$('raidCatalog').replaceChildren();rfInlineReset('raidCatalogForm',false);$('raidCatalogReadRows').replaceChildren();$('manageRaidState').textContent='';$('raidLedger').replaceChildren();$('raidState').textContent=''}
 function raidNorm(s){
  const dict={'а':'a','в':'b','е':'e','к':'k','м':'m','н':'h','о':'o','р':'p','с':'c','т':'t','у':'y','х':'x','і':'i'};
  return String(s).normalize('NFKC').toLowerCase().replace(/[авекмнорстухі]/g,x=>dict[x]).replace(/[^a-zа-яё0-9_.-]/g,'');
@@ -528,10 +532,10 @@ function renderRaids(x){
  if(!nonapproved.length)list.append((window.RFLocale?.trackText||((x)=>x))(el('p','Нет заявок и неподтверждённых рейдов.','muted')));renderCompletedRaids(x);
  const ledger=$('raidLedger');ledger.replaceChildren();for(const a of x.ledger||[]){const c=el('article',undefined,'guild-card');c.append(el('strong',(a.amount>=0?'+':'')+a.amount+' DKP · '+a.reason),el('p',raidDate(a.at)+' МСК','muted'));ledger.append(c)}if(!(x.ledger||[]).length)ledger.append((window.RFLocale?.trackText||((x)=>x))(el('p','Начислений пока нет.','muted')));
 }
-async function loadRaids(force=true){
- if(!current||current.role==='guest'||raidBusy||(!force&&(raidReadActive||raidData&&Date.now()-raidCacheAt<180000)))return;const who=current,rev=++raidVersion;raidReadActive=rev;(window.RFLocale?window.RFLocale.setText($('raidState'),'Загрузка рейдов…'):$('raidState').textContent='Загрузка рейдов…');(window.RFLocale?window.RFLocale.setText($('dkpRaidState'),'Загрузка начислений…'):$('dkpRaidState').textContent='Загрузка начислений…');(window.RFLocale?window.RFLocale.setText($('manageRaidState'),'Загрузка рейдов…'):$('manageRaidState').textContent='Загрузка рейдов…');
- try{const x=await api('raidList',{token:token()});if(who===current&&rev===raidVersion){renderRaids(x);$('raidState').textContent='';$('dkpRaidState').textContent='';$('manageRaidState').textContent=''}}
- catch(e){if(who===current&&rev===raidVersion){if(!raidData||['NO_GUILD','FORBIDDEN','EXPIRED'].includes(e?.code)){clearRaid()}$('raidState').textContent=raidError(e);$('dkpRaidState').textContent=raidError(e);$('manageRaidState').textContent=raidError(e)}}finally{if(raidReadActive===rev)raidReadActive=0}
+function loadRaids(force=true){
+ const membership=myGuild();if(!current||current.role==='guest'||!membership||raidBusy)return;if(raidReadActive)return raidReadPromise;if(!force&&raidData&&Date.now()-raidCacheAt<(activeDashboardTab==='dkp'?300000:180000))return;const who=current,gid=membership.guildId,role=membership.role,rev=++raidVersion,epoch=raidDkpEpoch;const sameScope=()=>who===current&&myGuild()?.guildId===gid&&myGuild()?.role===role;raidReadActive=rev;let stale=false;(window.RFLocale?window.RFLocale.setText($('raidState'),'Загрузка рейдов…'):$('raidState').textContent='Загрузка рейдов…');(window.RFLocale?window.RFLocale.setText($('dkpRaidState'),'Загрузка начислений…'):$('dkpRaidState').textContent='Загрузка начислений…');(window.RFLocale?window.RFLocale.setText($('manageRaidState'),'Загрузка рейдов…'):$('manageRaidState').textContent='Загрузка рейдов…');
+ raidReadPromise=(async()=>{try{const x=await api('raidList',{token:token()});if(sameScope()&&rev===raidVersion){if(epoch!==raidDkpEpoch){stale=true}else{renderRaids(x);$('raidState').textContent='';$('dkpRaidState').textContent='';$('manageRaidState').textContent=''}}}
+ catch(e){if(sameScope()&&rev===raidVersion){if(!raidData||['NO_GUILD','FORBIDDEN','EXPIRED'].includes(e?.code)){clearRaid()}$('raidState').textContent=raidError(e);$('dkpRaidState').textContent=raidError(e);$('manageRaidState').textContent=raidError(e)}}finally{if(raidReadActive===rev){raidReadActive=0;raidReadPromise=null;if(stale&&raidReadVisible())setTimeout(()=>{if(sameScope()&&raidReadVisible())loadRaids(false)},0)}}})();return raidReadPromise;
 }
 async function raidMutation(action,payload,success,after){
  if(raidBusy||!current||!raidData)return false;const who=current,rev=++raidVersion;raidBusy=true;$('raidSubmit').disabled=true;(window.RFLocale?window.RFLocale.setText($('raidState'),'Сохраняем…'):$('raidState').textContent='Сохраняем…');(window.RFLocale?window.RFLocale.setText($('manageRaidState'),'Сохраняем…'):$('manageRaidState').textContent='Сохраняем…');
@@ -593,10 +597,22 @@ function rfTransport(action,payload,read){
  const priority=read?(RF_FOREGROUND_READS.has(action)&&!(action==='profileReviewList'&&payload.countOnly)?1:2):0;
  return new Promise((resolve,reject)=>{rfTransportQueue.push({action,payload,read,who:current,priority,resolve,reject});rfPumpTransport()});
 }
+// The queue stays single-flight. Visible work moves ahead of unrelated background polls at dequeue time.
+function rfQueuedPriority(j){
+ if(!j.read)return 0;
+ if(j.action==='guildCatalog'&&!catalogData&&activeDashboardTab==='character')return .5;
+ if(!document.hidden){
+  const settings=activeDashboardTab==='manage'&&manageChoice==='settings';
+  if(j.action==='guildAbsenceList'&&(activeDashboardTab==='raids'||activeDashboardTab==='manage'&&manageChoice==='raids'))return .75;
+  if(settings&&['guildGameConfigGet','guildInventoryLayoutGet','guildToolList','guildCardArtGet','guildBrandingGet'].includes(j.action))return 1;
+  if(activeDashboardTab==='guild'&&j.action==='memberDirectory')return 1;
+ }
+ return j.priority;
+}
 function rfPumpTransport(){
  if(rfTransportActive)return;
  while(rfTransportQueue.length){
-  const priority=j=>j.read&&j.action==='guildCatalog'&&!catalogData&&activeDashboardTab==='character'?0.5:j.priority;let at=0;for(let i=1;i<rfTransportQueue.length;i++)if(priority(rfTransportQueue[i])<priority(rfTransportQueue[at]))at=i;
+  const priority=rfQueuedPriority;let at=0;for(let i=1;i<rfTransportQueue.length;i++)if(priority(rfTransportQueue[i])<priority(rfTransportQueue[at]))at=i;
   const j=rfTransportQueue.splice(at,1)[0];if(j.who!==current){j.reject(err('EXPIRED'));continue}
   rfResetReadPause();if(j.read&&RF_PAUSED_READS.has(j.action)&&(rfReadPause.get(j.action)||0)>Date.now()){j.reject(err('SERVER_BUSY'));continue}
   rfTransportActive=true;
@@ -607,7 +623,7 @@ function rfPumpTransport(){
 }
 
 async function api(action,payload={}){
- if(!RF_READ_ACTIONS.has(action)){rfReadEpoch++;const who=current,result=await rfTransport(action,payload,false);if(who===current&&(['raidDecide','raidCorrectionApply','profileDecide','profileSubmit'].includes(action)))window.RFWeeklyChanged?.();if(who===current&&['auctionConfirm','auctionCancel','auctionCorrectionApply','diceDeliver','diceCancel','diceCorrectionApply','raidCorrectionApply','guildDirectAward'].includes(action))raidCacheAt=0;catalogAfterWrite(action,who);return result}
+ if(!RF_READ_ACTIONS.has(action)){rfReadEpoch++;const who=current,result=await rfTransport(action,payload,false);if(who===current&&(['raidDecide','raidCorrectionApply','profileDecide','profileSubmit'].includes(action)))window.RFWeeklyChanged?.();if(who===current&&(['auctionBid','auctionConfirm','auctionCancel','auctionCorrectionApply','diceThrow','diceDeliver','diceCancel','diceCorrectionApply','raidCorrectionApply','guildDirectAwardCreate','guildDirectAwardRetry','guildDirectAward','raidLootDistribute'].includes(action)||action==='raidDecide'&&payload.decision==='approve')){invalidateRaidDkp(false);window.RFHomeDkpChanged?.()}catalogAfterWrite(action,who);if(who===current)window.RFMemberDirectoryChanged?.(action);return result}
  const key=JSON.stringify([rfReadEpoch,action,payload]);let pending=RF_READ_INFLIGHT.get(key);
  if(!pending){pending=rfTransport(action,payload,true);RF_READ_INFLIGHT.set(key,pending);const clear=()=>{if(RF_READ_INFLIGHT.get(key)===pending)RF_READ_INFLIGHT.delete(key)};pending.then(clear,clear)}
  // Independent copies preserve existing callers' object ownership.

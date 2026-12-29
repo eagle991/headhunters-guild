@@ -42,14 +42,28 @@ const AD_IMAGE=/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 function validArt(v){return typeof v==='string'&&v.length<=20480&&AD_IMAGE.test(v)}
 const identity=()=>typeof current!=='undefined'&&current?.userId&&current.role!=='guest'&&token()?{who:current,id:current.userId,role:current.role,gid:myGuild()?.guildId||null}:null;
 const same=(a,b)=>a&&b&&a.who===b.who&&a.id===b.id&&a.role===b.role&&a.gid===b.gid;
-let owner=null,revision=0,busy=false,adBusy=false,view=null,adsView=null,pane='players',search={kind:'players',query:'',results:[],nextCursor:null,loaded:false},draft=null,adDrafts=new Map();
+const SOCIAL_TTL=2*60*1000,ADS_TTL=10*60*1000,RETRY_TTL=60*1000;
+const newSearch=kind=>({kind,query:'',inputQuery:'',inputKind:kind,results:[],nextCursor:null,loaded:false,loadedAt:0,attemptedAt:null});
+let owner=null,revision=0,busy=false,view=null,viewAt=null,viewTry=null,needsPaint=false,pane='players',search=newSearch('players'),searchCache={},draft=null;
+let adOwner=null,adRevision=0,adBusy=false,adsView=null,adsAt=null,adsTry=null,adDrafts=new Map();
+const adIdentity=n=>n?{who:n.who,id:n.id,role:n.role,gid:null}:null;
+const equalScope=(a,b)=>a===null&&b===null||same(a,b);
+const fresh=(at,ttl)=>at!==null&&Date.now()-at<ttl;
+const searchFresh=x=>x?.loaded&&Date.now()-x.loadedAt<SOCIAL_TTL;
+function dropSearchResults(x){if(x){x.loaded=false;x.results=[];x.nextCursor=null;x.loadedAt=0;x.attemptedAt=null}}
+function invalidateSearch(){dropSearchResults(search);for(const x of Object.values(searchCache))dropSearchResults(x)}
+function expireSearch(){if(search.loaded&&!searchFresh(search)){dropSearchResults(search);return true}return false}
 const errorKeys={SOCIAL_NOT_READY:'error',SOCIAL_INVALID:'invalid',SOCIAL_CHANGED:'changed',SOCIAL_UNAVAILABLE:'unavailable',SOCIAL_LIMIT:'limit',RATE:'rate',FORBIDDEN:'forbidden',FROZEN_RESTRICTION:'frozen',AD_INVALID:'invalid',AD_CHANGED:'changed'};
 const say=k=>{if(k)set(status,k);else{for(const entry of bindings)if(entry.n===status)bindings.delete(entry);status.textContent=''}};
 const rid=()=>crypto.randomUUID?.()||('community-'+Date.now()+'-'+Math.random().toString(36).slice(2));
 const frozen=()=>!!window.RFFreeze?.blocked('directChat');
-function clear(){revision++;owner=null;busy=false;adBusy=false;view=null;adsView=null;draft=null;adDrafts.clear();search={kind:'players',query:'',results:[],nextCursor:null,loaded:false};pane='players';body.replaceChildren();nav.replaceChildren();say('');for(const id of Object.values(adNodes)){const n=by(id);if(n){n.replaceChildren();n.hidden=true}}}
-function sync(){const n=identity();if(!same(n,owner)){clear();owner=n}tab.hidden=!n;return n}
-function visible(){return !panel.hidden&&!by('dashboard').hidden}
+function clearSocial(){revision++;owner=null;busy=false;view=null;viewAt=viewTry=null;needsPaint=false;draft=null;search=newSearch('players');searchCache={};pane='players';body.replaceChildren();nav.replaceChildren();say('')}
+function clearAds(){adRevision++;adOwner=null;adBusy=false;adsView=null;adsAt=adsTry=null;adDrafts.clear();for(const id of Object.values(adNodes)){const n=by(id);if(n){n.replaceChildren();n.hidden=true}}}
+function clear(){clearSocial();clearAds()}
+function sync(){const n=identity(),a=adIdentity(n);if(!equalScope(n,owner)){clearSocial();owner=n}if(!equalScope(a,adOwner)){clearAds();adOwner=a}tab.hidden=!n;return n}
+function visible(){return !document.hidden&&!panel.hidden&&!by('dashboard').hidden}
+function adsVisible(){return !document.hidden&&!by('dashboard').hidden&&(visible()||!by('homePanel')||!by('homePanel').hidden)}
+function adSnapshotValid(n,r){return r===adRevision&&same(n,adIdentity(identity()))&&same(n,adOwner)}
 function safeView(x){return x&&x.self?.userId===owner?.id&&Array.isArray(x.friends)&&Array.isArray(x.incoming)&&Array.isArray(x.outgoing)&&Array.isArray(x.following)}
 function snapshotValid(n,r){return r===revision&&same(n,identity())&&same(n,owner)}
 function paintNav(){nav.replaceChildren();if(!owner)return;for(const k of ['players','friends','streams','mine',...(owner.role==='admin'&&adsView?.canManage?['ads']:[])]){const n=btn(k,()=>select(k));n.setAttribute('aria-pressed',String(k===pane));nav.append(n)}}
@@ -64,14 +78,14 @@ function paintAds(){
   anchor.append(raw('p',a.title||''));n.append(ui('span','adLabel','rf-community-ad-label'),anchor);n.hidden=false;
  }
 }
-async function loadAds(force=false){if(!sync()||adBusy||adsView&&!force)return;const n=owner,r=revision;adBusy=true;
- try{const x=await api('siteAdsGet',{token:token()});if(snapshotValid(n,r)&&Array.isArray(x.ads)){adsView=x;paintAds();if(visible()){paintNav();if(pane==='ads')paintBody()}}}
- catch{if(snapshotValid(n,r)){adsView=null;paintAds();paintNav()}}finally{if(snapshotValid(n,r))adBusy=false}
+async function loadAds(force=false){if(!sync()||!adsVisible()||adBusy||!force&&(fresh(adsAt,ADS_TTL)||fresh(adsTry,RETRY_TTL)))return;const n=adOwner,r=adRevision;adBusy=true;adsTry=Date.now();
+ try{const x=await api('siteAdsGet',{token:token()});if(adSnapshotValid(n,r)&&Array.isArray(x.ads)){const changed=JSON.stringify(adsView)!==JSON.stringify(x);adsView=x;adsAt=Date.now();if(changed){paintAds();if(visible()){paintNav();if(pane==='ads')paintBody()}}}}
+ catch(e){if(adSnapshotValid(n,r)&&['FORBIDDEN','EXPIRED'].includes(e?.code)){adsView=null;adsAt=null;adDrafts.clear();paintAds();paintNav();if(visible()&&pane==='ads')paintBody()}}finally{if(adSnapshotValid(n,r))adBusy=false}
 }
 function setControls(){refresh.disabled=busy||!owner}
-async function load(force=false){if(!sync()||busy||!visible())return;if(view&&!force){paint();return}const n=owner,r=revision;busy=true;setControls();say('loading');
- try{const x=await api('socialGet',{token:token()});if(!snapshotValid(n,r)||!safeView(x))return;view=x;draft=null;busy=false;say('');paint()}
- catch(e){if(snapshotValid(n,r))say(errorKeys[e?.code]||'error')}
+async function load(force=false){if(!sync()||busy||!visible())return;const expired=expireSearch();if(expired)paintBody();if(needsPaint){needsPaint=false;paint()}if(!force&&(fresh(viewAt,SOCIAL_TTL)||fresh(viewTry,RETRY_TTL)))return;const n=owner,r=revision;busy=true;viewTry=Date.now();setControls();say('loading');
+ try{const x=await api('socialGet',{token:token()});if(!snapshotValid(n,r)||!safeView(x))return;const changed=JSON.stringify(view)!==JSON.stringify(x);view=x;viewAt=Date.now();busy=false;say('');if(visible()&&changed)paint();else if(changed)needsPaint=true;else if(visible())setControls()}
+ catch(e){if(snapshotValid(n,r)){if(['FORBIDDEN','EXPIRED','SOCIAL_UNAVAILABLE'].includes(e?.code)){view=null;viewAt=null;draft=null;invalidateSearch();if(visible())paintBody()}say(errorKeys[e?.code]||'error')}}
  finally{if(snapshotValid(n,r)){busy=false;setControls()}}
 }
 function updateButtonsFromView(p){const all=[...(view?.friends||[]),...(view?.incoming||[]),...(view?.outgoing||[]),...(view?.following||[])],now=all.find(x=>x.userId===p.userId);return now?{...p,...now,streams:p.streams||now.streams}:p}
@@ -89,17 +103,17 @@ function guildCard(g){const p=node('article','guild-card rf-community-card');p.a
 function cards(rows,make){const g=node('div','rf-community-grid');for(const x of rows||[])g.append(make(x));return g}
 function resultList(container,kind){const results=node('div');if(search.loaded){if(!search.results.length)results.append(ui('p','none','hint'));else results.append(cards(search.results,kind==='guilds'?guildCard:p=>peerCard(p,kind==='streams',true)));if(search.nextCursor!==null)results.append(btn('more',()=>runSearch(true)))}container.append(results)}
 function searchPane(streams=false){const wrapper=node('div'),form=node('form',streams?'rf-community-filter rf-community-filter-streams':'rf-community-filter'),kind=node('select'),input=node('input');input.type='search';input.maxLength=50;
- if(!streams){option(kind,'players','playerKind');option(kind,'guilds','guildKind');kind.value=search.kind==='guilds'?'guilds':'players';form.append(label('players',kind))}
- input.value=search.query;form.append(label(streams?'searchStream':'query',input));const submit=ui('button','find','primary');submit.type='submit';submit.disabled=busy;form.append(submit);wrapper.append(ui('p',streams?'streamHint':'searchHint','hint'),form);form.onsubmit=e=>{e.preventDefault();if(busy)return;search={kind:streams?'streams':kind.value,query:input.value.trim(),results:[],nextCursor:null,loaded:false};runSearch(false)};
+ if(!streams){option(kind,'players','playerKind');option(kind,'guilds','guildKind');kind.value=search.inputKind==='guilds'?'guilds':'players';kind.onchange=()=>search.inputKind=kind.value;form.append(label('players',kind))}
+ input.value=search.inputQuery;input.oninput=()=>search.inputQuery=input.value;form.append(label(streams?'searchStream':'query',input));const submit=ui('button','find','primary');submit.type='submit';submit.disabled=busy;form.append(submit);wrapper.append(ui('p',streams?'streamHint':'searchHint','hint'),form);form.onsubmit=e=>{e.preventDefault();if(busy)return;const k=streams?'streams':kind.value,q=input.value.trim();search={...newSearch(k),query:q,inputQuery:q};runSearch(false)};
  resultList(wrapper,search.kind);return wrapper}
-async function runSearch(append=false){if(!owner||busy||!visible())return;const q=search.query,kind=search.kind,min=kind==='players'?3:kind==='guilds'?2:q.length?2:0;if(q.length<min){say('invalid');return}const n=owner,r=revision,cursor=append?search.nextCursor:0;if(cursor===null)return;busy=true;setControls();say('loading');
- try{const x=await api('socialSearch',{token:token(),kind,query:q,cursor});if(!snapshotValid(n,r)||search.kind!==kind||search.query!==q||!Array.isArray(x.results))return;const existing=append?search.results:[],key=kind==='guilds'?'guildId':'userId';search.results=[...new Map([...existing,...x.results].map(y=>[y[key],y])).values()];search.nextCursor=Number.isInteger(x.nextCursor)&&x.nextCursor>cursor?x.nextCursor:null;search.loaded=true;say('');paintBody()}
+async function runSearch(append=false){if(!owner||busy||!visible())return;const q=search.query,kind=search.kind,min=kind==='players'?3:kind==='guilds'?2:q.length?2:0;if(q.length<min){say('invalid');return}const n=owner,r=revision,cursor=append?search.nextCursor:0;if(cursor===null)return;search.attemptedAt=Date.now();busy=true;setControls();say('loading');
+ try{const x=await api('socialSearch',{token:token(),kind,query:q,cursor});if(!snapshotValid(n,r)||search.kind!==kind||search.query!==q||!Array.isArray(x.results))return;const existing=append?search.results:[],key=kind==='guilds'?'guildId':'userId';search.results=[...new Map([...existing,...x.results].map(y=>[y[key],y])).values()];search.nextCursor=Number.isInteger(x.nextCursor)&&x.nextCursor>cursor?x.nextCursor:null;search.loaded=true;search.loadedAt=Date.now();say('')}
  catch(e){if(snapshotValid(n,r))say(errorKeys[e?.code]||'error')}
- finally{if(snapshotValid(n,r)){busy=false;setControls();if(visible()&&(pane==='players'||pane==='streams'))paintBody()}}
+ finally{if(snapshotValid(n,r)){busy=false;setControls();if(visible()&&(pane==='players'||pane==='streams'))paintBody();else if(pane==='players'||pane==='streams')needsPaint=true}}
 }
 async function write(action,p,question,after){if(!owner||busy||action.startsWith('siteAd')&&(owner.role!=='admin'||!adsView?.canManage||adBusy))return;const n=owner,r=revision;
  if(!await window.RFDialog.ask(tr(question))||!snapshotValid(n,r)||busy)return;busy=true;setControls();say('loading');
- try{const x=await api(action,{token:token(),...p,confirm:true,requestId:rid()});if(!snapshotValid(n,r))return;if(action.startsWith('siteAd')){if(!Array.isArray(x.ads)||!x.canManage)return;adsView=x;adDrafts.delete(p.slot)}else{if(!safeView(x))return;view=x;if(action==='socialProfileSave')draft=null}busy=false;say('saved');after?.();paint()}
+ try{const x=await api(action,{token:token(),...p,confirm:true,requestId:rid()});if(!snapshotValid(n,r))return;if(action.startsWith('siteAd')){if(!Array.isArray(x.ads)||!x.canManage)return;adsView=x;adsAt=adsTry=Date.now();adDrafts.delete(p.slot)}else{if(!safeView(x))return;view=x;viewAt=viewTry=Date.now();invalidateSearch();if(action==='socialProfileSave')draft=null}busy=false;say('saved');after?.();paint()}
  catch(e){if(snapshotValid(n,r))say(errorKeys[e?.code]||'error')}
  finally{if(snapshotValid(n,r)){busy=false;setControls()}}
 }
@@ -121,14 +135,19 @@ function adsPane(){const out=node('div');if(owner?.role!=='admin'||!adsView?.can
 }
 function paintBody(){if(!owner)return;body.replaceChildren();if(!view&&pane!=='ads'){body.append(ui('p','loading','hint'));return}if(pane==='players')body.append(searchPane(false));else if(pane==='streams')body.append(searchPane(true));else if(pane==='friends')body.append(friendsPane());else if(pane==='mine')body.append(minePane());else if(pane==='ads')body.append(adsPane())}
 function paint(){paintNav();paintAds();paintBody();setControls()}
-function select(k){if(!owner||busy)return;if(!['players','friends','streams','mine','ads'].includes(k)||k==='ads'&&(owner.role!=='admin'||!adsView?.canManage))return;pane=k;if(k==='players'&&search.kind==='streams')search={kind:'players',query:'',results:[],nextCursor:null,loaded:false};if(k==='streams'&&search.kind!=='streams')search={kind:'streams',query:'',results:[],nextCursor:null,loaded:false};paint();if(k==='streams'&&!search.loaded)runSearch(false)}
-set(tab,'heading');set(by('communityHeading'),'heading');set(refresh,'refresh');set(nav,'heading','aria-label');refresh.onclick=()=>{if(!busy){load(true);loadAds(true)}};
+async function select(k){if(!owner||busy)return;if(!['players','friends','streams','mine','ads'].includes(k)||k==='ads'&&(owner.role!=='admin'||!adsView?.canManage))return;if(k===pane&&!expireSearch())return;
+ if(pane==='players'||pane==='streams')searchCache[pane]=search;
+ pane=k;if(k==='players'||k==='streams')search=searchCache[k]||newSearch(k==='streams'?'streams':'players');
+ expireSearch();paint();if(k==='ads'){await loadAds();return}await load();if(visible()&&pane==='streams'&&!search.loaded&&!fresh(search.attemptedAt,RETRY_TTL))runSearch(false)
+}
+set(tab,'heading');set(by('communityHeading'),'heading');set(refresh,'refresh');set(nav,'heading','aria-label');refresh.onclick=async()=>{if(busy||!visible())return;const k=pane,q=search.query,kind=search.kind,hadSearch=search.loaded;invalidateSearch();if(k==='ads'){await loadAds(true);return}await load(true);if(visible()&&pane===k&&search.kind===kind&&search.query===q&&(k==='streams'||k==='players'&&hadSearch))runSearch(false);loadAds(true)};
 const oldAuth=showAuth;showAuth=function(...a){clear();tab.hidden=true;return oldAuth(...a)};
-const oldDashboard=showDashboard;showDashboard=function(...a){const ret=oldDashboard(...a);if(sync()){loadAds();if(visible())load()}return ret};
-const oldGuilds=renderGuilds;renderGuilds=function(...a){const ret=oldGuilds(...a);if(sync()){loadAds();if(visible())load()}return ret};
-const oldSwitch=switchDashboardTab;switchDashboardTab=function(...a){const ret=oldSwitch(...a);if(sync()){if(visible())load();else if(a[0]==='home')loadAds()}return ret};
+const oldDashboard=showDashboard;showDashboard=function(...a){const ret=oldDashboard(...a);if(sync()){if(adsVisible())loadAds();if(visible())load()}return ret};
+const oldGuilds=renderGuilds;renderGuilds=function(...a){const ret=oldGuilds(...a);if(sync()){if(adsVisible())loadAds();if(visible())load()}return ret};
+const oldSwitch=switchDashboardTab;switchDashboardTab=function(...a){const ret=oldSwitch(...a);if(sync()){if(visible())load();if(adsVisible())loadAds()}return ret};
 document.addEventListener('rf-freeze-changed',()=>{if(visible()&&['players','friends','streams'].includes(pane))paintBody()});
 // Do not retain cached profiles after a successful local privacy/block change. Existing DM server remains authoritative.
-document.addEventListener('rf-dm-privacy-changed',()=>{clear();if(sync()){loadAds();if(visible())load()}});
-if(sync()){loadAds();if(visible())load()}
+document.addEventListener('rf-dm-privacy-changed',()=>{clearSocial();if(sync()&&visible())load()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sync()){if(visible())load();if(adsVisible())loadAds()}});
+if(sync()){if(adsVisible())loadAds();if(visible())load()}
 })();

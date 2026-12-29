@@ -1,14 +1,15 @@
 (function(){
 'use strict';
-let scope=null,view=null,revision=0,busy=false,loading=false,dirty=false,editRevision=null,editRows=[],loadedAt=0,lastTry=0;
-const CONTACT_TTL=5*60*1000,CONTACT_RETRY=60*1000;
+let scope=null,view=null,revision=0,busy=false,loading=false,dirty=false,editRevision=null,editRows=[],loadedAt=0,lastTry=null,wasVisible=false;
+// Static addresses are cached per confirmed actor/guild/role. Revalidate only on a fresh visit after 15 min, or explicit refresh/save.
+const CONTACT_TTL=15*60*1000,CONTACT_RETRY=60*1000;
 const visible=()=>!document.hidden&&!$('dashboard').hidden&&(!$('contactsPanel').hidden||(!$('managePanel').hidden&&!$('manageSettingsPane').hidden));
 const identity=()=>{const m=myGuild();return current?.userId&&m?{who:current,gid:m.guildId,role:m.role}:null},same=(a,b)=>a&&b&&a.who===b.who&&a.gid===b.gid&&a.role===b.role;
 const labels={teamspeak:'TeamSpeak',discord:'Discord',website:'Сайт',custom:'Свой вариант'};
 const customContactSuggestions=['Telegram','ВКонтакте','Mumble','Guilded','WhatsApp','Signal','Matrix','Element','MAX','Skype'];
 const errors={INVALID_CONTACT:'Проверьте название, адрес и тип контакта. Discord — ссылка-приглашение HTTPS; TeamSpeak — адрес сервера и необязательный порт. Свой тип — название и HTTP/HTTPS-ссылка, адрес сервера или ник.',CONTACT_DUPLICATE:'Такой адрес уже указан.',CONTACT_CHANGED:'Контакты были изменены в другой вкладке. Обновите список перед сохранением.',FORBIDDEN:'Недостаточно прав.',NO_GUILD:'Нет доступа к гильдии.'};
 function msg(s,err=false,where='guildContactsManageState'){message(s,err,where)}
-function clear(){revision++;scope=null;view=null;busy=false;loading=false;dirty=false;editRevision=null;editRows=[];loadedAt=lastTry=0;$('guildContactsHome').hidden=true;$('guildContactsManage').hidden=true;$('guildContactsList').replaceChildren();$('guildContactsEditRows').replaceChildren();msg('');msg('',false,'guildContactsHomeState')}
+function clear(){revision++;scope=null;view=null;busy=false;loading=false;dirty=false;editRevision=null;editRows=[];loadedAt=0;lastTry=null;wasVisible=false;$('guildContactsHome').hidden=true;$('guildContactsManage').hidden=true;$('guildContactsList').replaceChildren();$('guildContactsEditRows').replaceChildren();msg('');msg('',false,'guildContactsHomeState')}
 function expose(){if(!scope||!same(scope,identity()))return;$('guildContactsHome').hidden=false;$('guildContactsManage').hidden=!(scope.role==='leader'&&(!view||view.canEdit));controls()}
 function sync(){const n=identity();if(!same(n,scope)){if(n||scope)clear();scope=n}if(n)expose();return scope}
 function safeUrl(x){try{const u=new URL(x.address);if(u.username||u.password||!(x.kind==='custom'?['http:','https:'].includes(u.protocol):u.protocol==='https:'))return null;if(x.kind==='discord'&&!/^https:\/\/(?:discord\.gg\/[A-Za-z0-9-]+|discord(?:app)?\.com\/invite\/[A-Za-z0-9-]+)\/?$/i.test(x.address))return null;return u.href}catch{return null}}
@@ -45,27 +46,27 @@ function render(x,reset=false){
  return true;
 }
 async function load(force=false,reset=false){
- if(!identity())return;const n=sync();if(!n||busy||loading||(!force&&(!visible()||(view&&Date.now()-loadedAt<CONTACT_TTL)||(lastTry&&Date.now()-lastTry<CONTACT_RETRY))))return;
+ if(!identity())return;const n=sync();if(!n||busy||loading||(!force&&(!visible()||(view&&Date.now()-loadedAt<CONTACT_TTL)||(lastTry!==null&&Date.now()-lastTry<CONTACT_RETRY))))return;
  const rev=++revision;lastTry=Date.now();loading=true;controls();
  const text=view?'Обновляем контакты…':'Загрузка контактов…';msg(text,false,'guildContactsHomeState');if(!dirty||reset)msg(text);
  try{const x=await api('guildContactList',{token:token(),guildId:n.gid});if(rev===revision&&same(n,identity())){if(!render(x,reset))throw Error('CONTACT_SCOPE');msg('',false,'guildContactsHomeState');if(!dirty)msg('')}}
- catch(e){if(rev===revision&&same(n,identity())){if(['FORBIDDEN','NO_GUILD','EXPIRED'].includes(e?.code)){clear();return}const messageText=view?'Не удалось обновить. Показаны последние полученные контакты.':'Не удалось загрузить контакты. Нажмите обновить.';msg(messageText,true,'guildContactsHomeState');if(!dirty||reset)msg(messageText,true)}}
- finally{if(rev===revision){loading=false;if(!same(n,identity()))lastTry=0;controls()}}
+ catch(e){if(rev===revision&&same(n,identity())){if(['FORBIDDEN','NO_GUILD','EXPIRED'].includes(e?.code)){clear();scope=n;wasVisible=visible();lastTry=Date.now();return}const messageText=view?'Не удалось обновить. Показаны последние полученные контакты.':'Не удалось загрузить контакты. Нажмите обновить.';msg(messageText,true,'guildContactsHomeState');if(!dirty||reset)msg(messageText,true)}}
+ finally{if(rev===revision){loading=false;if(!same(n,identity()))lastTry=null;controls()}}
 }
 $('guildContactsRefresh').onclick=()=>load(true);
 $('guildContactsManageRefresh').onclick=async ()=>{if(dirty&&!(await window.RFDialog.ask(window.RFDialog.t('Сбросить несохранённые изменения и загрузить контакты?'))))return;load(true,true)};
 $('guildContactsAdd').onclick=()=>{if(busy||!view?.canEdit||editRows.length>=20)return;editRows.push({kind:'teamspeak',label:'',address:''});dirty=true;drawEditor()};
 $('guildContactsForm').onsubmit=async e=>{e.preventDefault();const n=scope;if(!n||!same(n,identity())||n.role!=='leader'||!view?.canEdit||busy||!dirty)return;
  const rows=editRows.map(r=>({id:r.id,kind:r.kind,label:r.label.trim(),address:r.address.trim(),...(r.kind==='custom'?{typeName:String(r.typeName||'').trim()}:{})}));if(!(await window.RFDialog.ask(window.RFDialog.t('Сохранить контакты гильдии? Их увидят только действующие участники.'))))return;
- const rev=++revision;busy=true;loading=false;controls();msg('',false,'guildContactsHomeState');msg('Сохраняем…');try{const x=await api('guildContactSave',{token:token(),guildId:n.gid,rows,expectedUpdatedAt:editRevision,confirm:true});if(rev===revision&&same(n,identity())){busy=false;render(x,true);msg('',false,'guildContactsHomeState');msg('Контакты сохранены.')}}catch(e){if(rev===revision&&same(n,identity()))msg(errors[e?.code]||'Не удалось сохранить контакты. Повторите попытку.',true)}finally{if(rev===revision){busy=false;controls()}}
+ if(!same(n,scope)||!same(n,identity())||busy||!dirty)return;const rev=++revision;busy=true;loading=false;controls();msg('',false,'guildContactsHomeState');msg('Сохраняем…');try{const x=await api('guildContactSave',{token:token(),guildId:n.gid,rows,expectedUpdatedAt:editRevision,confirm:true});if(rev===revision&&same(n,identity())){busy=false;render(x,true);msg('',false,'guildContactsHomeState');msg('Контакты сохранены.')}}catch(e){if(rev===revision&&same(n,identity()))msg(errors[e?.code]||'Не удалось сохранить контакты. Повторите попытку.',true)}finally{if(rev===revision){busy=false;controls()}}
 };
 const prevAuth=showAuth;showAuth=function(...a){clear();return prevAuth(...a)};
 const prevLoad=loadGuilds;loadGuilds=async function(...a){const who=current;$('guildContactsHome').hidden=true;$('guildContactsManage').hidden=true;const r=await prevLoad(...a);if(who===current&&!identity())clear();return r};
-const prevRender=renderGuilds;renderGuilds=function(...a){const r=prevRender(...a),n=sync();if(n&&visible())load(false);return r};
-const prevSwitch=switchDashboardTab;switchDashboardTab=function(...a){const r=prevSwitch(...a);if(visible()&&identity())load(false);return r};
-const prevManage=selectManagementSection;selectManagementSection=function(...a){const r=prevManage(...a);if(visible()&&identity())load(false);return r};
-// No network polling outside the two contact views. Cache stays in memory for the same account/guild/role.
-setInterval(()=>{if(visible()&&identity())load(false)},60*1000);
-document.addEventListener('visibilitychange',()=>{if(visible()&&identity())load(false)});
-if(identity()){sync();if(visible())load(false)}else clear();
+function visit(){if(!visible()){wasVisible=false;return}if(!identity())return;const n=sync();if(!n||wasVisible)return;wasVisible=true;load(false)}
+const prevRender=renderGuilds;renderGuilds=function(...a){const r=prevRender(...a);sync();visit();return r};
+const prevSwitch=switchDashboardTab;switchDashboardTab=function(...a){const r=prevSwitch(...a);visit();return r};
+const prevManage=selectManagementSection;selectManagementSection=function(...a){const r=prevManage(...a);visit();return r};
+// No timer: unchanged contacts stay in memory while this confirmed scope is active.
+document.addEventListener('visibilitychange',visit);
+if(identity()){sync();visit()}else clear();
 })();
