@@ -3,7 +3,7 @@
 'use strict';
 const root=document.documentElement,dashboard=$('dashboard'),home=$('homePanel'),account=$('rfPortalAccountDock'),navDock=$('rfPortalNavDock'),flow=$('rfPortalHomeFlow');
 if(!dashboard||!home||!account||!navDock||!flow)return;
-const anchors=new Map();let mounted=false,homeMounted=false,guildTitleAnchor=null,auctionAnchor=null,nicknameNode=null,identityNode=null,characterLower=null,allianceFlow=null,managementFlow=null;
+const anchors=new Map();let mounted=false,homeMounted=false,guildTitleAnchor=null,auctionAnchor=null,nicknameNode=null,nicknameWrap=null,avatarNode=null,identityNode=null,characterLower=null,allianceFlow=null,managementFlow=null;
 function move(node,dest,group){if(!node||!dest||node===dest||node.parentNode===dest)return;const anchor=document.createComment('rf-portal-original');node.parentNode.insertBefore(anchor,node);anchors.set(node,{anchor,group});dest.append(node)}
 function restore(group){for(const [node,entry] of [...anchors])if(!group||entry.group===group){if(entry.anchor.parentNode)entry.anchor.parentNode.replaceChild(node,entry.anchor);anchors.delete(node)}}
 function admitted(){return root.getAttribute('data-rf-portal-layout')==='portal'&&!!current&&!dashboard.hidden}
@@ -58,7 +58,9 @@ function compactManagement(){
  if(!pane||!roster||!applications||!recruitment||managementFlow)return;
  const wrap=document.createElement('div'),right=document.createElement('div');wrap.id='rfPortalManagementPeople';right.className='rf-portal-management-applications';pane.insertBefore(wrap,roster);managementFlow=wrap;move(roster,wrap,'management');wrap.append(right);move(applications,right,'management');move(recruitment,right,'management');
 }
-function nickname(){if(!nicknameNode){identityNode=document.createElement('div');identityNode.id='rfPortalIdentity';nicknameNode=document.createElement('span');nicknameNode.id='rfPortalNickname';identityNode.append(nicknameNode);account.insertBefore(identityNode,account.firstChild)}const name=String(current?.nickname||'');nicknameNode.textContent=name;nicknameNode.title=name;nicknameNode.hidden=!name;window.RFHeaderMetrics?.()}
+function avatar(){if(!avatarNode)return;const signed=!!current?.userId&&current.role!=='guest',value=signed?window.RFHeaderAvatarGet?.():null;avatarNode.hidden=!signed;const img=avatarNode.querySelector('img');if(value&&iconValid(value)&&value.length<=8192){if(img&&img.getAttribute('src')===value)return;const photo=document.createElement('img');photo.alt='';photo.decoding='async';photo.src=value;photo.addEventListener('error',()=>{if(photo.parentNode===avatarNode&&window.RFHeaderAvatarGet?.()===value){avatarNode.replaceChildren(document.createTextNode('♙'))}},{once:true});avatarNode.replaceChildren(photo)}else if(img||avatarNode.textContent!=='♙')avatarNode.textContent='♙'}
+window.RFHeaderAvatarRender=avatar;
+function nickname(){if(!nicknameNode){identityNode=document.createElement('div');identityNode.id='rfPortalIdentity';nicknameWrap=document.createElement('div');nicknameWrap.id='rfPortalNicknameWrap';avatarNode=document.createElement('span');avatarNode.id='rfPortalAccountAvatar';avatarNode.setAttribute('aria-hidden','true');nicknameNode=document.createElement('span');nicknameNode.id='rfPortalNickname';nicknameNode.setAttribute('translate','no');nicknameWrap.append(avatarNode,nicknameNode);identityNode.append(nicknameWrap);account.insertBefore(identityNode,account.firstChild)}const name=String(current?.nickname||'');rfResidualParts(nicknameNode,[['raw',name]]);nicknameNode.title=name;nicknameNode.hidden=!name;nicknameWrap.hidden=!name;avatar();window.RFHeaderMetrics?.()}
 function mount(){
  if(!mounted){
   const header=dashboard.querySelector(':scope > .panelhead'),actions=header?.querySelector('.dashboard-header-actions'),nav=dashboard.querySelector(':scope > .task-tabs');
@@ -66,7 +68,7 @@ function mount(){
  }
  mountHome();if(typeof activeDashboardTab==='string'&&activeDashboardTab==='home'&&!home.hidden)move($('notifyWins'),$('rfPortalHomeRail'),'homeNotice');else restore('homeNotice');compactGuildHeader();compactAuction();compactCharacter();compactAlliance();compactDkp();compactManagement();nickname();root.setAttribute('data-rf-portal-page',typeof activeDashboardTab==='string'?activeDashboardTab:'home')
 }
-function unmount(){if(!mounted&&!homeMounted)return;restore();restoreGuildHeader();restoreAuction();if(characterLower){characterLower.remove();characterLower=null}if(allianceFlow){allianceFlow.remove();allianceFlow=null}if(managementFlow){managementFlow.remove();managementFlow=null}if(identityNode){identityNode.remove();identityNode=null;nicknameNode=null}root.removeAttribute('data-rf-portal-page');account.hidden=true;navDock.hidden=true;flow.hidden=true;root.removeAttribute('data-rf-portal-composed');mounted=homeMounted=false}
+function unmount(){if(!mounted&&!homeMounted)return;restore();restoreGuildHeader();restoreAuction();if(characterLower){characterLower.remove();characterLower=null}if(allianceFlow){allianceFlow.remove();allianceFlow=null}if(managementFlow){managementFlow.remove();managementFlow=null}if(identityNode){identityNode.remove();identityNode=null;nicknameNode=null;nicknameWrap=null;avatarNode=null}root.removeAttribute('data-rf-portal-page');account.hidden=true;navDock.hidden=true;flow.hidden=true;root.removeAttribute('data-rf-portal-composed');mounted=homeMounted=false}
 function sync(){if(admitted())mount();else unmount()}
 const auth=showAuth;showAuth=function(...a){unmount();return auth(...a)};
 const show=showDashboard;showDashboard=function(...a){const result=show(...a);sync();return result};

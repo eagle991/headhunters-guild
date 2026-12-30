@@ -147,3 +147,8 @@ html[data-rf-help-hidden] details.rf-context-help[data-rf-help]{display:none!imp
 #personalHelpSettings>summary{cursor:pointer;font-size:13px;font-weight:650;min-height:28px;display:list-item;align-content:center}
 #personalHelpSettings .catalog-skill-check{margin:5px 0;white-space:normal;overflow-wrap:anywhere}
 #personalHelpSettings p{margin:4px 0}
+
+/* Home combined delivery is authoritative; prevent duplicated prize cards only on home. */
+html[data-rf-home-loot-ready] #rfPortalHomeRail #notifyWins{display:none!important}
+#rfPortalHomeRail .home-auction-source{font-size:11px;min-width:0;color:var(--rfp-muted,#a8bdd1)}
+#rfPortalHomeRail .home-auction-date{flex:1 1 100%;font-size:11px;margin:0}

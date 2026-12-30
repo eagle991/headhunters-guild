@@ -192,7 +192,7 @@ async function loadAds(force=false){if(!sync()||!adsVisible()||adBusy||adPrompt|
 }
 function setControls(){refresh.disabled=busy||!owner}
 async function load(force=false,allowCharacter=false){if(!sync()||busy||!(visible()||allowCharacter&&characterVisible())||visible()&&['ads','guildAds','adModeration'].includes(pane))return;const expired=visible()&&expireSearch();if(expired)paintBody();if(needsPaint){needsPaint=false;paint()}if(!force&&(fresh(viewAt,SOCIAL_TTL)||fresh(viewTry,RETRY_TTL))){if(characterVisible())paintCharacterAvatar(view?'':'error');return}const n=owner,r=revision;busy=true;viewTry=Date.now();setControls();say('loading');if(characterVisible())paintCharacterAvatar('loading');
- try{const x=await api('socialGet',{token:token()});if(!snapshotValid(n,r)||!safeView(x))return;const changed=JSON.stringify(view)!==JSON.stringify(x);view=x;viewAt=Date.now();busy=false;say('');if(visible()&&changed)paint();else if(changed)needsPaint=true;else if(visible())setControls();if(characterVisible())paintCharacterAvatar()}
+ try{const avatarEpoch=window.RFHeaderAvatarEpoch?.()??null,x=await api('socialGet',{token:token()});if(!snapshotValid(n,r)||!safeView(x))return;const changed=JSON.stringify(view)!==JSON.stringify(x);view=x;window.RFHeaderAvatarSet?.(x.self,avatarEpoch);viewAt=Date.now();busy=false;say('');if(visible()&&changed)paint();else if(changed)needsPaint=true;else if(visible())setControls();if(characterVisible())paintCharacterAvatar()}
  catch(e){if(snapshotValid(n,r)){if(['FORBIDDEN','EXPIRED','SOCIAL_UNAVAILABLE'].includes(e?.code)){view=null;viewAt=null;draft=null;invalidateSearch();if(visible())paintBody()}say(errorKeys[e?.code]||'error');if(characterVisible())paintCharacterAvatar(errorKeys[e?.code]||'error')}}
  finally{if(snapshotValid(n,r)){busy=false;setControls()}}
 }
@@ -249,7 +249,7 @@ async function write(action,p,question,after){
  try{const x=await api(action,{token:token(),...p,...(ad?{adMarkingVersion:1}:{}),confirm:true,requestId:rid()});if(!snapshotValid(n,r)||ad&&!adSnapshotValid(a,ar))return;
   if(site){if(!Array.isArray(x.ads)||!x.canManage)throw Error('INVALID');adsView=x;adsAt=adsTry=Date.now();adDrafts.delete(p.slot)}
   else if(guild){if(x.guildAds?.guildId!==n.gid||x.guildAds?.canManage!==true||!Array.isArray(x.guildAds.ads))throw Error('INVALID');adsView={...adsView,guildAds:x.guildAds};guildAdDrafts.delete(p.slot)}
-  else{if(!safeView(x))return;view=x;viewAt=viewTry=Date.now();invalidateSearch();if(action==='socialProfileSave')draft=null}
+  else{if(!safeView(x))return;view=x;window.RFHeaderAvatarSet?.(x.self);viewAt=viewTry=Date.now();invalidateSearch();if(action==='socialProfileSave')draft=null}
   busy=false;say(ad&&action.endsWith('Delete')?'adDeleted':'saved');after?.();paint();if(characterVisible())paintCharacterAvatar('saved')
  }catch(e){if(snapshotValid(n,r))say(errorKeys[e?.code]||'error')}
  finally{if(snapshotValid(n,r)){busy=false;setControls()}if(ad&&adSnapshotValid(a,ar))adBusy=false}
@@ -278,7 +278,7 @@ function paintCharacterAvatar(state=''){if(!characterAvatar)return;const image=b
 }
 async function characterAvatarEdit(file){if(!file||!owner||busy||avatarBusy||coverBusy||!view?.self)return;const n=owner,r=revision,job=++avatarJob,rev=view.self.revision;avatarBusy=true;paintCharacterAvatar('loading');try{if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>12*1024*1024||!window.RFImageEditor?.openIcon)throw Error('avatar');const x=await window.RFImageEditor.openIcon(file,{owner:'community-avatar',guard:()=>snapshotValid(n,r)&&job===avatarJob&&characterVisible()});if(!x)return;const v=await compressAvatar(x.icon);if(snapshotValid(n,r)&&job===avatarJob){avatarBusy=false;await characterAvatarSave(v,rev)}}catch{if(snapshotValid(n,r)&&job===avatarJob){avatarBusy=false;paintCharacterAvatar('avatarError')}}finally{if(snapshotValid(n,r)&&job===avatarJob&&avatarBusy){avatarBusy=false;paintCharacterAvatar()}}}
 async function characterAvatarSave(avatar,expectedRevision){if(!owner||busy||avatarBusy||coverBusy||!view?.self||!characterVisible())return;const n=owner,r=revision,self=view.self;if(self.revision!==expectedRevision){paintCharacterAvatar('changed');return}if(!await window.RFDialog.ask(tr(avatar===null?'confirmAvatarRemove':'confirmAvatar'))||!snapshotValid(n,r)||busy||view?.self?.revision!==expectedRevision){if(snapshotValid(n,r))paintCharacterAvatar();return}busy=true;setControls();paintCharacterAvatar('loading');
- try{const x=await api('socialProfileSave',{token:token(),visibility:self.visibility,streams:self.streams||[],avatar,expectedRevision,confirm:true,requestId:rid()});if(!snapshotValid(n,r)||!safeView(x))return;view=x;viewAt=viewTry=Date.now();draft=null;invalidateSearch();busy=false;paintCharacterAvatar('saved');if(visible())paint()}
+ try{const x=await api('socialProfileSave',{token:token(),visibility:self.visibility,streams:self.streams||[],avatar,expectedRevision,confirm:true,requestId:rid()});if(!snapshotValid(n,r)||!safeView(x))return;view=x;window.RFHeaderAvatarSet?.(x.self);viewAt=viewTry=Date.now();draft=null;invalidateSearch();busy=false;paintCharacterAvatar('saved');if(visible())paint()}
  catch(e){if(snapshotValid(n,r)){busy=false;paintCharacterAvatar(errorKeys[e?.code]||'error')}}
  finally{if(snapshotValid(n,r)){busy=false;setControls()}}
 }

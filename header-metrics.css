@@ -27,3 +27,19 @@
  #rfPortalHeaderStats .rf-header-stat-label{font-size:10px}
  #rfPortalHeaderStats .rf-header-stat-value{font-size:12px}
 }
+/* Personalized account avatar and home identity: no extra layout width. */
+:root[data-rf-portal-layout="portal"] body>.topbar #rfPortalNicknameWrap:not([hidden]){display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;flex:0 1 auto}
+:root[data-rf-portal-layout="portal"] body>.topbar #rfPortalAccountAvatar:not([hidden]){display:grid;place-items:center;flex:none;width:29px;height:29px;border:1px solid #6f8da7;border-radius:6px;overflow:hidden;background:#13283b;color:#f2cc89;font-size:19px;line-height:1}
+:root[data-rf-portal-layout="portal"] body>.topbar #rfPortalAccountAvatar>img{display:block;width:100%;height:100%;object-fit:cover}
+:root[data-rf-portal-layout="portal"] body>.topbar #rfPortalNickname:not([hidden])::before{content:none!important;display:none!important}
+:root[data-rf-portal-layout="portal"] body>.topbar #rfPortalIdentity #rfPortalNickname{min-width:0;overflow:hidden;text-overflow:ellipsis}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #homeNickname{color:#8fdbff!important}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #homeGuildName .rf-home-guild-prefix{color:#afc2d4!important;font-weight:400}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #homeGuildName .rf-home-guild-actual{color:#ffd27f!important;font-weight:750;overflow-wrap:anywhere}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #homeGuildRole:not([hidden]){display:inline-flex!important;align-items:center;max-width:100%;border:1px solid #527c9b;border-radius:5px;padding:3px 8px;line-height:1.35;font-weight:700;color:#c5e0ff!important;background:#143650;overflow-wrap:anywhere}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #homeGuildRole[data-kind="leader"]{color:#ffe19c!important;background:#483715;border-color:#96762e}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #homeGuildRole[data-kind="officer"]{color:#9df2c2!important;background:#153e32;border-color:#4b9874}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #homeGuildRole[data-kind="member"]{color:#c5e0ff!important;background:#143650;border-color:#527c9b}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #homeGuildRole[data-kind="suspended"]{color:#ffb1b1!important;background:#482733;border-color:#aa5664}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #homeGuildRole[hidden]{display:none!important}
+@media(max-width:520px){:root[data-rf-portal-layout="portal"] body>.topbar #rfPortalAccountAvatar:not([hidden]){width:26px;height:26px;font-size:17px}:root[data-rf-portal-layout="portal"] body>.topbar #rfPortalNicknameWrap{max-width:100%}}

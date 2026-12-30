@@ -30,6 +30,7 @@ window.RFCharacterStatRows=(base,label,uid)=>{
  const target=uid?view.members.find(m=>m.userId===uid):view.own;
  const shown=pending?defs().filter(d=>d.builtin).sort((a,b)=>a.order-b.order||a.label.localeCompare(b.label,'ru')):active();return shown.map(d=>[d.label+(pending&&d.status==='archived'?' · скрыта':''),d.builtin?base?.[d.id]:target?.values?.[d.id]])
 };
+window.RFCharacterProgressFields=fields=>{if(!view||!same(scope,identity()))return fields.map(([id,label])=>({id,label,builtin:true}));return active().map(d=>({id:d.id,label:d.label,builtin:d.builtin}))};
 window.RFCharacterStatBuiltinFields=fields=>{if(!view||!same(scope,identity()))return fields;return active().filter(d=>d.builtin&&fields.some(([id])=>id===d.id)).map(d=>[d.id,d.label])};
 window.RFCharacterCustomMember=(id)=>{
  if(!same(scope,identity())||!custom().length)return null;
@@ -92,7 +93,7 @@ function drawRank(){
 function render(x,n){
  if(!same(n,identity())||!safeView(x,n))return false;
  scope=n;view=x;lastLoad=Date.now();$('customStatsHistory').hidden=!defs().some(d=>!d.builtin||d.status==='archived');applyBaseVisibility();$('customStatsManager').hidden=n.role!=='leader';$('customStatsReviews').hidden=!manager();drawOwn();drawDefinitions();drawRank();const root=$('customStatsReviewRows');root.replaceChildren();
- if(manager()){for(const r of x.pending)root.append(reviewBlock(r));if(!x.pending.length)root.append((window.RFLocale?.trackText||((x)=>x))(el('p','Нет заявок.','hint')))}refreshOverview();window.RFCharacterStatsRefreshMembers?.();window.RFHeaderMetrics?.();renderRanking();return true
+ if(manager()){for(const r of x.pending)root.append(reviewBlock(r));if(!x.pending.length)root.append((window.RFLocale?.trackText||((x)=>x))(el('p','Нет заявок.','hint')))}refreshOverview();window.RFCharacterStatsRefreshMembers?.();window.RFWeeklyVisibleFieldsChanged?.();window.RFGuildProgressMetricsChanged?.();window.RFHeaderMetrics?.();renderRanking();return true
 }
 async function load(force=false){
  const n=sync();if(!n||busy||loading||(!force&&view&&(activeDashboardTab==='manage'||Date.now()-lastLoad<180000)))return;

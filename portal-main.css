@@ -3279,6 +3279,22 @@ tr.rf-inline-edit-row form{position:sticky;left:.4rem;width:min(100%,calc(100vw 
  #rfPortalHeaderStats .rf-header-stat-label{font-size:10px}
  #rfPortalHeaderStats .rf-header-stat-value{font-size:12px}
 }
+/* Personalized account avatar and home identity: no extra layout width. */
+:root[data-rf-portal-layout="portal"] body>.topbar #rfPortalNicknameWrap:not([hidden]){display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;flex:0 1 auto}
+:root[data-rf-portal-layout="portal"] body>.topbar #rfPortalAccountAvatar:not([hidden]){display:grid;place-items:center;flex:none;width:29px;height:29px;border:1px solid #6f8da7;border-radius:6px;overflow:hidden;background:#13283b;color:#f2cc89;font-size:19px;line-height:1}
+:root[data-rf-portal-layout="portal"] body>.topbar #rfPortalAccountAvatar>img{display:block;width:100%;height:100%;object-fit:cover}
+:root[data-rf-portal-layout="portal"] body>.topbar #rfPortalNickname:not([hidden])::before{content:none!important;display:none!important}
+:root[data-rf-portal-layout="portal"] body>.topbar #rfPortalIdentity #rfPortalNickname{min-width:0;overflow:hidden;text-overflow:ellipsis}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #homeNickname{color:#8fdbff!important}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #homeGuildName .rf-home-guild-prefix{color:#afc2d4!important;font-weight:400}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #homeGuildName .rf-home-guild-actual{color:#ffd27f!important;font-weight:750;overflow-wrap:anywhere}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #homeGuildRole:not([hidden]){display:inline-flex!important;align-items:center;max-width:100%;border:1px solid #527c9b;border-radius:5px;padding:3px 8px;line-height:1.35;font-weight:700;color:#c5e0ff!important;background:#143650;overflow-wrap:anywhere}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #homeGuildRole[data-kind="leader"]{color:#ffe19c!important;background:#483715;border-color:#96762e}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #homeGuildRole[data-kind="officer"]{color:#9df2c2!important;background:#153e32;border-color:#4b9874}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #homeGuildRole[data-kind="member"]{color:#c5e0ff!important;background:#143650;border-color:#527c9b}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #homeGuildRole[data-kind="suspended"]{color:#ffb1b1!important;background:#482733;border-color:#aa5664}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #homeGuildRole[hidden]{display:none!important}
+@media(max-width:520px){:root[data-rf-portal-layout="portal"] body>.topbar #rfPortalAccountAvatar:not([hidden]){width:26px;height:26px;font-size:17px}:root[data-rf-portal-layout="portal"] body>.topbar #rfPortalNicknameWrap{max-width:100%}}
 
 
 /* Source: completed-raids.css */
@@ -3438,6 +3454,11 @@ html[data-rf-help-hidden] details.rf-context-help[data-rf-help]{display:none!imp
 #personalHelpSettings .catalog-skill-check{margin:5px 0;white-space:normal;overflow-wrap:anywhere}
 #personalHelpSettings p{margin:4px 0}
 
+/* Home combined delivery is authoritative; prevent duplicated prize cards only on home. */
+html[data-rf-home-loot-ready] #rfPortalHomeRail #notifyWins{display:none!important}
+#rfPortalHomeRail .home-auction-source{font-size:11px;min-width:0;color:var(--rfp-muted,#a8bdd1)}
+#rfPortalHomeRail .home-auction-date{flex:1 1 100%;font-size:11px;margin:0}
+
 
 /* Source: player-catalog-tabs.css */
 /* Guild catalog navigation is scoped to the ordinary Items tab. */
@@ -3497,4 +3518,28 @@ html[data-rf-help-hidden] details.rf-context-help[data-rf-help]{display:none!imp
 .rf-feed-check{display:flex;align-items:center;gap:8px;min-width:0}.rf-feed-check input{flex:none}.rf-feed-check span{overflow-wrap:anywhere}
 @media(max-width:1040px){.rf-feed-layout{grid-template-columns:minmax(0,210px) minmax(0,1fr)}.rf-feed-layout>.rf-feed-side:last-child{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.rf-feed-layout{grid-template-columns:minmax(0,1fr);gap:8px}.rf-feed-layout>.rf-feed-side:last-child{grid-column:auto;grid-template-columns:minmax(0,1fr)}.rf-feed-profile{grid-template-columns:auto minmax(0,1fr);align-items:center}.rf-feed-profile .eyebrow{grid-column:1/-1;margin:0}.rf-feed-profile-name{grid-column:2}.rf-feed-profile .hint{grid-column:2}.rf-feed-profile button{grid-column:1/-1}.rf-feed-avatar-big{grid-row:2/4;width:56px;height:56px}.rf-feed-side-links{grid-template-columns:repeat(2,minmax(0,1fr))}.rf-feed-side-links h4{grid-column:1/-1}.rf-feed-friends{display:none}.rf-feed-event-head time{max-width:70px;font-size:.7rem}.rf-feed-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rf-feed-scopes button{flex:1 1 43%}}
+
+
+/* Source: progress-charts.css */
+/* Local confirmed progression charts: responsive, compact, exact value detail. */
+.rf-chart-mode{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 9px}
+.rf-chart-mode>button[aria-pressed=true]{border-color:#ffcf77;box-shadow:inset 0 -2px #ffcf77;color:#ffcf77}
+.rf-metric-chart-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0;margin:6px 0}
+.rf-metric-chart-grid[hidden],#weeklyTableWrap[hidden],#guildProgressAllPanel[hidden]{display:none!important}
+.rf-metric-chart-grid.rf-metric-single{grid-template-columns:minmax(0,1fr)}
+#dashboard .rf-metric-chart-card{min-width:0;padding:9px;border:1px solid var(--line,#38516e);border-radius:6px;background:#14263d}
+#dashboard .rf-metric-chart-card>h5{margin:0 0 5px;font-size:14px;overflow-wrap:anywhere}
+#dashboard .rf-metric-chart-card>svg{display:block;width:100%;height:auto;min-width:0!important;min-height:0!important;max-width:100%}
+#dashboard .rf-metric-single .rf-metric-chart-card>svg{max-height:430px}
+.rf-metric-headline{display:flex;justify-content:space-between;align-items:center;margin:0 0 3px;gap:5px;font-size:14px}
+.rf-metric-up{color:#62f5a3!important}.rf-metric-down{color:#ff8290!important}.rf-metric-flat{color:#a8bdd1!important}
+.rf-metric-axis{margin:3px 0;font-size:11px;text-align:right}.rf-metric-series{display:flex;flex-wrap:wrap;gap:4px 10px;margin:4px 0}
+.rf-metric-legend-entry{font-size:12px;min-width:0;overflow-wrap:anywhere;outline-offset:2px}.rf-metric-values>summary{cursor:pointer;font-size:12px;color:#a8d1ff}
+.rf-metric-value-row{display:flex;flex-wrap:wrap;gap:3px 8px;align-items:center;border-bottom:1px solid #38516e70;padding:3px;font-size:12px;overflow-wrap:anywhere}.rf-metric-value-row>strong{margin-inline-start:auto}
+#guildProgressAllPanel>summary{font-weight:750;cursor:pointer;margin-bottom:8px}.rf-guild-progress-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:5px 0}
+.rf-guild-progress-members{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:3px 10px;max-height:200px;overflow:auto;margin:5px 0}
+.rf-guild-progress-member{display:flex!important;align-items:center;gap:5px;margin:0!important;min-width:0;overflow-wrap:anywhere}.rf-guild-progress-member input{flex:0 0 auto;width:auto!important;margin:0!important}.rf-guild-progress-member small{margin-inline-start:auto}
+@media(max-width:1050px){.rf-metric-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.rf-metric-chart-grid{grid-template-columns:minmax(0,1fr)}}
+
+#guildProgressChart .rf-metric-series{max-height:160px;overflow:auto}
 
