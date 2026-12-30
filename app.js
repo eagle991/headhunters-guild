@@ -717,6 +717,7 @@ function rfQueuedPriority(j){
   if(j.action==='guildAbsenceList'&&(activeDashboardTab==='raids'||activeDashboardTab==='manage'&&manageChoice==='raids'))return .75;
   if(settings&&['guildGameConfigGet','guildInventoryLayoutGet','guildToolList','guildCardArtGet','guildBrandingGet'].includes(j.action))return 1;
   if(activeDashboardTab==='guild'&&j.action==='memberDirectory')return 1;
+  if(j.action==='guildScheduleList'&&(activeDashboardTab==='home'&&j.payload.view==='home'||activeDashboardTab==='manage'&&manageChoice==='raids'&&j.payload.view==='manage'))return .75;
  }
  return j.priority;
 }
