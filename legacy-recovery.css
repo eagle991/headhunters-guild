@@ -1,0 +1,10 @@
+.rf-support-launcher-strip{flex-wrap:wrap}
+#rfLegacyAdmin,#rfLegacyPlayer{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.rf-legacy-dialog{width:min(660px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:88vh;overflow:auto;box-sizing:border-box;overflow-wrap:anywhere}
+.rf-legacy-body{display:grid;gap:8px;min-width:0}
+.rf-legacy-dialog label{display:grid;gap:4px;min-width:0}
+.rf-legacy-dialog input:not([type=checkbox]),.rf-legacy-dialog select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.rf-legacy-dialog .rf-legacy-check{display:flex;align-items:flex-start;gap:8px;flex-wrap:nowrap}
+.rf-legacy-dialog .rf-legacy-check input{flex:0 0 auto;width:auto}
+.rf-legacy-dialog .guild-title{flex-wrap:wrap}
+.rf-legacy-dialog button{white-space:normal;overflow-wrap:anywhere;max-width:100%;min-width:0}
