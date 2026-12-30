@@ -1,0 +1,13 @@
+.rf-support-dialog{width:min(720px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:88vh;overflow:auto;box-sizing:border-box}
+.rf-support-dialog .guild-title,.rf-support-dialog .guild-actions{flex-wrap:wrap}
+.rf-support-body,.rf-support-messages{display:grid;gap:8px;min-width:0}
+.rf-support-message,.rf-support-ticket{padding:8px;border:1px solid var(--border,#39546b);border-radius:8px;min-width:0;overflow-wrap:anywhere}
+.rf-support-message.own{border-color:var(--accent,#69a5e0)}
+.rf-support-message small{display:block;opacity:.8}.rf-support-message p{white-space:pre-wrap;margin:6px 0 0;overflow-wrap:anywhere}
+.rf-support-ticket{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.rf-support-ticket button{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.rf-support-body textarea{width:100%;max-width:100%;box-sizing:border-box}
+
+/* Keep support accessible in every dashboard, without consuming the constrained mobile header. */
+.rf-support-launcher-strip{display:flex;justify-content:flex-end;min-width:0;max-width:100%;margin:0 0 7px;gap:6px}
+.rf-support-launcher-strip[hidden]{display:none!important}
+.rf-support-launcher-strip #rfSiteSupport{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
