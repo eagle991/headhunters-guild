@@ -117,3 +117,7 @@
 @media(max-width:600px){:root[data-rf-portal-layout="portal"] #rfPortalCharacterIdentity:not(:has(>#professionOwnPanel:not([hidden]))){grid-template-columns:42px minmax(0,1fr) auto!important;grid-template-areas:"avatar identity tools"}}
 
 :root[data-rf-portal-layout="portal"] #rfPortalCharacterIdentity #professionOwnForm>label{min-height:31px;display:flex;align-items:center}
+/* Weekly progress: override the portal-wide neutral table ink only in the change column. */
+#weeklyHomePanel #weeklyStats td.up{color:var(--positive,#62f5a3)}
+#weeklyHomePanel #weeklyStats td.down{color:var(--negative,#ff8290)}
+#weeklyHomePanel #weeklyStats td.flat{color:var(--muted,#b9c9de)}
