@@ -1,0 +1,5 @@
+.rf-term-default[hidden],.rf-term-custom[hidden]{display:none!important}
+.rf-term-custom{overflow-wrap:anywhere;white-space:normal}
+.rf-terminology-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px 12px}
+.rf-terminology-fields label{min-width:0}
+.rf-terminology-fields input{width:100%;min-width:0}

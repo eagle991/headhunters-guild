@@ -3327,6 +3327,21 @@ tr.rf-inline-edit-row form{position:sticky;left:.4rem;width:min(100%,calc(100vw 
 #raidCompletedList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;align-items:start}#raidCompletedList .rf-completed-card{display:flex;flex-direction:column;gap:.35rem;min-width:0;margin:0;padding:.65rem}#raidCompletedList .rf-completed-card p{margin:0}#raidCompletedList .rf-completed-expanded{grid-column:1/-1;min-width:0;padding:.8rem;margin:0}#raidCompletedList .rf-completed-detail{display:grid;gap:.45rem}#raidCompletedList .rf-completed-mine{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}#raidCompletedList .rf-completed-player{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:.35rem;align-items:center}#raidCompletedList .rf-completed-status{font-size:.83em;font-weight:600;overflow-wrap:anywhere}#raidCompletedList .rf-completed-present{color:var(--good,#43a66d)}#raidCompletedList .rf-completed-absent{color:var(--danger,#d9534f)}#raidCompletedList .rf-completed-excused{color:var(--gold,#dcad47)}#raidCompletedList .rf-completed-not_in_roster,#raidCompletedList .rf-completed-unknown{color:var(--muted,inherit)}.rf-completed-period{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.rf-completed-period select{width:auto;max-width:100%}@media(max-width:1100px){#raidCompletedList{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){#raidCompletedList{grid-template-columns:1fr}#raidCompletedList .rf-completed-player{grid-template-columns:minmax(0,1fr) auto}#raidCompletedList .rf-completed-player>strong{grid-column:1/-1}}
 
 #raidCompletedList .rf-completed-mine{border-inline-start:2px solid currentColor;padding-inline-start:.5rem}#raidCompletedList .rf-completed-mine>strong{color:inherit}#raidCompletedList .rf-completed-own{border-inline-start:2px solid currentColor;padding-inline-start:.45rem;background:color-mix(in srgb,currentColor 7%,transparent)}#raidCompletedList .rf-completed-own .member-link{color:inherit;font-weight:700}
+/* Optional local reset guide, not an access restriction. */
+.rf-raid-reset-settings,.rf-raid-reset-member{margin-block:8px;min-width:0}
+.rf-raid-reset-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;align-items:end}
+.rf-raid-reset-form label{display:grid;gap:4px;min-width:0}
+.rf-raid-reset-form :is(input,select){max-width:100%;min-width:0}
+.rf-raid-reset-form :is(.hint,.message){grid-column:1/-1;margin:0}
+.rf-raid-reset-rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:8px}
+.rf-raid-reset-row{min-width:0;padding:10px}
+.rf-raid-reset-row>div{display:grid;gap:3px;margin:6px 0;overflow-wrap:anywhere}
+.rf-raid-reset-row>div>span{font-size:.8rem;color:var(--rfp-muted,#b4c6d9)}
+.rf-raid-reset-status{font-weight:650;margin:6px 0}
+.rf-raid-reset-status[data-status=confirmed]{color:#8ce5a2}
+.rf-raid-reset-status[data-status=no_confirmed_record],.rf-raid-reset-status[data-status=before_first]{color:#b4c6d9}
+.rf-raid-reset-status[data-status=old],.rf-raid-reset-status[data-status=unavailable]{color:#f2c77f}
+@media(max-width:600px){.rf-raid-reset-form{grid-template-columns:1fr}.rf-raid-reset-form button,.rf-raid-reset-member button{min-height:44px}}
 
 
 /* Source: home-wide-layout.css */
@@ -3488,6 +3503,79 @@ html[data-rf-home-loot-ready] #rfPortalHomeRail #notifyWins{display:none!importa
 /* A former winning roll cancelled before delivery is a historical outcome, never an award. */
 #rfPortalHomeRail .home-auction-row.cancelled .home-auction-tag{color:var(--negative,#ff8290)!important}
 #rfPortalHomeRail #homeActiveAuctionMore[hidden]{display:none!important}
+/* Personal wins and actual awards use the same compact blue card rhythm as reward tiles.
+   Keep the source, exact cost, status, date and original detail/route controls. */
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:6px!important;align-content:start!important;min-width:0}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending)>.home-auction-row{display:grid!important;grid-template-columns:42px minmax(0,1fr) 34px!important;align-items:start!important;gap:7px!important;padding:7px!important;margin:0!important;min-width:0;max-width:100%;background:linear-gradient(145deg,#182e42,#112437)!important;border:1px solid #45617a!important;border-radius:6px!important;box-shadow:none!important}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending)>.home-auction-row.pending{border-inline-start:3px solid #d5aa64!important}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending)>.home-auction-row>.home-auction-icon{width:42px!important;height:42px!important;min-width:0!important;align-self:start;margin:1px 0!important;object-fit:contain!important}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending) .home-auction-item{display:grid!important;grid-template-columns:minmax(0,1fr)!important;align-items:start!important;align-content:start!important;gap:2px!important;min-width:0!important;max-width:100%;line-height:1.2}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending) .home-auction-item>strong:first-child{font-size:13px!important;line-height:1.2!important;margin:0!important;overflow-wrap:anywhere}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending) .home-auction-item :is(.home-auction-tier,.home-auction-cost,.home-auction-date,.home-loot-recipient){margin:0!important;min-width:0;line-height:1.2!important}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending) .home-auction-cost{font-size:13px!important;font-weight:750!important;overflow-wrap:normal}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending) .home-loot-status-line{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px;min-width:0;font-size:11px;line-height:1.25}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending) .home-loot-status-line .home-auction-tag{font-size:11px;white-space:normal;overflow-wrap:normal}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending) .home-auction-extra{margin:0!important;padding:0!important;min-width:0;max-width:100%;line-height:1.2}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending) .home-auction-extra>summary{padding:1px 0!important;margin:0!important;min-height:0!important}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending) .home-loot-open{width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;display:grid!important;place-items:center;align-self:start!important;line-height:1!important;font-size:20px!important;white-space:nowrap!important;overflow-wrap:normal!important;margin:0!important}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail #homeAuctionWins{align-content:start!important}
+@media(max-width:700px){
+ :root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending)>.home-auction-row{grid-template-columns:40px minmax(0,1fr) 44px!important;gap:6px!important;padding:6px!important}
+ :root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending)>.home-auction-row>.home-auction-icon{width:40px!important;height:40px!important}
+ :root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending) .home-loot-open{width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;min-height:44px!important}
+}
+/* The personal winnings viewport is bounded even when the local history is expanded.
+   Empty state is compact; manager delivery queue remains a separate section. */
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail #homeAuctionMine:has(.home-auction-row){height:300px!important;max-height:300px!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior-y:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#65829b #102437;padding-inline-end:4px!important;flex:0 0 auto!important;align-content:start!important;grid-auto-rows:max-content;scrollbar-gutter:stable}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail #homeAuctionMine:focus-visible{outline:2px solid #ffcf77;outline-offset:2px;border-radius:4px}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail #homeAuctionWins:has(#homeAuctionMine>.home-auction-row){flex:0 0 auto!important;min-height:0!important}
+@media(max-width:700px){:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail #homeAuctionMine:has(.home-auction-row){height:260px!important;max-height:260px!important}}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending) .home-loot-status-line>:is(.home-auction-source,.home-auction-tag){margin:0!important;padding:0!important;font-size:11px!important;line-height:1.2!important;min-height:0!important;flex:0 1 auto!important}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending) .home-loot-foot{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;min-width:0;line-height:1.15;font-size:11px}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending) .home-loot-foot>.home-auction-date{flex:0 1 auto!important;font-size:11px!important;line-height:1.2!important}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending) .home-loot-foot>.home-auction-extra{flex:0 1 auto!important}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail :is(#homeAuctionMine,#homeAuctionPending) .home-loot-foot>.home-auction-extra[open]{flex:1 1 100%!important}
+/* Three independent operating columns: priced catalog below character, bounded calendar and personal loot. */
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr);align-content:start;gap:10px;min-width:0}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary>#rfPortalRewardCarousel:not([hidden]){grid-column:1;width:100%;margin:0!important;padding:9px!important;gap:7px!important;min-width:0;max-width:100%}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #rfPortalRewardCarousel .rf-reward-title{gap:5px!important;display:grid;grid-template-columns:minmax(0,1fr)}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #rfPortalRewardCarousel .rf-reward-title h4{font-size:15px!important;line-height:1.2;overflow-wrap:anywhere}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #rfPortalRewardCarousel .rf-reward-title p{font-size:11px!important;line-height:1.2;margin:3px 0}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #rfPortalRewardCarousel .rf-reward-controls:not([hidden]){justify-content:space-between!important;gap:4px!important}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #rfPortalRewardCarousel #rfPortalRewardsCards:not([hidden]){display:grid!important;grid-auto-flow:row!important;grid-auto-columns:auto!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:max-content;align-content:start;align-items:start;gap:6px!important;height:310px;max-height:310px;min-width:0;padding:2px 3px 2px 0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain;touch-action:pan-y;scroll-snap-type:y proximity;scrollbar-gutter:stable}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #rfPortalRewardCarousel .rf-portal-reward-card{grid-template-columns:42px minmax(0,1fr)!important;gap:2px 6px!important;padding:7px!important;min-height:72px!important;width:100%;max-width:100%;text-align:start}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #rfPortalRewardCarousel .rf-portal-reward-art{width:42px!important;height:42px!important}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #rfPortalRewardCarousel .rf-portal-reward-tier{white-space:normal!important;overflow-wrap:anywhere}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #rfPortalRewardCarousel .rf-portal-reward-name{font-size:12px!important;line-height:1.2!important}
+:root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #rfPortalRewardCarousel .rf-portal-reward-card .rf-portal-reward-price{font-size:13px!important}
+:root[data-rf-portal-layout="portal"] #rfPortalHomeEvents #guildScheduleRows:has(.schedule-event){height:430px;max-height:430px;overflow-x:hidden!important;overflow-y:auto!important;align-content:start;grid-auto-rows:max-content;overscroll-behavior-y:contain;touch-action:pan-y;scrollbar-gutter:stable;padding-inline-end:4px}
+:root[data-rf-portal-layout="portal"] #rfPortalHomeEvents #guildScheduleRows:focus-visible{outline:2px solid #ffcf77;outline-offset:2px}
+:root[data-rf-portal-layout="portal"] #characterOverviewPane #weeklyHomePanel:not([hidden]){grid-column:1/-1;width:100%;min-width:0;max-width:100%;margin:8px 0;padding:12px!important}
+:root[data-rf-portal-layout="portal"] #characterOverviewPane #weeklyHomePanel .weekly-navigation{margin:8px 0!important}
+@media(max-width:700px){
+ :root[data-rf-portal-layout="portal"] #rfPortalHomePrimary #rfPortalRewardCarousel #rfPortalRewardsCards:not([hidden]){height:260px;max-height:260px}
+ :root[data-rf-portal-layout="portal"] #rfPortalHomeEvents #guildScheduleRows:has(.schedule-event){height:360px;max-height:360px}
+}
+/* Active draws have the same bounded scrolling treatment; 4 initial + local expand. */
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail #homeActiveAuctionRows:has(.home-active-auction-row){display:grid!important;grid-auto-rows:max-content;align-content:start!important;grid-template-columns:minmax(0,1fr)!important;gap:6px!important;height:260px;max-height:260px;overflow-x:hidden!important;overflow-y:auto!important;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#65829b #102437;overscroll-behavior-y:contain;touch-action:pan-y;padding-inline-end:4px}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail #homeActiveAuctionRows:focus-visible{outline:2px solid #ffcf77;outline-offset:2px}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail #homeActiveAuctionRows>.home-active-auction-row{display:grid!important;grid-template-columns:42px minmax(0,1fr) 34px!important;align-items:start!important;gap:7px!important;padding:7px!important;margin:0!important;min-width:0;background:linear-gradient(145deg,#182e42,#112437)!important;border:1px solid #45617a!important;border-radius:6px!important}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail #homeActiveAuctionRows .home-auction-icon{width:42px!important;height:42px!important;align-self:start;margin:1px 0!important}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail #homeActiveAuctionRows .home-active-auction-body{display:grid!important;grid-template-columns:minmax(0,1fr);align-content:start;gap:2px!important;line-height:1.2!important}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail #homeActiveAuctionRows .home-active-auction-body>:is(p,span,strong){margin:0!important;line-height:1.2!important;min-height:0!important}
+:root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail #homeActiveAuctionRows .home-loot-open{width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;display:grid!important;place-items:center;align-self:start!important;line-height:1!important;font-size:20px!important;white-space:nowrap!important;overflow-wrap:normal!important;margin:0!important}
+@media(max-width:700px){
+ :root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail #homeActiveAuctionRows:has(.home-active-auction-row){height:230px;max-height:230px}
+ :root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail #homeActiveAuctionRows>.home-active-auction-row{grid-template-columns:40px minmax(0,1fr) 44px!important;gap:6px!important;padding:6px!important}
+ :root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail #homeActiveAuctionRows .home-auction-icon{width:40px!important;height:40px!important}
+ :root[data-rf-portal-layout="portal"] #dashboard #homePanel #rfPortalHomeRail #homeActiveAuctionRows .home-loot-open{width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;min-height:44px!important}
+}
+/* Weekly controls keep the compact single row now that they live outside the home pane. */
+:root[data-rf-portal-layout="portal"] #characterOverviewPane #weeklyHomePanel .weekly-navigation{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:6px!important}
+:root[data-rf-portal-layout="portal"] #characterOverviewPane #weeklyHomePanel .weekly-navigation>label{flex:0 1 auto!important;max-width:100%;margin:0!important;line-height:1.2}
+:root[data-rf-portal-layout="portal"] #characterOverviewPane #weeklyHomePanel .weekly-navigation>#weeklyDate{flex:0 1 175px!important;width:175px!important;max-width:100%;min-width:0!important;min-height:38px;margin:0!important;padding:5px 8px!important}
+:root[data-rf-portal-layout="portal"] #characterOverviewPane #weeklyHomePanel .weekly-navigation>button{flex:0 0 auto!important;margin:0!important;min-height:38px}
+@media(max-width:600px){:root[data-rf-portal-layout="portal"] #characterOverviewPane #weeklyHomePanel .weekly-navigation>#weeklyDate{flex:1 1 135px!important;width:auto!important;min-height:44px}:root[data-rf-portal-layout="portal"] #characterOverviewPane #weeklyHomePanel .weekly-navigation>button{min-height:44px}}
 
 
 /* Source: player-catalog-tabs.css */
@@ -3761,4 +3849,56 @@ html[data-rf-home-loot-ready] #rfPortalHomeRail #notifyWins{display:none!importa
 @media (min-width:780px) and (max-width:999px) {
   :root[data-rf-portal-layout="portal"] .rf-portal-nav-dock>.task-tabs>button:not([hidden]) {flex:1 1 18%!important}
 }
+
+
+/* Source: universal-profile.css */
+/* Typed custom game metrics: keep form inputs compact and accessible, not tied to RF. */
+#dashboard #customStatsManager .rf-stat-meta-fields{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+#dashboard #customStatsManager .rf-stat-meta-fields select{box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin-top:auto!important;margin-bottom:0!important}
+#dashboard #customStatsManager .rf-stat-meta-fields input:disabled,#dashboard #customStatsManager .rf-stat-meta-fields select:disabled{opacity:.75}
+#dashboard #customStatsManager .rf-stat-meta-lock{margin:4px 0}
+@media(min-width:1050px){#dashboard #customStatsManager .rf-stat-meta-fields{grid-template-columns:minmax(0,1.3fr) minmax(65px,.5fr) minmax(0,1fr) minmax(0,1.15fr)}}
+
+
+/* Source: guild-loot-mode.css */
+/* Existing paid lots and history remain visible. Only new creation is hidden. */
+.rf-free-loot-mode #aucCreate,
+.rf-free-loot-mode:not(.rf-legacy-dice-draft) label:has(> #dicePaid),
+.rf-free-loot-mode:not(.rf-legacy-dice-draft) label:has(> #dicePrice),
+.rf-free-loot-mode label:has(> #raidLootDicePaid),
+.rf-free-loot-mode label:has(> #raidLootDicePrice){display:none!important}
+
+
+/* Source: guild-terminology.css */
+.rf-term-default[hidden],.rf-term-custom[hidden]{display:none!important}
+.rf-term-custom{overflow-wrap:anywhere;white-space:normal}
+.rf-terminology-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px 12px}
+.rf-terminology-fields label{min-width:0}
+.rf-terminology-fields input{width:100%;min-width:0}
+
+
+/* Source: universal-events.css */
+#dashboard .rf-universal-event-policy{display:grid;gap:8px;min-width:0;margin:6px 0;padding:8px;border:1px solid #45617b;border-radius:4px}
+#dashboard .rf-universal-event-policy[hidden],#dashboard .rf-universal-event-policy [hidden]{display:none!important}
+#dashboard .rf-universal-event-policy label{display:grid;gap:5px;min-width:0}
+#dashboard .rf-universal-event-policy select,#dashboard .rf-universal-event-policy input:not([type=checkbox]){width:100%;min-width:0}
+#dashboard .rf-universal-event-policy .rf-universal-event-check{display:flex;align-items:center;gap:7px;overflow-wrap:anywhere}
+#dashboard .rf-universal-event-check input{flex:0 0 auto;width:auto}
+#dashboard .rf-universal-event-badge{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0;max-width:100%;font-size:11px;line-height:1.35;overflow-wrap:anywhere;white-space:normal;margin:2px 3px}
+#dashboard .rf-universal-event-kind{color:#b6defb;border:1px solid #456f97;border-radius:4px;padding:2px 5px}
+#dashboard .rf-universal-event-optional,#dashboard .rf-completed-optional{color:#ffd18d;font-size:11px}
+
+
+/* Source: event-attendance.css */
+#dashboard .rf-event-attendance-tools{margin:4px 0;padding:8px;min-width:0}
+#dashboard .rf-event-attendance-tools>summary{cursor:pointer;font-weight:750}
+#dashboard .rf-event-attendance-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:7px;margin:6px 0}
+#dashboard .rf-event-attendance-filters label{display:grid;gap:4px;min-width:0}
+#dashboard .rf-event-attendance-filters select{width:100%;min-width:0}
+#dashboard .rf-event-attendance-tablewrap{overflow-x:auto;max-width:100%;min-width:0}
+#dashboard .rf-event-attendance-table{border-collapse:collapse;width:100%;min-width:450px;font-size:12px}
+#dashboard .rf-event-attendance-table th,#dashboard .rf-event-attendance-table td{padding:5px;border-bottom:1px solid #45617b;white-space:normal;overflow-wrap:anywhere;text-align:center}
+#dashboard .rf-event-attendance-table th:first-child{text-align:left;max-width:120px}
+#dashboard .rf-event-attendance-own{background:#183c34;color:#75efb7}
+#dashboard .rf-event-attendance-presets{margin:5px 0}
 

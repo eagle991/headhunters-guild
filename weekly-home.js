@@ -21,7 +21,7 @@ if(typeof module!=='undefined'&&module.exports){module.exports={week,shiftWeek,m
 let weeklyMode='table',chartSnapshot=null,chosen=null,rev=0,loading=false,guild=null,owner=null,cacheOwner=null,cacheGuild=null,loadingWeek=null;const memo=new Map();
 const fmt=v=>v==null?'—':Number(v).toLocaleString('ru-RU'),date=s=>Number.isFinite(parseDay(s))?new Date(parseDay(s)).toLocaleDateString('ru-RU',{timeZone:'UTC'}):'—',dateTime=s=>Number.isFinite(stamp(s))?new Date(stamp(s)).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК':'—';
 const today=()=>week(mskDate(Date.now()));
-const visible=()=>!!myGuild()&&current?.userId&&!$('homePanel').hidden&&!$('dashboard').hidden;
+const visible=()=>!!myGuild()&&current?.userId&&!$('characterPanel').hidden&&!$('characterOverviewPane').hidden&&!$('dashboard').hidden;
 const status=(s,error=false)=>message(s,error,'weeklyMessage');
 function clear(){weeklyMode='table';chartSnapshot=null;$('weeklyCharts').replaceChildren();paintMode();rev++;loading=false;loadingWeek=null;chosen=null;guild=null;owner=null;$('weeklyHomePanel').hidden=true;$('weeklyContent').hidden=true;$('weeklyStats').replaceChildren();$('weeklyMissedList').replaceChildren();status('')}
 function drawPicker(){if(!chosen)chosen=today();const now=today();$('weeklyDate').max=mskDate(Date.now());$('weeklyDate').value=chosen.from;if(window.RFLocale?.bindFormat)window.RFLocale.bindFormat($('weeklyPeriod'),'weeklyPeriod',[chosen.number,chosen.year,chosen.from,chosen.to,chosen.from===now.from?mskDate(Date.now()):null]);else $('weeklyPeriod').textContent='Неделя '+chosen.number+' · '+chosen.year+' · '+date(chosen.from)+' — '+date(chosen.to)+' (МСК)'+(chosen.from===now.from?' · данные по '+date(mskDate(Date.now())):'');$('weeklyNext').disabled=chosen.from>=now.from;$('weeklyRefresh').disabled=loading}
@@ -42,6 +42,7 @@ $('weeklyPrev').onclick=()=>choose(shiftWeek(chosen||today(),-1));$('weeklyNext'
 const prevAuth=showAuth;showAuth=function(...a){memo.clear();cacheOwner=null;cacheGuild=null;return prevAuth(...a)};
 const prevClear=clearHome;clearHome=function(...args){clear();return prevClear(...args)};
 const prevIdentity=showHomeIdentity;showHomeIdentity=function(...args){const result=prevIdentity(...args);if(!myGuild())clear();else if(visible())load();else if(guild!==myGuild().guildId)clear();return result};
+const prevCharacter=selectCharacterSection;selectCharacterSection=function(...args){const result=prevCharacter(...args);if(visible())load();return result};
 const prevSwitch=switchDashboardTab;switchDashboardTab=function(...args){const result=prevSwitch(...args);if(visible())load();return result};
 window.RFWeeklyChanged=()=>{memo.clear();if(visible())load(true)};
 if(visible())load();

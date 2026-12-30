@@ -1,0 +1,6 @@
+/* Existing paid lots and history remain visible. Only new creation is hidden. */
+.rf-free-loot-mode #aucCreate,
+.rf-free-loot-mode:not(.rf-legacy-dice-draft) label:has(> #dicePaid),
+.rf-free-loot-mode:not(.rf-legacy-dice-draft) label:has(> #dicePrice),
+.rf-free-loot-mode label:has(> #raidLootDicePaid),
+.rf-free-loot-mode label:has(> #raidLootDicePrice){display:none!important}

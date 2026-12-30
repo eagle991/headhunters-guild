@@ -11,7 +11,7 @@ function clear(){seq++;scope=null;view=null;loading=false;saving=false;dirty=fal
 function sync(){const n=identity();if(!same(n,scope)){clear();scope=n}if(n)$('guildGameConfigPanel').hidden=!allowed(n);return n}
 function paint(x,reset=false){
  if(!same(scope,identity())||x.guildId!==scope.gid)return;
- view=x;$('guildGameConfigPanel').hidden=!allowed(scope)||!x.canEdit;
+ view=x;window.RFTerminology?.accept(x);$('guildGameConfigPanel').hidden=!allowed(scope)||!x.canEdit;
  if(!x.canEdit){controls();return}
  if(!dirty||reset){const c=x.config;
   $('gameConfigName').value=c.gameName;$('gameConfigPlatform').value=c.platform;$('gameConfigRegion').value=c.region;$('gameConfigServer').value=c.server;$('gameConfigZone').value=c.timezone;

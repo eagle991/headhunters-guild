@@ -1,0 +1,11 @@
+#dashboard .rf-event-attendance-tools{margin:4px 0;padding:8px;min-width:0}
+#dashboard .rf-event-attendance-tools>summary{cursor:pointer;font-weight:750}
+#dashboard .rf-event-attendance-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:7px;margin:6px 0}
+#dashboard .rf-event-attendance-filters label{display:grid;gap:4px;min-width:0}
+#dashboard .rf-event-attendance-filters select{width:100%;min-width:0}
+#dashboard .rf-event-attendance-tablewrap{overflow-x:auto;max-width:100%;min-width:0}
+#dashboard .rf-event-attendance-table{border-collapse:collapse;width:100%;min-width:450px;font-size:12px}
+#dashboard .rf-event-attendance-table th,#dashboard .rf-event-attendance-table td{padding:5px;border-bottom:1px solid #45617b;white-space:normal;overflow-wrap:anywhere;text-align:center}
+#dashboard .rf-event-attendance-table th:first-child{text-align:left;max-width:120px}
+#dashboard .rf-event-attendance-own{background:#183c34;color:#75efb7}
+#dashboard .rf-event-attendance-presets{margin:5px 0}

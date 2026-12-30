@@ -6,8 +6,8 @@ const panelIds=['directAwardOwn','directAwardManage','directAwardHistory'];
 const stateIds=['directAwardOwnState','directAwardManageState','directAwardHistoryState'];
 const listIds=['directAwardOwnList','directAwardHistoryList','directAwardPending'];
 const refreshIds=['directAwardOwnRefresh','directAwardManageRefresh','directAwardHistoryRefresh'];
-const knownErrors={FORBIDDEN:'Недостаточно полномочий.',NO_GUILD:'Нет доступа к гильдии.',INVALID_CATALOG:'Предмет больше не доступен в каталоге.',INVALID_RECIPIENT:'Игрок больше не активный участник гильдии.',INVALID_DIRECT_AWARD:'Проверьте сумму, предмет и получателя.',INSUFFICIENT_DKP:'Недостаточно свободных DKP с учётом аукционных резервов.',SAME_ITEM_PENDING:'У получателя есть незавершённая ставка на этот предмет. Дождитесь окончания выдачи или снимите галочку учёта коэффициента.',DIRECT_SETTLEMENT_PENDING:'Сохранение началось, но сумма пока недоступна. Повторите сохранение после проверки баланса.',DIRECT_REQUEST_CONFLICT:'Номер запроса уже связан с другой выдачей. Обновите список.',DIRECT_SETTLEMENT_CONFLICT:'Обнаружено расхождение в записи DKP. Не выдавайте предмет повторно.',PREVIEW_READONLY:'Это демонстрация. Реальные выдачи отключены.'};
-const clearDraftErrors=new Set(['INVALID_CATALOG','INVALID_RECIPIENT','INVALID_DIRECT_AWARD','INSUFFICIENT_DKP','SAME_ITEM_PENDING','PREVIEW_READONLY']);
+const knownErrors={LOOT_MODE_FREE:'Гильдия распределяет новую добычу без DKP. Обновите данные гильдии.',FORBIDDEN:'Недостаточно полномочий.',NO_GUILD:'Нет доступа к гильдии.',INVALID_CATALOG:'Предмет больше не доступен в каталоге.',INVALID_RECIPIENT:'Игрок больше не активный участник гильдии.',INVALID_DIRECT_AWARD:'Проверьте сумму, предмет и получателя.',INSUFFICIENT_DKP:'Недостаточно свободных DKP с учётом аукционных резервов.',SAME_ITEM_PENDING:'У получателя есть незавершённая ставка на этот предмет. Дождитесь окончания выдачи или снимите галочку учёта коэффициента.',DIRECT_SETTLEMENT_PENDING:'Сохранение началось, но сумма пока недоступна. Повторите сохранение после проверки баланса.',DIRECT_REQUEST_CONFLICT:'Номер запроса уже связан с другой выдачей. Обновите список.',DIRECT_SETTLEMENT_CONFLICT:'Обнаружено расхождение в записи DKP. Не выдавайте предмет повторно.',PREVIEW_READONLY:'Это демонстрация. Реальные выдачи отключены.'};
+const clearDraftErrors=new Set(['LOOT_MODE_FREE','INVALID_CATALOG','INVALID_RECIPIENT','INVALID_DIRECT_AWARD','INSUFFICIENT_DKP','SAME_ITEM_PENDING','PREVIEW_READONLY']);
 const money=n=>Number.isFinite(Number(n))?Number(n).toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP':'—';
 const date=t=>{const d=new Date(t);return Number.isFinite(d.getTime())?d.toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК':'—'};
 const manager=r=>r==='leader'||r==='officer';
@@ -27,10 +27,11 @@ function clear(){
 function sync(){const n=identity();if(!same(n,scope)){clear();scope=n;if(n){draft=readDraft(n);for(const id of panelIds)$(id).hidden=id==='directAwardManage'&&!manager(n.role)}}return scope}
 function validCost(){const raw=$('directAwardCost').value,n=raw===''?NaN:Number(raw);return Number.isFinite(n)&&n>=0&&n<=100000000&&Math.abs(n*100-Math.round(n*100))<1e-6?n:null}
 function controls(){
+ if(window.RFLootMode?.free()&&!draft&&!busy)$('directAwardCost').value='0';
  const m=member(),i=item(),cost=validCost(),locked=busy||!!draft;
  for(const id of ['directAwardMember','directAwardCategory','directAwardItem','directAwardCost','directAwardCount'])$(id).disabled=locked||!view||!manager(scope?.role)||(id==='directAwardItem'&&!$('directAwardCategory').value)||(id==='directAwardCategory'&&!view?.items?.length);
- for(const id of refreshIds)$(id).disabled=busy||loading;
- $('directAwardSubmit').disabled=busy||!view||!manager(scope?.role)||(!draft&&(!m||!i||cost===null||cost>m.available));
+ $('directAwardCost').readOnly=!!window.RFLootMode?.free()&&!draft;for(const id of refreshIds)$(id).disabled=busy||loading;
+ $('directAwardSubmit').disabled=busy||!view||!manager(scope?.role)||(!draft&&(!m||!i||cost===null||(cost>0&&cost>m.available)));
  (window.RFLocale?window.RFLocale.setText($('directAwardSubmit'),draft?'Повторить запрос без новой выдачи':'Подтвердить выдачу'):$('directAwardSubmit').textContent=draft?'Повторить запрос без новой выдачи':'Подтвердить выдачу');
  const box=$('directAwardItemDetails');box.replaceChildren();rfBindEntityPreview($('directAwardItem'),id=>view?.items?.find(x=>String(x.id)===id));
  const s=i?.suggestion;
@@ -93,7 +94,7 @@ $('directAwardForm').onsubmit=async e=>{
   return mutate('guildDirectAwardCreate',{...attempt,confirm:true},true);
  }
  const m=member(),i=item(),cost=validCost(),countForMultiplier=$('directAwardCount').checked===true;
- if(!m||!i||cost===null||cost>m.available)return;
+ if(!m||!i||cost===null||(cost>0&&cost>m.available))return;
  if(!(await window.RFDialog.ask(window.RFDialog.t('Подтвердить фактическую выдачу «')+itemName(i)+window.RFDialog.t('» игроку ')+m.nickname+'?\n'+(cost===0?window.RFDialog.t('Бесплатно, DKP не списываются.'):window.RFDialog.t('Списать ровно ')+money(cost)+window.RFDialog.t(', без множителя.'))+'\n'+(countForMultiplier?window.RFDialog.t('Учитывать при повторном коэффициенте.'):window.RFDialog.t('Не учитывать при повторном коэффициенте.')))))return;
  if(!same(n,scope)||!same(n,identity())||busy||draft)return;
  const requestId=crypto.randomUUID?.()||'direct_'+Date.now()+'_'+Math.random().toString(36).slice(2);

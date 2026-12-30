@@ -13,8 +13,7 @@ function classify(node){
  if(id==='guildScheduleHome'||id==='rfHelpTeams')return 'rfPortalHomeEvents';
  if(['homeReviewNotice','homeAuctionWins','homeActiveAuctions','homeNotifications','rfCommunityAdHomeRail'].includes(id))return 'rfPortalHomeRail';
  if(id==='rfPortalShortcuts')return 'rfPortalHomeFeatures';
- if(id==='rfPortalRewardCarousel')return 'rfPortalHomeRewards';
- if(id==='weeklyHomePanel')return 'rfPortalHomeWeekly';
+ if(id==='rfPortalRewardCarousel')return 'rfPortalHomePrimary';
  if(node.classList?.contains('guild-home-identity'))return 'rfPortalHomePrimary';
  if(node.classList?.contains('guild-title'))return 'rfPortalHomeIntro';
  return 'rfPortalHomeExtras';

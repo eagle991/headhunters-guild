@@ -1,0 +1,9 @@
+#dashboard .rf-universal-event-policy{display:grid;gap:8px;min-width:0;margin:6px 0;padding:8px;border:1px solid #45617b;border-radius:4px}
+#dashboard .rf-universal-event-policy[hidden],#dashboard .rf-universal-event-policy [hidden]{display:none!important}
+#dashboard .rf-universal-event-policy label{display:grid;gap:5px;min-width:0}
+#dashboard .rf-universal-event-policy select,#dashboard .rf-universal-event-policy input:not([type=checkbox]){width:100%;min-width:0}
+#dashboard .rf-universal-event-policy .rf-universal-event-check{display:flex;align-items:center;gap:7px;overflow-wrap:anywhere}
+#dashboard .rf-universal-event-check input{flex:0 0 auto;width:auto}
+#dashboard .rf-universal-event-badge{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0;max-width:100%;font-size:11px;line-height:1.35;overflow-wrap:anywhere;white-space:normal;margin:2px 3px}
+#dashboard .rf-universal-event-kind{color:#b6defb;border:1px solid #456f97;border-radius:4px;padding:2px 5px}
+#dashboard .rf-universal-event-optional,#dashboard .rf-completed-optional{color:#ffd18d;font-size:11px}

@@ -20,7 +20,7 @@ function showPreview(p){
  (window.RFLocale?window.RFLocale.setText($('raidCorrectionConfirm'),context.pending?'Завершить сохранение':'Подтвердить исправление'):$('raidCorrectionConfirm').textContent=context.pending?'Завершить сохранение':'Подтвердить исправление');$('raidCorrectionConfirm').disabled=busy||p.canApply===false;
 }
 function render(x){
- context=x;rfUiParts($('raidCorrectionTitle'),[['ui','Исправление состава: '],['raw',x.name]]);$('raidCorrectionEditor').hidden=!!x.pending;
+ context=x;if(x.dkpCorrectionAllowed===false){$('raidCorrectionMode').value='attendance';$('raidCorrectionMode').disabled=true}rfUiParts($('raidCorrectionTitle'),[['ui','Исправление состава: '],['raw',x.name]]);$('raidCorrectionEditor').hidden=!!x.pending;
  if(x.pending){showPreview({...x.pending,canApply:true});return}
  (window.RFLocale?window.RFLocale.setText($('raidCorrectionSnapshot'),x.snapshotKnown?'Список зафиксирован на момент отправки рейда.':'Исторического снимка состава нет. Доступны только ранее подтверждённые участники.'):$('raidCorrectionSnapshot').textContent=x.snapshotKnown?'Список зафиксирован на момент отправки рейда.':'Исторического снимка состава нет. Доступны только ранее подтверждённые участники.');
  const root=$('raidCorrectionMembers');root.replaceChildren();boxes.clear();for(const m of x.candidates){const label=el('label',undefined,'raid-correction-member'),b=el('input');b.type='checkbox';b.checked=x.before.includes(m.userId);b.setAttribute('aria-label',m.nickname);b.onchange=invalidate;boxes.set(m.userId,b);label.append(b,rfUiParts(el('span'),[['raw',m.nickname],['ui',' · начислено '],['raw',fmt(m.creditedDkp)+' DKP']]));root.append(label)}
@@ -29,7 +29,7 @@ async function request(action,data={}){
  const n=scope,id=event?.id,r=++rev;busy=true;for(const b of boxes.values())b.disabled=true;$('raidCorrectionMode').disabled=true;$('raidCorrectionReason').disabled=true;$('raidCorrectionPreview').disabled=true;$('raidCorrectionConfirm').disabled=true;
  try{const x=await api(action,{token:token(),guildId:n.gid,eventId:id,...data});if(r!==rev||!active()||x.guildId!==n.gid)return null;return x}
  catch(e){if(r===rev&&active())status(errors[e.code]||'Не удалось подтвердить результат. Откройте рейд заново: незавершённое исправление можно продолжить.',true);return null}
- finally{if(r===rev){busy=false;for(const b of boxes.values())b.disabled=false;$('raidCorrectionMode').disabled=false;$('raidCorrectionReason').disabled=false;$('raidCorrectionPreview').disabled=false;$('raidCorrectionConfirm').disabled=!preview||preview.canApply===false}}
+ finally{if(r===rev){busy=false;for(const b of boxes.values())b.disabled=false;$('raidCorrectionMode').disabled=context?.dkpCorrectionAllowed===false;$('raidCorrectionReason').disabled=false;$('raidCorrectionPreview').disabled=false;$('raidCorrectionConfirm').disabled=!preview||preview.canApply===false}}
 }
 window.RFOpenRaidCorrection=async r=>{const n=identity();if(!n||!r?.canCorrect)return;reset();scope=n;event=r;modal.showModal();status('Загружаем исторический состав…');const x=await request('raidCorrectionPreview');if(x){render(x.context);status('')}};
 $('raidCorrectionMode').onchange=invalidate;$('raidCorrectionReason').oninput=invalidate;
