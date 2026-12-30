@@ -866,7 +866,7 @@ $('sessionRetry').onclick=init;
 $('sessionBack').onclick=()=>{clearLocal();showAuth()};
 // The previous implementation may have installed a PWA service worker on this exact scope.
 // Updating the old worker removes only its own prefixed caches; no new PWA is installed.
-if(!config.demo&&'serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>{const scope=new URL('./',location.href).href;for(const r of rs)if(r.scope===scope&&[r.active,r.waiting,r.installing].some(w=>w&&new URL(w.scriptURL).pathname.endsWith('/sw.js')))r.update().catch(()=>{})}).catch(()=>{})}
+if(!config.demo){(()=>{let sw;try{sw=navigator.serviceWorker}catch(e){if(e?.name==='SecurityError')return;throw e;}if(!sw)return;sw.getRegistrations().then(rs=>{const scope=new URL('./',location.href).href;for(const r of rs)if(r.scope===scope&&[r.active,r.waiting,r.installing].some(w=>w&&new URL(w.scriptURL).pathname.endsWith('/sw.js')))r.update().catch(()=>{})}).catch(()=>{})})()}
 // Stage 2: authenticated guild actions. All authorization stays on the server.
 const guildErrors={INVALID_TRANSFER:'Передача не выполнена: проверьте точный позывной и принадлежность игрока к гильдии.',INVALID_GUILD:'Проверьте название (2–40 символов) и описание (до 500 символов).',GUILD_TAKEN:'Гильдия с таким названием уже существует.',IN_GUILD:'Игрок уже состоит в гильдии.',PENDING_GUILD:'Сначала отзовите текущую заявку.',GUILD_NOT_FOUND:'Гильдия больше недоступна.',NO_APPLICATION:'Заявка уже обработана. Обновите список.',FORBIDDEN:'Только глава этой гильдии может рассматривать заявки.'};
 let guildBusy=false,guildRevision=0,guildData=null,guildGrant=null,guildGrantFlight=null;
