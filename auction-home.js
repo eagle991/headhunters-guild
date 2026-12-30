@@ -8,21 +8,22 @@ const visible=()=>!$('dashboard').hidden&&!document.hidden;
 const eligible=()=>visible()&&identity()&&!$('homePanel').hidden;
 const date=t=>{const d=new Date(t);return Number.isFinite(d.getTime())?d.toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК':'—'};
 const money=n=>Number.isFinite(Number(n))?Number(n).toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP':'—';
-function clear(){generation++;scope=null;latest=null;loading=false;expanded=false;lastPoll=0;for(const id of ['homeAuctionMine','homeAuctionPending'])$(id).replaceChildren();for(const id of ['homeAuctionWins','homeAuctionDelivery','homeAuctionBadge','homeAuctionMore'])$(id).hidden=true;$('homeAuctionState').textContent='';$('homeAuctionBadge').textContent='';$('homeAuctionPendingCount').textContent='0';$('homeAuctionRefresh').disabled=false}
+function clear(){generation++;scope=null;latest=null;loading=false;expanded=false;lastPoll=0;for(const id of ['homeAuctionMine','homeAuctionPending','homeActiveAuctionRows'])$(id).replaceChildren();for(const id of ['homeAuctionWins','homeAuctionDelivery','homeAuctionBadge','homeAuctionMore','homeActiveAuctions'])$(id).hidden=true;$('homeAuctionState').textContent='';$('homeAuctionBadge').textContent='';$('homeActiveAuctionCount').textContent='';$('homeAuctionPendingCount').textContent='0';$('homeAuctionRefresh').disabled=false}
 function sync(){const n=identity();if(!same(n,scope)){clear();scope=n;if(n){$('homeAuctionWins').hidden=false;if(memo&&same(n,memo.scope)){const at=memo.at;render(memo.data);lastPoll=at;memo.at=at}else memo=null}}return scope}
 function link(id){if(!identity())return;if(typeof window.RFOpenAuctionLot==='function'&&id)window.RFOpenAuctionLot(id);else $('auctionsTab').onclick()}
 function icon(item){return rfEntityIcon(item,'item','home-auction-icon')}
 function card(item,r,pending){
  const root=el('article',undefined,'guild-card home-auction-row'+(pending?' pending':'')),body=el('div',undefined,'home-auction-item');
- const tag=(window.RFLocale?.trackText||((x)=>x))(el('span',pending?'Ожидает выдачи':'Выдан','home-auction-tag'));window.RFLocale?.bindFormat?.(tag,pending?'pending':'delivered');root.append(icon(item));body.append(el('strong',rfItemShort(item)),tag);
+ const tag=(window.RFLocale?.trackText||((x)=>x))(el('span',pending?'Ожидает выдачи':'Выдан','home-auction-tag'));window.RFLocale?.bindFormat?.(tag,pending?'pending':'delivered');root.append(icon(item));const title=el('strong',item?.name||rfItemShort(item));title.title=item?.name||rfItemShort(item);body.append(title,tag,el('strong',money(r.cost),'home-auction-cost'));
  if(pending&&r.nickname){const recipient=el('span','Получатель: '+r.nickname);window.RFLocale?.bindFormat?.(recipient,'recipient',[r.nickname]);body.append(recipient)}
  const detail=(pending?'1 предмет · лот '+String(r.lotId):'Получение №'+(r.awardNumber??'—')+' · '+date(r.confirmedAt))+' · '+money(r.cost);
- const info=el('span',detail,'hint');window.RFLocale?.bindFormat?.(info,pending?'lotDetails':'awardDetails',pending?[String(r.lotId),r.cost]:[r.awardNumber??'—',r.confirmedAt,r.cost]);body.append(info);const b=(window.RFLocale?.trackText||((x)=>x))(el('button','К лоту','compact'));b.type='button';b.onclick=()=>link(r.lotId);const owners=window.RFItemOwnersButton?.(item);if(owners)body.append(owners);root.append(body,b);return root
+ const info=el('span',detail,'hint');window.RFLocale?.bindFormat?.(info,pending?'lotDetails':'awardDetails',pending?[String(r.lotId),r.cost]:[r.awardNumber??'—',r.confirmedAt,r.cost]);const extra=el('details',undefined,'home-auction-extra'),summary=(window.RFLocale?.trackText||((v)=>v))(el('summary','Подробнее'));extra.append(summary,info);body.append(extra);const b=(window.RFLocale?.trackText||((x)=>x))(el('button','К лоту','compact'));b.type='button';b.onclick=()=>link(r.lotId);const owners=window.RFItemOwnersButton?.(item);if(owners)extra.append(owners);root.append(body,b);return root
 }
+function activeLots(x){const host=$('homeActiveAuctionRows'),scopeNow=identity(),serverNow=Number.isFinite(x.serverTime)?x.serverTime:Date.now(),lots=(x.lots||[]).filter(l=>l.status==='open'&&l.endsAt>serverNow).sort((a,b)=>a.endsAt-b.endsAt);host.replaceChildren();$('homeActiveAuctions').hidden=!scopeNow;$('homeActiveAuctionCount').textContent=String(lots.length);for(const l of lots.slice(0,4)){const row=el('article',undefined,'home-active-auction-row'),body=el('div',undefined,'home-active-auction-body'),name=el('strong',l.item?.name||rfItemShort(l.item));name.title=l.item?.name||'';const lead=l.noEligibleWinner===true?null:Object.hasOwn(l,'leader')&&l.correction?l.leader||null:l.leader||(l.bids||[]).filter(b=>!b.excluded).sort((a,b)=>Number(b.priority===true)-Number(a.priority===true)||b.amount-a.amount)[0],amount=lead?.amount??l.minBid,info=rfResidualParts(el('p',undefined,'hint'),[['ui',lead?'Текущая ставка: ':'Начальная ставка: '],['raw',money(amount)]]),time=el('p',date(l.endsAt),'hint');window.RFLocale?.bindFormat?.(time,'date',[l.endsAt,true]);body.append(name,info,time);const b=(window.RFLocale?.trackText||((v)=>v))(el('button','К лоту','compact'));b.type='button';b.onclick=()=>link(l.id);row.append(icon(l.item),body,b);host.append(row)}if(!lots.length)host.append((window.RFLocale?.trackText||((v)=>v))(el('p','Активных аукционов нет.','hint')))}
 function render(x){
- const n=sync();if(!n||!x||x.guildId!==n.gid)return;
+ const n=sync();if(!n||!x||x.guildId!==n.gid||x.role!==n.role)return;
  window.RFHomeDkpAuction?.(x);latest=x;lastPoll=Date.now();memo={scope:n,data:x,at:lastPoll};$('homeAuctionWins').hidden=false;$('homeAuctionState').textContent='';
- const lots=Array.isArray(x.lots)?x.lots:[],byLot=new Map(lots.map(l=>[l.id,l])),history=Array.isArray(x.history)?x.history:[];
+ activeLots(x);const lots=Array.isArray(x.lots)?x.lots:[],byLot=new Map(lots.map(l=>[l.id,l])),history=Array.isArray(x.history)?x.history:[];
  const completed=new Set(history.filter(h=>h.status==='completed').map(h=>h.lotId));
  const pending=lots.filter(l=>l.status==='awaiting_settlement'&&l.settlement?.userId&&!completed.has(l.id)).map(l=>({item:l.item,record:{...l.settlement,lotId:l.id},endsAt:l.endsAt})).sort((a,b)=>a.endsAt-b.endsAt);
  const mine=$('homeAuctionMine');mine.replaceChildren();
@@ -44,7 +45,7 @@ async function load(force=false){
  catch(e){if(rev===generation&&same(n,identity())){if(['FORBIDDEN','NO_GUILD','EXPIRED'].includes(e?.code)){clear()}else{(window.RFLocale?window.RFLocale.setText($('homeAuctionState'),'Не удалось обновить выигрыши. Повторите попытку.'):$('homeAuctionState').textContent='Не удалось обновить выигрыши. Повторите попытку.');lastPoll=Date.now()}}}
  finally{if(rev===generation){loading=false;$('homeAuctionRefresh').disabled=false}}
 }
-$('homeAuctionRefresh').onclick=()=>load(true);$('homeAuctionOpen').onclick=()=>link(null);
+$('homeAuctionRefresh').onclick=()=>load(true);$('homeAuctionOpen').onclick=()=>link(null);$('homeActiveAuctionOpen').onclick=()=>link(null);
 $('homeAuctionMore').onclick=()=>{expanded=!expanded;if(latest){const at=lastPoll;render(latest);lastPoll=at;if(memo)memo.at=at}};
 const priorAuth=showAuth;showAuth=function(...a){memo=null;return priorAuth(...a)};
 const prevClear=clearHome;clearHome=function(...args){clear();return prevClear(...args)};

@@ -11,7 +11,7 @@ function classify(node){
  const id=node.id||'';
  if(id==='homeNoGuild')return 'rfPortalHomeNotice';
  if(id==='guildScheduleHome'||id==='rfHelpTeams')return 'rfPortalHomeEvents';
- if(id==='homeReviewNotice'||id==='homeAuctionWins'||id==='rfCommunityAdHomeRail')return 'rfPortalHomeRail';
+ if(['homeReviewNotice','homeAuctionWins','homeActiveAuctions','homeNotifications','rfCommunityAdHomeRail'].includes(id))return 'rfPortalHomeRail';
  if(id==='rfPortalShortcuts')return 'rfPortalHomeFeatures';
  if(id==='rfPortalRewardCarousel')return 'rfPortalHomeRewards';
  if(id==='weeklyHomePanel')return 'rfPortalHomeWeekly';
@@ -38,6 +38,7 @@ function compactCharacter(){
  const overview=$('characterOverviewPane'),custom=$('customStatsPanel'),history=$('customStatsHistory'),prefs=overview?.querySelector(':scope > .character-info-grid');
  if(!overview||!custom||!history||!prefs||characterLower)return;
  const wrap=document.createElement('div'),left=document.createElement('div'),right=document.createElement('div');wrap.id='rfPortalCharacterLower';left.className='rf-portal-character-custom';right.className='rf-portal-character-preferences';wrap.append(left,right);overview.insertBefore(wrap,custom);characterLower=wrap;move(custom,left,'character');move(history,left,'character');move(prefs,right,'character');
+ const identity=$('rfPortalCharacterIdentity'),profession=$('professionOwnPanel');if(identity&&profession)move(profession,identity,'character');
 }
 function compactAlliance(){
  const panel=$('alliancePanel'),invites=$('allianceInvitations'),content=$('allianceContent');
@@ -63,7 +64,7 @@ function mount(){
   const header=dashboard.querySelector(':scope > .panelhead'),actions=header?.querySelector('.dashboard-header-actions'),nav=dashboard.querySelector(':scope > .task-tabs');
   move($('welcome'),$('rfPortalAccountName'),'shell');move(actions,account,'shell');move($('roleMessage'),$('rfPortalAccountRole'),'shell');move(nav,navDock,'shell');account.hidden=false;navDock.hidden=false;mounted=true;root.setAttribute('data-rf-portal-composed','true');
  }
- mountHome();compactGuildHeader();compactAuction();compactCharacter();compactAlliance();compactDkp();compactManagement();nickname();root.setAttribute('data-rf-portal-page',typeof activeDashboardTab==='string'?activeDashboardTab:'home')
+ mountHome();if(typeof activeDashboardTab==='string'&&activeDashboardTab==='home'&&!home.hidden)move($('notifyWins'),$('rfPortalHomeRail'),'homeNotice');else restore('homeNotice');compactGuildHeader();compactAuction();compactCharacter();compactAlliance();compactDkp();compactManagement();nickname();root.setAttribute('data-rf-portal-page',typeof activeDashboardTab==='string'?activeDashboardTab:'home')
 }
 function unmount(){if(!mounted&&!homeMounted)return;restore();restoreGuildHeader();restoreAuction();if(characterLower){characterLower.remove();characterLower=null}if(allianceFlow){allianceFlow.remove();allianceFlow=null}if(managementFlow){managementFlow.remove();managementFlow=null}if(identityNode){identityNode.remove();identityNode=null;nicknameNode=null}root.removeAttribute('data-rf-portal-page');account.hidden=true;navDock.hidden=true;flow.hidden=true;root.removeAttribute('data-rf-portal-composed');mounted=homeMounted=false}
 function sync(){if(admitted())mount();else unmount()}

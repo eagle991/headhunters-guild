@@ -92,7 +92,7 @@ function drawRank(){
 function render(x,n){
  if(!same(n,identity())||!safeView(x,n))return false;
  scope=n;view=x;lastLoad=Date.now();$('customStatsHistory').hidden=!defs().some(d=>!d.builtin||d.status==='archived');applyBaseVisibility();$('customStatsManager').hidden=n.role!=='leader';$('customStatsReviews').hidden=!manager();drawOwn();drawDefinitions();drawRank();const root=$('customStatsReviewRows');root.replaceChildren();
- if(manager()){for(const r of x.pending)root.append(reviewBlock(r));if(!x.pending.length)root.append((window.RFLocale?.trackText||((x)=>x))(el('p','Нет заявок.','hint')))}refreshOverview();window.RFCharacterStatsRefreshMembers?.();renderRanking();return true
+ if(manager()){for(const r of x.pending)root.append(reviewBlock(r));if(!x.pending.length)root.append((window.RFLocale?.trackText||((x)=>x))(el('p','Нет заявок.','hint')))}refreshOverview();window.RFCharacterStatsRefreshMembers?.();window.RFHeaderMetrics?.();renderRanking();return true
 }
 async function load(force=false){
  const n=sync();if(!n||busy||loading||(!force&&view&&(activeDashboardTab==='manage'||Date.now()-lastLoad<180000)))return;

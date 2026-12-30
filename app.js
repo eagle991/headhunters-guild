@@ -985,7 +985,7 @@ async function loadProfile(){
 function profileSetBusy(on){profileBusy=on;for(const b of $('profileForm').querySelectorAll('button,input'))b.disabled=on;$('profileRefresh').disabled=on;$('profileWithdraw').disabled=on;$('profileEditToggle').disabled=on}
 function profileEditing(){
  if(profileBusy||!profileData||profileData.latest?.status==='pending'||window.RFCharacterStatBaseVisible?.()===false)return;
- $('profileForm').hidden=!$('profileForm').hidden;
+ const form=$('profileForm');form.hidden=!form.hidden;$('profileEditToggle').setAttribute('aria-expanded',String(!form.hidden));if(!form.hidden)form.scrollIntoView?.({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
 }
 let zoomLevel=1;
 function setZoom(n){zoomLevel=Math.min(5,Math.max(1,n));$('zoomImage').dataset.zoom=String(zoomLevel);$('zoomLabel').textContent=[100,150,200,300,400][zoomLevel-1]+'%'}
@@ -1106,7 +1106,7 @@ async function decideProfile(id,decision,card){
  try{const r=await api('profileDecide',{token:token(),reviewId:id,decision});if(who!==current)return;resetManagerReads('review');$('reviewsRefresh').disabled=false;await loadProfile();message(r.cleanupPending?'Подтверждено. Очистка снимков повторится.':decision==='approve'?'Данные подтверждены.':'Заявка отклонена. Подтверждённые данные не изменились.',false,'reviewMessage')}
  catch(e){if(who===current){message('Решение не сохранено: '+profileError(e),true,'reviewMessage');for(const [b,wasDisabled] of prev)b.disabled=wasDisabled}}
 }
-$('profileEditToggle').onclick=profileEditing;
+$('profileEditToggle').onclick=profileEditing;if(typeof MutationObserver!=='undefined')new MutationObserver(()=>{$('profileEditToggle').setAttribute('aria-expanded',String(!$('profileForm').hidden))}).observe($('profileForm'),{attributes:true,attributeFilter:['hidden']});
 $('profileRefresh').onclick=()=>{if(!profileBusy){clearProfileFiles();loadProfile()}};
 $('statsFile').onchange=()=>selectScreenshot('stats');$('hudFile').onchange=()=>selectScreenshot('hud');
 $('profileForm').onsubmit=submitProfile;
