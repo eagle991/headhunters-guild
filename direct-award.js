@@ -32,7 +32,7 @@ function controls(){
  for(const id of refreshIds)$(id).disabled=busy||loading;
  $('directAwardSubmit').disabled=busy||!view||!manager(scope?.role)||(!draft&&(!m||!i||cost===null||cost>m.available));
  (window.RFLocale?window.RFLocale.setText($('directAwardSubmit'),draft?'Повторить запрос без новой выдачи':'Подтвердить выдачу'):$('directAwardSubmit').textContent=draft?'Повторить запрос без новой выдачи':'Подтвердить выдачу');
- const box=$('directAwardItemDetails');box.replaceChildren();if(i)box.append(rfEntityTitle(itemName(i),i));
+ const box=$('directAwardItemDetails');box.replaceChildren();rfBindEntityPreview($('directAwardItem'),id=>view?.items?.find(x=>String(x.id)===id));
  const s=i?.suggestion;
  $('directAwardSuggestion').textContent=s?.samples?'Ориентир по '+s.samples+' завершённым аукционам этого предмета: медианная выигравшая ставка '+money(s.median)+' · диапазон '+money(s.min)+'—'+money(s.max)+(s.medianPaid!=null?' · медианная фактическая оплата '+money(s.medianPaid):'')+'. Стоимость вручную не меняется.':'Для этого предмета пока нет истории завершённых аукционов.';
  $('directAwardBalance').textContent=m?'Баланс '+money(m.balance)+' · резерв '+money(m.reserved)+' · доступно '+money(m.available)+(cost!==null?' · после оплаты '+money(m.available-cost):''):'Выберите получателя.';

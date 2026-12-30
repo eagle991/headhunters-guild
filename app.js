@@ -1507,6 +1507,7 @@ function gearAutoSync(){const n=gearAutoIdentity();if(!gearAutoSame(n,gearAutoSc
 function gearAutoPaint(key,done=false){
  const u=gearAutoUI.get(key);if(!u)return;
  const d=gearAutoDrafts.get(key),state=d?.state;
+ if(window.RFEquipmentReviewPaint?.(u,key,d,done))return;
  (window.RFLocale?window.RFLocale.setText(u.status,done?'Сохранено':state==='invalid'?'Введите заточку от 0 до 999 целым числом.':state==='error'?'Не сохранено. Повторите попытку.':state==='saving'?'Сохраняем…':d?'Ожидает сохранения…':'Сохраняется автоматически'):u.status.textContent=done?'Сохранено':state==='invalid'?'Введите заточку от 0 до 999 целым числом.':state==='error'?'Не сохранено. Повторите попытку.':state==='saving'?'Сохраняем…':d?'Ожидает сохранения…':'Сохраняется автоматически');
  u.status.classList.toggle('error',state==='error'||state==='invalid');u.retry.hidden=state!=='error';
 }
@@ -1519,7 +1520,7 @@ async function gearAutoPump(){
  const d=[...gearAutoDrafts.values()].find(x=>x.state==='ready');if(!d)return;
  if(catalogBusy){gearAutoSchedule(80);return}
  const epoch=gearAutoEpoch,scope=gearAutoScope;gearAutoRunning=true;d.state='saving';gearAutoPaint(d.key);
- let ok=false;try{ok=await catalogMutate('guildEquipmentSave',d.payload,'Экипировка сохранена.')}catch{}
+ let ok=false;try{ok=await catalogMutate('guildEquipmentSave',d.payload,'Статус изменения экипировки обновлён.')}catch{}
  if(epoch!==gearAutoEpoch||!gearAutoSame(scope,gearAutoIdentity()))return;
  gearAutoRunning=false;
  if(gearAutoDrafts.get(d.key)===d){if(ok){gearAutoDrafts.delete(d.key);gearAutoPaint(d.key,true)}else{d.state='error';gearAutoPaint(d.key)}}
@@ -1529,7 +1530,7 @@ function gearAutoChange(key,select,upgrade,delay){
  if(!gearAutoSync())return;const old=gearAutoDrafts.get(key);if(old?.timer!=null)clearTimeout(old.timer);
  const v=select.value,status=['unknown','empty'].includes(v)?v:'equipped',raw=upgrade.value;
  const valid=upgrade.disabled||raw===''||(upgrade.checkValidity()&&Number.isInteger(Number(raw))&&Number(raw)>=0&&Number(raw)<=999);
- const d={key,value:v,rawUpgrade:raw,payload:valid?{slot:key,status,itemId:v,upgrade:upgrade.disabled||raw===''?null:Number(raw)}:null,state:valid?(delay?'waiting':'ready'):'invalid',timer:null};
+ const d={key,value:v,rawUpgrade:raw,payload:valid?{slot:key,status,itemId:v,upgrade:upgrade.disabled||raw===''?null:Number(raw),requestKey:window.RFEquipmentReviewRequestKey?.()}:null,state:valid?(delay?'waiting':'ready'):'invalid',timer:null};
  gearAutoDrafts.set(key,d);gearAutoPaint(key);
  if(!valid)return;
  if(delay){const epoch=gearAutoEpoch;d.timer=setTimeout(()=>{if(epoch!==gearAutoEpoch||gearAutoDrafts.get(key)!==d)return;d.timer=null;d.state='ready';gearAutoSchedule()},delay)}
@@ -1538,6 +1539,7 @@ function gearAutoChange(key,select,upgrade,delay){
 function gearAutoBlur(key){const d=gearAutoDrafts.get(key);if(d?.state==='waiting'){if(d.timer!==null)clearTimeout(d.timer);d.timer=null;d.state='ready';gearAutoSchedule()}}
 function gearAutoAttach(key,select,upgrade,sourceColor,data){
  const attached=gearAutoSync(),epoch=gearAutoEpoch,alive=()=>epoch===gearAutoEpoch&&gearAutoSame(attached,gearAutoIdentity())&&gearAutoUI.get(key)?.status===status;const draft=gearAutoDrafts.get(key),status=el('p',undefined,'hint gear-autosave-status'),retry=(window.RFLocale?.trackText||((x)=>x))(el('button','Повторить сохранение','compact gear-autosave-retry'));status.setAttribute('role','status');status.setAttribute('aria-live','polite');retry.type='button';retry.hidden=true;
+ if(!draft)window.RFEquipmentReviewApplyPending?.(key,select,upgrade,data);
  if(draft){if(![...select.children].some(o=>o.value===draft.value)){const o=(window.RFLocale?.trackText||((x)=>x))(eqOption(draft.value,'Выбранный предмет недоступен'));o.disabled=true;select.append(o)}select.value=draft.value;upgrade.value=draft.rawUpgrade}
  const updateVisual=()=>{upgrade.disabled=['unknown','empty'].includes(select.value);if(upgrade.disabled)upgrade.value='';gearSourceColor(sourceColor,data.items.find(x=>x.id===select.value))};updateVisual();
  gearAutoUI.set(key,{status,retry});
@@ -1643,7 +1645,7 @@ function gearGridRender(list,data,own,editable=false){
   if(pick?.item&&!items.some(x=>x.id===pick.item.id)){const x=eqOption(pick.item.id,rfItemShort(pick.item,null,data.items)+' · архив');x.disabled=true;select.append(x)}
   select.value=pick?.item?.id||pick?.status||'unknown';upgrade.value=pick?.upgrade??'';upgrade.disabled=['unknown','empty'].includes(select.value);
   const sourceColor=el('p',undefined,'hint gear-source-color'),saveUI=gearAutoAttach(slot.key,select,upgrade,sourceColor,data);
-  const refresh=()=>paint(tile,slot,select.value,upgrade.value,pick,gearAutoDrafts.get(slot.key)?.state);
+  const refresh=()=>{const draft=gearAutoDrafts.get(slot.key),moderated=!!data.equipmentReview;if(moderated){const pending=window.RFEquipmentReviewFind?.(data,slot.key);paint(tile,slot,pick?.item?.id||pick?.status||'unknown',pick?.upgrade,pick,draft?.state||null);if(!draft&&pending?.status==='pending'){const label=pending.stale?'Заявка требует обновления':'Ожидает подтверждения';tile.append((window.RFLocale?.trackText||((x)=>x))(el('span',label,'rf-gear-queue')));tile.setAttribute('aria-label',(tile.getAttribute('aria-label')||'')+' · '+(window.RFLocale?.translate?.(label)||label))}}else paint(tile,slot,select.value,upgrade.value,pick,draft?.state)};
   const change=select.onchange,input=upgrade.oninput;select.onchange=()=>{change();refresh()};upgrade.oninput=()=>{input();refresh()};
   const sl=(window.RFLocale?.trackText||((x)=>x))(el('label','Предмет')),ul=(window.RFLocale?.trackText||((x)=>x))(el('label','Заточка (необязательно)'));sl.append(select);ul.append(upgrade);rfBindEntityPreview(select,id=>getItem(id)||(pick?.item?.id===id?pick.item:null));
   panel.append(title,sl,sourceColor,ul,...saveUI,dismiss);editor.append(panel);panels.set(slot.key,panel);tiles.set(slot.key,tile);gearGridTiles.set(slot.key,refresh);

@@ -3408,3 +3408,27 @@ tr.rf-inline-edit-row form{position:sticky;left:.4rem;width:min(100%,calc(100vw 
 
 :root[data-rf-portal-layout="portal"] #rfPortalCharacterIdentity #professionOwnForm>label{min-height:31px;display:flex;align-items:center}
 
+
+/* Source: player-catalog-tabs.css */
+/* Guild catalog navigation is scoped to the ordinary Items tab. */
+:is(#guildGearCatalogDetails,#auctionCatalogDetails) .rf-player-catalog-controls{display:grid;gap:8px;margin:12px 0;min-width:0}
+:is(#guildGearCatalogDetails,#auctionCatalogDetails) .rf-player-catalog-controls>[hidden]{display:none!important}
+:is(#guildGearCatalogDetails,#auctionCatalogDetails) .rf-player-catalog-tabs{display:grid;gap:6px;min-width:0}
+:is(#guildGearCatalogDetails,#auctionCatalogDetails) .rf-category-tab-row{display:flex;flex-wrap:wrap;gap:6px;min-width:0;align-items:center}
+:is(#guildGearCatalogDetails,#auctionCatalogDetails) .rf-category-tab{width:auto;max-width:100%;margin:0;padding:7px 12px;min-height:36px;font-size:.86rem;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+:is(#guildGearCatalogDetails,#auctionCatalogDetails) .rf-category-tab[aria-pressed=true]{border-color:var(--rf-portal-gold,var(--accent,#dcb874));box-shadow:inset 0 -2px var(--rf-portal-gold,var(--accent,#dcb874));font-weight:700}
+:is(#guildGearCatalogDetails,#auctionCatalogDetails) .rf-category-subtabs{padding-inline-start:8px;border-inline-start:2px solid var(--border,#7777)}
+:is(#guildGearCatalogDetails,#auctionCatalogDetails) .rf-player-catalog-search{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+:is(#guildGearCatalogDetails,#auctionCatalogDetails) .rf-player-catalog-search>label{margin:0}
+:is(#guildGearCatalogDetails,#auctionCatalogDetails) .rf-player-catalog-search>input{flex:1 1 200px;min-width:min(100%,160px);max-width:360px;width:auto;margin:0;padding:8px 10px}
+:is(#guildGearCatalogDetails,#auctionCatalogDetails) .rf-player-catalog-search>.hint{margin:0}
+@media(max-width:600px){:is(#guildGearCatalogDetails,#auctionCatalogDetails) .rf-category-tab{min-height:44px;padding:7px 10px}:is(#guildGearCatalogDetails,#auctionCatalogDetails) .rf-player-catalog-search>input{max-width:100%}}
+/* Every category/item pair keeps its original select, with one icon on the left. */
+#dashboard .rf-roll-category-fields>.rf-roll-item-picker{display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto auto;gap:3px 6px;min-width:0;align-items:center}
+#dashboard .rf-roll-item-picker>.rf-roll-item-label{grid-column:1/-1;grid-row:1}
+#dashboard .rf-roll-item-picker>select{grid-column:2;grid-row:2;margin:0;min-width:0;width:100%}
+#dashboard .rf-roll-item-picker:not(:has(>.rf-roll-item-icon:not([hidden])))>select{grid-column:1/-1}
+#dashboard .rf-roll-item-picker>.rf-roll-item-icon{grid-column:1;grid-row:2;display:flex;margin:0;gap:0;align-items:center;justify-content:center;min-width:0;max-width:36px}
+#dashboard .rf-roll-item-picker>.rf-roll-item-icon[hidden],#dashboard #directAwardItemDetails[hidden]{display:none!important}
+#dashboard .rf-roll-item-picker>.rf-roll-item-icon>.catalog-icon{box-sizing:border-box;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;max-width:36px!important;max-height:36px!important;object-fit:contain;flex:0 0 36px!important}
+

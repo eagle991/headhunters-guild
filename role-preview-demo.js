@@ -25,9 +25,14 @@ item.baseDkp=125.5;item.categoryId='demo-cat-torso';item.categoryPath='Брон�
 item.interested=roster.slice(0,2).map(m=>({userId:m.userId,nickname:m.nickname}));item.interestedCount=item.interested.length;item.wantedByMe=item.interested.some(m=>m.userId===meId);
 const skill={id:'demo-skill',name:'Демо-умение',type:'active',description:'Навык для примера.',status:'active'};
 const profession={id:'demo-profession',name:'Гладиатор',status:'active'};
+skill.scope={mode:'common',professionIds:[]};
 const catalog={guildId:g.id,role,categories:[{id:'demo-cat-armor',name:'Броня',parentId:null,status:'active',effectiveStatus:'active',depth:1,path:'Броня'},{id:'demo-cat-torso',name:'Торс',parentId:'demo-cat-armor',status:'active',effectiveStatus:'active',depth:2,path:'Броня / Торс'}],colors:[],tierColors:[],wishlistMembers:roster.map(m=>({userId:m.userId,nickname:m.nickname,wantedItemIds:item.interested.some(i=>i.userId===m.userId)?[item.id]:[]})),items:[item],skills:[skill],own:role==='leader'?[skill.id]:[],members:roster.map((m,i)=>({...m,have:i % 2===0?[skill.id]:[]})),professions:[profession],ownProfession:profession,
  auction:{mode:'threshold',period:'week',minimum:70},eligibility:{from:'2026-12-01',to:'2026-12-07',events:5,rows:roster.map((m,i)=>({...m,percent:i?80:100,eligible:true,present:i?4:5,absent:i?1:0,unknown:0,notInRoster:0}))},
  equipment:{slots:[{key:'торс',label:'Торс'}],rows:roster.map((m,i)=>({...m,slots:[{key:'торс',label:'Торс',status:i%2?'empty':'equipped',item:i%2?null:item,upgrade:i%2?null:7}]})),controls:{excludeSame:false,priorityEnabled:false,multiplierEnabled:true},reports:[{itemId:item.id,priority:[],rows:roster.map((m,i)=>({...m,status:i%2?'missing':'same',item:i%2?null:item,upgrade:i%2?null:7,tierRelation:i%2?'unknown':'equal',strengthRelation:'unknown',categoryPath:i%2?'':'Броня / Торс',nextMultiplier:1,completedAwards:0}))}]}};
+// Synthetic review previews: the ordinary member sees their pending removal; only leader sees queue.
+catalog.ownApplicableSkills=[skill.id];catalog.own=[skill.id];catalog.members=catalog.members.map(m=>({...m,applicableSkills:[skill.id]}));
+const demoSkillRequest={id:'demo-skill-review',revision:'demo-skill-review-rev',userId:meId,skillId:skill.id,skillName:skill.name,nickname:me.nickname,have:false,confirmed:true,status:'pending',at:Date.now()-60000};
+catalog.skillReviews={own:isGuest?[]:[demoSkillRequest],queue:role==='leader'?[{...demoSkillRequest,userId:roster[2].userId,nickname:roster[2].nickname,have:true,confirmed:false}]:[],canReview:role==='leader'};
 // DEMO ONLY: illustrative scale and rows; real guilds begin disabled.
 catalog.equipmentRating={config:{enabled:true,tierPoints:Object.fromEntries(Array.from({length:15},(_,i)=>['T'+(i+1),i===3?100:null])),upgradePoints:2,colorEnabled:false,colorPoints:{}},rows:catalog.equipment.rows.map(r=>{const s=r.slots[0],n=s.status==='equipped'?100+2*s.upgrade:0;return {userId:r.userId,nickname:r.nickname,complete:true,score:n,knownSubtotal:n,rank:n?1:3,unknownSlots:0,slotCount:1,details:[{...s,tierPoints:s.item?100:null,upgradePoints:s.item?2*s.upgrade:null,colorPoints:null,color:null,points:n,knownSubtotal:n,complete:true,missing:[]}]}}).sort((a,b)=>b.score-a.score)};
 
@@ -43,6 +48,13 @@ if(query.get('inventory')==='full'){
  catalog.equipmentRating={config:catalog.equipmentRating.config,rows:catalog.equipment.rows.map(m=>{const details=m.slots.map(p=>{const known=p.status!=='unknown',n=p.status==='equipped'?100+2*p.upgrade:0;return {...p,tierPoints:p.item?100:null,upgradePoints:p.item?2*p.upgrade:null,colorPoints:null,color:null,points:known?n:null,knownSubtotal:n,complete:known,missing:known?[]:['slot']}}),complete=details.every(x=>x.complete),knownSubtotal=details.reduce((n,x)=>n+x.knownSubtotal,0);return {userId:m.userId,nickname:m.nickname,complete,score:complete?knownSubtotal:null,knownSubtotal,rank:complete?(knownSubtotal?1:3):null,unknownSlots:details.filter(x=>!x.complete).length,slotCount:details.length,details}}).sort((a,b)=>Number(b.complete)-Number(a.complete)||(b.score||0)-(a.score||0))};
 }
 
+// Local synthetic category hierarchy and archive boundaries for player-catalog QA.
+if(query.get('catalogTabs')==='1'){
+ const add=(id,name,parentId,path,status='active')=>catalog.categories.push({id,name,parentId,path,status,effectiveStatus:status,depth:path.split(' / ').length});
+ add('demo-cat-weapon','Оружие',null,'Оружие');add('demo-cat-rifle','Винтовки','demo-cat-weapon','Оружие / Винтовки');add('demo-cat-heavy','Тяжёлые','demo-cat-rifle','Оружие / Винтовки / Тяжёлые');add('demo-cat-retired','Старые вещи',null,'Старые вещи','archived');
+ const examples=[['a','ДЕМО · Винтовка','demo-cat-rifle','Оружие / Винтовки','active'],['b','ДЕМО · Тяжёлая винтовка','demo-cat-heavy','Оружие / Винтовки / Тяжёлые','active'],['c','ДЕМО · Нераспределённый материал',null,'','active'],['d','ДЕМО · Архивный предмет','demo-cat-torso','Броня / Торс','archived'],['e','ДЕМО · Предмет в старом разделе','demo-cat-retired','Старые вещи','active']];
+ for(const [id,name,categoryId,categoryPath,status] of examples)catalog.items.push({id:'demo-tabs-'+id,name,categoryId,categoryPath,status,tier:'T4',interested:[]});
+}
 // DEMO ONLY: sample skills across two distinct classes and explicit unknown.
 const demoOtherProfession={id:'demo-profession-other',name:'ДЕМО · другой класс',status:'active'};
 catalog.professions.push(demoOtherProfession);

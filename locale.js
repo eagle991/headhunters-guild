@@ -76,14 +76,14 @@ const notificationPrefixes={
  win:['Вы выиграли: ','You won: ','Du hast gewonnen: ','Vous avez gagné : '],
  delivery:['Предмет выдан: ','Item delivered: ','Gegenstand vergeben: ','Objet attribué : '],
 };
-const reviewTitles=new Set(['Новая заявка: характеристики','Новая заявка: дополнительные характеристики','Новая заявка: рейд','Новая заявка на вступление']);
+const reviewTitles=new Set(['Новая заявка: характеристики','Новая заявка: дополнительные характеристики','Новая заявка: рейд','Новая заявка на вступление','Новая заявка: навык','Новая заявка: экипировка']);
 const langIndex=()=>active==='ru'?0:idx[active]+1;
 function word(x){return x[langIndex()]}
 function template(key,a){const row=msg[key];return row?word(row).replace(/\{(\d+)\}/g,(m,i)=>String(a[+i]??'')):''}
 function date(ms,compact=false){const n=new Date(ms);if(!Number.isFinite(n.getTime()))return '—';const opts=compact?{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}:{timeZone:'Europe/Moscow'};return template('dateMsk',[n.toLocaleString(tags[active],opts)])}
 function money(n){return Number.isFinite(Number(n))?Number(n).toLocaleString(tags[active],{maximumFractionDigits:2})+' DKP':'—'}
 function repeat(type,interval){return template(({days:'repeatDays',weeks:'repeatWeeks',months:'repeatMonths'})[type]||'once',[interval])}
-function notifyTitle(type,title){const row=notificationPrefixes[type];if(row&&typeof title==='string'&&title.startsWith(row[0]))return word(row)+title.slice(row[0].length);if(type==='review'&&reviewTitles.has(title))return translate(title);return title}
+function notifyTitle(type,title){const row=notificationPrefixes[type];if(row&&typeof title==='string'&&title.startsWith(row[0]))return word(row)+title.slice(row[0].length);if(type==='review'&&reviewTitles.has(title)||['skillResult','equipmentResult'].includes(type))return translate(title);return title}
 function format(key,a=[]){
  if(key==='literal')return translate(a[0]);
  if(key==='auctionGearStatus'){const status=a[0];return word(status==='same'?['Тот же слот и тир','Same slot and tier','Gleicher Platz und gleiche Stufe','Même emplacement et palier']:status==='different'?['Другой тир','Different tier','Andere Stufe','Autre palier']:status==='missing'?['Слот пуст','Slot empty','Platz leer','Emplacement vide']:['Не указано','Not specified','Nicht angegeben','Non renseigné'])}
