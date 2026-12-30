@@ -82,13 +82,22 @@ async function mutate(action,payload,isDraft){
  finally{if(rev===revision){busy=false;controls()}}
 }
 $('directAwardForm').onsubmit=async e=>{
- e.preventDefault();if(busy||!view||!manager(scope?.role))return;
- if(draft){if(!(await window.RFDialog.ask(window.RFDialog.t('Повторить сохранение прежней выдачи без повторной передачи предмета?'))))return;mutate('guildDirectAwardCreate',{...draft,confirm:true},true);return}
+ e.preventDefault();const n=scope;if(busy||!view||!manager(n?.role)||!same(n,identity()))return;
+ if(draft){
+  // A concurrent read may clear an already-completed draft while confirmation is open.
+  // Never turn that confirmation into a new/empty write or reuse a different account's draft.
+  const attempt=draft;
+  if(!(await window.RFDialog.ask(window.RFDialog.t('Повторить сохранение прежней выдачи без повторной передачи предмета?'))))return;
+  if(!same(n,scope)||!same(n,identity())||busy)return;
+  if(draft!==attempt){if((view?.receipts||[]).some(r=>r.requestId===attempt.requestId))status('Выдача уже сохранена. Повторно ничего не списано.');return}
+  return mutate('guildDirectAwardCreate',{...attempt,confirm:true},true);
+ }
  const m=member(),i=item(),cost=validCost(),countForMultiplier=$('directAwardCount').checked===true;
  if(!m||!i||cost===null||cost>m.available)return;
  if(!(await window.RFDialog.ask(window.RFDialog.t('Подтвердить фактическую выдачу «')+itemName(i)+window.RFDialog.t('» игроку ')+m.nickname+'?\n'+(cost===0?window.RFDialog.t('Бесплатно, DKP не списываются.'):window.RFDialog.t('Списать ровно ')+money(cost)+window.RFDialog.t(', без множителя.'))+'\n'+(countForMultiplier?window.RFDialog.t('Учитывать при повторном коэффициенте.'):window.RFDialog.t('Не учитывать при повторном коэффициенте.')))))return;
+ if(!same(n,scope)||!same(n,identity())||busy||draft)return;
  const requestId=crypto.randomUUID?.()||'direct_'+Date.now()+'_'+Math.random().toString(36).slice(2);
- saveDraft({requestId,userId:m.userId,itemId:i.id,cost,countForMultiplier});mutate('guildDirectAwardCreate',{...draft,confirm:true},true)
+ const attempt={requestId,userId:m.userId,itemId:i.id,cost,countForMultiplier};saveDraft(attempt);return mutate('guildDirectAwardCreate',{...attempt,confirm:true},true)
 };
 for(const id of ['directAwardMember','directAwardItem','directAwardCount'])$(id).onchange=controls;$('directAwardItem').onchange=()=>{if(!draft&&!busy)window.RFBasePriceDirect?.(item());controls()};$('directAwardCost').oninput=controls;
 $('directAwardSearch').oninput=drawHistory;$('directAwardSource').onchange=drawHistory;

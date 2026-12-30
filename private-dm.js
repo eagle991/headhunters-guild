@@ -27,8 +27,8 @@ function setThread(t){if(thread?.scope!==t.scope||thread?.peerId!==t.peerId){rep
 const errorText={DM_UNAVAILABLE:'Этому игроку нельзя написать',DM_NOT_READY:'Сообщения пока не подключены.',DM_CHANGED:'Сообщение изменилось. Обновите переписку.',DM_THREAD_LIMIT:'Достигнут лимит переписки.',DM_CAPACITY:'Хранилище сообщений заполнено.',FORBIDDEN:'Нет доступа к переписке.',RATE:'Слишком много действий, подождите.',DM_INVALID:'Проверьте ник или текст (до 1000 символов).'};
 async function call(a,p={},opts={}){
  const n=scope;if(!n||busy||!same(n,identity()))return false;busy=true;const r=++seq,hadView=!!view,startedAt=Date.now();if(a==='guildDmInbox')lastInboxCheck=startedAt;if((a==='guildDmThread'&&!p.beforeId)||a==='guildDmResolve')lastThreadCheck=startedAt;
- if(!opts.silent)showStatus(a==='guildDmDelete'?'Сохраняем…':'Загрузка…');
- try{const x=await api(a,{token:token(),guildId:n.gid,...p});if(r!==seq||!same(n,identity())||x.guildId!==n.gid)return false;view=x;lastInboxCheck=startedAt;local(bell,'✉ Сообщения',x.unread?' ('+x.unread+')':'');bell.setAttribute('data-unread',String(Math.max(0,Number(x.unread)||0)));bell.title=bell.textContent;if(x.thread){setThread(x.thread);if(!x.thread.beforeId&&((a==='guildDmThread'&&!p.beforeId)||a==='guildDmResolve'||lastThreadCheck===null))lastThreadCheck=startedAt}if(a==='guildDmBlock'||a==='guildDmPreference'){if(typeof CustomEvent!=='undefined')document.dispatchEvent?.(new CustomEvent('rf-dm-privacy-changed'))}if(modal.open&&(!opts.silent||!hadView)){draw();showStatus(a==='guildDmDelete'?'Сообщение удалено':'')}return true}
+ if(!opts.silent)showStatus(['guildDmDelete','guildDmHide'].includes(a)?'Сохраняем…':'Загрузка…');
+ try{const x=await api(a,{token:token(),guildId:n.gid,...p});if(r!==seq||!same(n,identity())||x.guildId!==n.gid)return false;view=x;lastInboxCheck=startedAt;local(bell,'✉ Сообщения',x.unread?' ('+x.unread+')':'');bell.setAttribute('data-unread',String(Math.max(0,Number(x.unread)||0)));bell.title=bell.textContent;if(x.thread){setThread(x.thread);if(['guildDmHide','guildDmDelete'].includes(a)){if(editing?.id===p.messageId){editing=null;draft='';request=null}if(reply===p.messageId){reply=null;request=null}}if(!x.thread.beforeId&&((a==='guildDmThread'&&!p.beforeId)||a==='guildDmResolve'||lastThreadCheck===null))lastThreadCheck=startedAt}if(a==='guildDmBlock'||a==='guildDmPreference'){if(typeof CustomEvent!=='undefined')document.dispatchEvent?.(new CustomEvent('rf-dm-privacy-changed'))}if(modal.open&&(!opts.silent||!hadView)){draw();showStatus(a==='guildDmHide'?'Сообщение удалено только у вас':a==='guildDmDelete'?(p.scope==='dm'?'Сообщение удалено у всех':'Сообщение удалено'):'')}return true}
  catch(e){if(r===seq&&same(n,identity())){if(!opts.silent)showStatus(errorText[e?.code]||'Не удалось выполнить действие. Повторите запрос.');if(e?.code==='FORBIDDEN'&&thread){thread=null;draft='';reply=null;editing=null;request=null;composer=null;composerContext=null;threadRoot.replaceChildren()}}return false}
  finally{if(r===seq)busy=false}
 }
@@ -42,6 +42,8 @@ async function resolve(nick){const n=scope;if(!nick.trim()||!same(n,identity()))
 function open(){if(!sync())return;if(!modal.open){modal.showModal();if(view)draw()}load(false,!view)}
 // Resolve by exact nickname through the existing privacy-checked DM API; never sends a message.
 window.RFCommunityContact=async function(nickname){if(typeof nickname!=='string'||!nickname.trim()||!sync()||window.RFFreeze?.blocked('directChat'))return false;if(busy){showStatus('Загрузка…');return false}if(!modal.open)modal.showModal();await resolve(nickname);return true};
+// Community blocking shares the exact DM mutation, context guard, and current inbox state.
+window.RFCommunityBlock=async function(nickname,blocked){if(typeof nickname!=='string'||!nickname.trim()||typeof blocked!=='boolean'||!sync()||busy)return false;return call('guildDmBlock',{nickname:nickname.trim(),blocked,confirm:true})};
 function draw(){
  if(!view){inboxSignature=null;nickInput=null;nickScope=null;inbox.replaceChildren();return}
  // A thread-only update must not rebuild unchanged inbox controls or discard the nick field.
@@ -64,20 +66,23 @@ function draw(){
  drawThread()
 }
 // Keep the exact conversation and message identity while native confirmation is open.
-function deleteButton(m){
- let deleteRequest=null;const b=button('Удалить',async()=>{
+function deleteButton(m,kind){
+ const personal=kind==='self',direct=thread.scope==='dm',label=personal?'Удалить у себя':direct?'Удалить у всех':'Удалить',action=personal?'guildDmHide':'guildDmDelete';
+ const question=personal?'Удалить сообщение только у себя? У собеседника оно останется.':direct?'Удалить своё сообщение у всех участников переписки?':'Удалить своё сообщение из переписки?';
+ let deleteRequest=null;const b=button(label,async()=>{
   if(confirmingDelete)return;if(busy){showStatus('Загрузка…');return}
-  const n=scope,k=key(),revision=m.revision,context={freezeChanged:false};
-  if(!k||!same(n,identity())||!modal.open||!thread.messages.some(x=>x.id===m.id&&x.own&&!x.deleted&&x.revision===revision))return;
+  const n=scope,k=key(),revision=m.revision,beforeId=thread?.beforeId??null,context={freezeChanged:false};
+  const validMessage=x=>x.id===m.id&&x.revision===revision&&(personal||x.own&&!x.deleted);
+  if(!k||personal&&k.scope!=='dm'||!same(n,identity())||!modal.open||!thread.messages.some(validMessage))return;
   confirmingDelete=context;
   try{
-   if(!(await window.RFDialog.ask(window.RFLocale?.translate('Удалить своё сообщение из переписки?')??'Удалить своё сообщение из переписки?')))return;
-   if(confirmingDelete!==context||!same(n,scope)||!same(n,identity())||!modal.open||thread?.scope!==k.scope||thread?.peerId!==k.peerId)return;
+   if(!(await window.RFDialog.ask(window.RFLocale?.translate(question)??question)))return;
+   if(confirmingDelete!==context||!same(n,scope)||!same(n,identity())||!modal.open||thread?.scope!==k.scope||thread?.peerId!==k.peerId||(thread?.beforeId??null)!==beforeId||!thread?.messages.some(validMessage))return;
    if(busy){showStatus('Загрузка…');return}
    b.disabled=true;b.setAttribute('aria-busy','true');if(window.RFLocale)window.RFLocale.setText(b,'Сохраняем…');else b.textContent='Сохраняем…';
-   await call('guildDmDelete',{...k,messageId:m.id,expectedRevision:revision,requestId:deleteRequest||(deleteRequest=requestId()),confirm:true});
+   await call(action,{...k,...(direct?{beforeId}:{}),messageId:m.id,expectedRevision:revision,requestId:deleteRequest||(deleteRequest=requestId()),confirm:true});
   }finally{
-   if(confirmingDelete===context){confirmingDelete=null;if(context.freezeChanged&&modal.open)drawThread();if(b.isConnected!==false){b.disabled=false;b.removeAttribute?.('aria-busy');if(window.RFLocale)window.RFLocale.setText(b,'Удалить');else b.textContent='Удалить'}}
+   if(confirmingDelete===context){confirmingDelete=null;if(context.freezeChanged&&modal.open)drawThread();if(b.isConnected!==false){b.disabled=false;b.removeAttribute?.('aria-busy');if(window.RFLocale)window.RFLocale.setText(b,label);else b.textContent=label}}
   }
  });return b;
 }
@@ -91,7 +96,7 @@ function drawThread(){
  const frozenNote=window.RFFreeze?.text(flag);if(frozenNote)threadRoot.append(el('p',frozenNote,'rf-freeze-control-note'));const index=new Map(thread.messages.map(m=>[m.id,m]));
  for(const m of thread.messages){const c=el('article',undefined,'guild-card');const time=el('p',new Date(m.at).toLocaleString(window.RFLocale?.language||'ru'),'hint');window.RFLocale?.bindFormat?.(time,'localTimestamp',[m.at]);c.append(m.own?local(el('strong'),'Вы'):el('strong',m.nickname),time);
  if(m.editedAt&&!m.deleted)c.append(local(el('small'),'изменено'));if(m.replyTo){const parent=index.get(m.replyTo);c.append(parent&&!parent.deleted?el('p','↪ '+parent.text.slice(0,120),'hint'):local(el('p',undefined,'hint'),'Сообщение недоступно'))}
- c.append(m.deleted?local(el('p'),'Сообщение удалено'):el('p',m.text));if(!m.deleted){if(thread.canSend)c.append((window.RFLocale?.trackText||((x)=>x))(freezeButton(button('Ответить',()=>{if(freeze)return;editing=null;reply=m.id;request=null;drawThread()}))));if(m.own&&thread.canSend)c.append((window.RFLocale?.trackText||((x)=>x))(freezeButton(button('Изменить',()=>{if(freeze)return;editing={id:m.id,revision:m.revision};reply=null;draft=m.text;request=null;drawThread()}))));if(m.own)c.append((window.RFLocale?.trackText||((x)=>x))(deleteButton(m)))}threadRoot.append(c)}
+ c.append(m.deleted?local(el('p'),'Сообщение удалено'):el('p',m.text));if(!m.deleted){if(thread.canSend)c.append((window.RFLocale?.trackText||((x)=>x))(freezeButton(button('Ответить',()=>{if(freeze)return;editing=null;reply=m.id;request=null;drawThread()}))));if(m.own&&thread.canSend)c.append((window.RFLocale?.trackText||((x)=>x))(freezeButton(button('Изменить',()=>{if(freeze)return;editing={id:m.id,revision:m.revision};reply=null;draft=m.text;request=null;drawThread()}))));if(m.own)c.append((window.RFLocale?.trackText||((x)=>x))(deleteButton(m,'all')))}if(thread.scope==='dm')c.append((window.RFLocale?.trackText||((x)=>x))(deleteButton(m,'self')));threadRoot.append(c)}
  if(!thread.canSend&&!editing)return;const input=el('textarea');input.maxLength=1000;input.rows=4;(window.RFLocale?window.RFLocale.setAttr(input,"placeholder",'Напишите сообщение'):input.placeholder='Напишите сообщение');input.value=draft;input.oninput=()=>{draft=input.value;request=null};composer=input;composerContext={owner:scope,scope:thread.scope,peerId:thread.peerId,beforeId:thread.beforeId};
  if(reply||editing){threadRoot.append((window.RFLocale?.trackText||((x)=>x))(el('p',editing?'Редактирование сообщения':'Ответ на сообщение','hint')),(window.RFLocale?.trackText||((x)=>x))(button('Отменить',()=>{editing=null;reply=null;draft='';request=null;drawThread()})))}
  threadRoot.append(input,(window.RFLocale?.trackText||((x)=>x))(freezeButton(button(editing?'Сохранить изменение':'Отправить',async()=>{if(window.RFFreeze?.blocked(flag))return;

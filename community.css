@@ -32,3 +32,55 @@
 
 .rf-community .rf-community-filter label{margin:0!important;padding:0!important}.rf-community .rf-community-filter>button{margin:0!important;align-self:end;transform:none!important;translate:none!important}
 @media(min-width:701px){.rf-community .rf-community-grid>form.rf-community-editor>h4{min-height:2.5em;margin:0;display:flex;align-items:flex-start}}
+
+/* Ads: whole artwork is a safe clickable area; title overlays an opaque gradient. */
+.rf-community-ad-slot{padding:.45rem!important}
+.rf-community-ad-label{display:block;margin:0 0 .25rem}
+.rf-community-ad-banner{position:relative;display:block;min-width:0;max-width:100%;border-radius:.5rem;overflow:hidden;background:rgba(15,24,39,.7);color:#fff!important}
+.rf-community-ad-banner .rf-community-ad-image{width:100%;max-width:100%;height:auto;max-height:12rem;object-fit:contain;display:block;margin:0 auto}
+.rf-community-ad-banner .rf-community-ad-copy{padding:.7rem .8rem;margin:0!important;line-height:1.35;overflow-wrap:anywhere;white-space:normal;font-weight:650;font-size:clamp(.88rem,1.3vw,1.12rem);color:#fff!important}
+.rf-community-ad-banner.has-image .rf-community-ad-copy{position:absolute;inset:auto 0 0;padding:1.25rem .8rem .7rem;background:linear-gradient(transparent,rgba(0,0,0,.91) 50%);text-shadow:0 1px 3px #000}
+.rf-community-ad-banner.has-image{min-height:6rem}
+.rf-community-ad-slot a.rf-community-ad-banner:focus-visible{outline:2px solid var(--accent,#ccc);outline-offset:-2px}
+.rf-community-guild-ad{border-style:solid;border-color:var(--accent,currentColor)}
+.rf-community-ad-empty{min-height:4rem;padding:.7rem;display:grid;align-content:center;justify-items:center;gap:.3rem;border:1px dashed currentColor;border-radius:.5rem;opacity:.72;text-align:center;overflow-wrap:anywhere}
+.rf-community-ad-draft{min-width:0;display:grid;gap:.3rem}
+.rf-community-ad-draft .rf-community-ad-banner .rf-community-ad-image{max-height:9rem}
+@media(max-width:600px){.rf-community-ad-banner .rf-community-ad-image{max-height:10rem}.rf-community-ad-banner.has-image .rf-community-ad-copy{padding:.65rem .5rem .4rem}.rf-community-ad-banner.has-image{min-height:6.5rem}}
+.rf-community-ad-marking{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .6rem;padding:.2rem .15rem .4rem;line-height:1.35;font-size:.81rem;overflow-wrap:anywhere;word-break:normal}
+.rf-community-ad-badge{border:1px solid currentColor;border-radius:.2rem;padding:.1rem .35rem;font-weight:700}
+.rf-community-ad-erid{font-family:monospace;overflow-wrap:anywhere}
+.rf-community-ad-advertiser{font-weight:600;min-width:0}
+.rf-community-ad-warning{padding:.45rem;border:1px solid #e6a453;border-radius:.35rem;color:#ffc77f;font-size:.86rem}
+.rf-community .rf-community-editor label:has(input[type=checkbox]){display:flex;gap:.5rem;align-items:flex-start}
+.rf-community .rf-community-editor label:has(input[type=checkbox]) input{flex:0 0 auto;margin-top:.25rem}
+.rf-community-ad-marking a{min-height:0!important;padding:.15rem .35rem!important;font-size:inherit!important}
+/* Overlay and artwork share a grid cell so long copy never clips, even at narrow widths. */
+.rf-community-ad-banner.has-image{display:grid;grid-template-columns:minmax(0,1fr)}
+.rf-community-ad-banner.has-image .rf-community-ad-image{grid-area:1/1;align-self:center}
+.rf-community-ad-banner.has-image .rf-community-ad-copy{grid-area:1/1;align-self:end;position:relative;inset:auto;z-index:1}
+
+/* Central site-administration queue; private leader notices reuse existing card styling. */
+.rf-community-mod-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:.75rem}
+.rf-community-mod-card{min-width:0;display:grid;gap:.45rem;overflow-wrap:anywhere;align-content:start}
+.rf-community-mod-card p,.rf-community-mod-card h4{margin:0}
+.rf-community-mod-card textarea{min-width:0;max-width:100%;width:100%;resize:vertical}
+.rf-community-mod-card .rf-community-ad-banner{max-width:100%}
+.rf-community-mod-card label{display:grid;gap:.25rem;min-width:0}
+.rf-community-mod-card .guild-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.rf-community-mod-tab{display:inline-flex!important;align-items:center;gap:.4rem}
+.rf-community-mod-count{display:inline-block;width:max-content;padding:.15rem .4rem;border-radius:.35rem;background:#ab622b;color:#fff;font-weight:700;line-height:1.2}
+.rf-community-mod-field{overflow-wrap:anywhere;word-break:normal}
+
+/* Browse scoped player profiles with compact, responsive side navigation. */
+.rf-community-directory{display:grid;grid-template-columns:minmax(9rem,12rem) minmax(0,1fr);gap:1rem;align-items:start}
+.rf-community-directory-content{min-width:0}
+.rf-community .rf-community-directory-scopes{display:grid;gap:.45rem;min-width:0;align-items:start}
+.rf-community .rf-community-directory-scopes button{min-height:44px;width:100%;margin:0;white-space:normal;overflow-wrap:anywhere}
+.rf-community .rf-community-directory-scopes button[aria-pressed=true]{border-color:var(--accent,currentColor);font-weight:700}
+.rf-community .rf-community-avatar{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;box-sizing:border-box;border-radius:50%;overflow:hidden;border:1px solid var(--border,#7777);background:var(--card,#132639);font-size:1.55rem;line-height:1}
+.rf-community .rf-community-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:850px){.rf-community-directory{grid-template-columns:minmax(0,1fr)}.rf-community .rf-community-directory-scopes{grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}.rf-community .rf-community-directory-scopes>strong{grid-column:1/-1}}
+@media(max-width:360px){.rf-community .rf-community-directory-scopes{grid-template-columns:1fr}}
+
+.rf-community-character-avatar-editor{display:grid;grid-template-columns: minmax(7rem,auto) minmax(0,1fr) max-content;gap:.55rem;align-items:center;margin:.6rem 0}.rf-community-character-avatar-editor[hidden]{display:none!important}.rf-community-character-avatar-editor label{min-width:0}.rf-community-character-avatar-editor input{max-width:100%;margin:0}.rf-community-character-avatar-editor>p{grid-column:1/-1;margin:0}.rf-community-character-avatar{display:flex;align-items:center;gap:.6rem;min-width:0}.rf-community-character-avatar .rf-community-avatar{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;box-sizing:border-box;border-radius:50%;overflow:hidden;border:1px solid var(--border,#7777);background:var(--card,#132639);font-size:1.55rem;line-height:1}.rf-community-character-avatar .rf-community-avatar img{width:100%;height:100%;object-fit:cover;display:block}@media(max-width:600px){.rf-community-character-avatar-editor{grid-template-columns:minmax(0,1fr)}}
