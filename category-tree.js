@@ -63,6 +63,14 @@ function drawItems(only){
  }
 }
 
+// Verify the live management row against the confirmed catalog; invalidate the category cache if a stale node survived.
+window.RFItemDeleteRepaint=id=>{
+ if(!Array.isArray(catalogData?.items)||catalogData.items.some(x=>x.id===id))return false;
+ const rows=()=>[...$('guildItemManagerList').querySelectorAll('tr[data-rf-inline-key]')].filter(n=>n.dataset.rfInlineKey===String(id));
+ if(!data||data.items.some(x=>x.id===id)){draw(catalogData)}
+ else if(rows().length){itemCards.delete('manageCategoryFilter');drawItems('manageCategoryFilter')}
+ return !listVisible('manageCategoryFilter')||rows().length===0;
+};
 function resetTierVariant(){ $('tierColorTier').value='';colorSelect('tierColorValue','','Выберите цвет');$('tierColorDefault').checked=false;rfInlineReset('tierColorForm'); }
 function drawTierVariants(refreshFilter=false){
  const list=$('tierColorRows'),sel=$('tierColorFilter');rfInlineBefore('tierColorForm');list.replaceChildren();if(!data||data.role!=='leader')return;

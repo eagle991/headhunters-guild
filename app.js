@@ -1125,7 +1125,7 @@ function rfInlineSaving(id,run){const form=$(id);if(!form||form.inert)return Pro
 
 // Guild catalogs and an auction placeholder.
 let catalogData=null,catalogGuildId=null,catalogGuildRole=null,catalogRevision=0,catalogBusy=false,catalogRead=null,catalogDirty=false,catalogLastGood=0,catalogItemEdit=null,catalogSkillEdit=null;
-const catalogMessages={ITEM_IN_USE:'Предмет уже связан с экипировкой, заявками или историей добычи. Его можно архивировать, но нельзя удалить.',ITEM_DELETE_CHANGED:'Предмет изменился. Обновите каталог и попробуйте снова.',ITEM_DELETED:'Этот предмет ранее удалён. Создайте новый предмет вручную.',INVALID_MANUAL_ROSTER:'Выберите только действующих участников своей гильдии. Обновите состав.',SKILL_DELETED:'Этот навык ранее удалён. Создайте новый навык вручную, если хотите вернуть его без старых отметок.',NO_GUILD:'Вступите в гильдию, чтобы пользоваться каталогами.',INVALID_ICON:'Неверная иконка. Загрузите другое изображение.',INVALID_CATALOG:'Проверьте название, тип или выбранную запись.',CATALOG_EXISTS:'Такая запись уже существует.',FORBIDDEN:'Недостаточно прав.',RATE:'Слишком много изменений, попробуйте позже.',INVALID_DATE:'Проверьте начальную и конечную дату.'};
+const catalogMessages={ITEM_DELETE_UNCONFIRMED:'Не удалось подтвердить удаление. Обновите каталог и проверьте, остался ли предмет.',ITEM_IN_USE:'Предмет уже связан с экипировкой, заявками или историей добычи. Его можно архивировать, но нельзя удалить.',ITEM_DELETE_CHANGED:'Предмет изменился. Обновите каталог и попробуйте снова.',ITEM_DELETED:'Этот предмет ранее удалён. Создайте новый предмет вручную.',INVALID_MANUAL_ROSTER:'Выберите только действующих участников своей гильдии. Обновите состав.',SKILL_DELETED:'Этот навык ранее удалён. Создайте новый навык вручную, если хотите вернуть его без старых отметок.',NO_GUILD:'Вступите в гильдию, чтобы пользоваться каталогами.',INVALID_ICON:'Неверная иконка. Загрузите другое изображение.',INVALID_CATALOG:'Проверьте название, тип или выбранную запись.',CATALOG_EXISTS:'Такая запись уже существует.',FORBIDDEN:'Недостаточно прав.',RATE:'Слишком много изменений, попробуйте позже.',INVALID_DATE:'Проверьте начальную и конечную дату.'};
 const RF_CATALOG_STATUS_IDS=['catalogOwnState','catalogGuildState','catalogManagerState','catalogAuctionState','catalogItemsState','manageLootState'];
 function catalogStatusTarget(){if(activeDashboardTab==='character')return 'catalogOwnState';if(activeDashboardTab==='guild')return 'catalogGuildState';if(activeDashboardTab==='items')return 'catalogItemsState';if(activeDashboardTab==='auctions')return 'catalogAuctionState';if(activeDashboardTab==='manage')return manageChoice==='catalog'?'catalogManagerState':manageChoice==='loot'?'manageLootState':null;return null}
 function catalogStatus(s,error=false,target=catalogStatusTarget()){if(!s){for(const id of RF_CATALOG_STATUS_IDS)message('',false,id);return}if(RF_CATALOG_STATUS_IDS.includes(target))message(s,error,target)}
@@ -1186,7 +1186,7 @@ async function catalogDeleteItem(item){
    if(!latest||latest.name!==item.name)return {ok:false,message:tr(catalogMessages.ITEM_DELETE_CHANGED)};
    const result={};const ok=await catalogMutate('guildItemDelete',{id:item.id,expectedName:item.name,confirm:true},'Предмет удалён.',undefined,result);
    if(!same())return {ok:false,message:unknown};
-   if(ok&&Array.isArray(catalogData?.items)&&!catalogData.items.some(x=>x.id===item.id)){if(catalogItemEdit===item.id)catalogResetForm('item');return {ok:true,message:item.name+' — '+tr('Предмет удалён.')}}
+   if(ok&&Array.isArray(catalogData?.items)&&!catalogData.items.some(x=>x.id===item.id)&&window.RFItemDeleteRepaint?.(item.id)!==false){if(catalogItemEdit===item.id)catalogResetForm('item');return {ok:true,message:item.name+' — '+tr('Предмет удалён.')}}
    return {ok:false,message:result.code&&catalogMessages[result.code]?tr(catalogMessages[result.code]):unknown};
   }
  });
@@ -1395,7 +1395,20 @@ function catalogAfterWrite(action,who){
 }
 async function catalogMutate(action,payload,success,clearKind,outcome){
  if(catalogBusy||!current||!catalogGuildId)return false;const who=current,id=catalogGuildId,rev=++catalogRevision;catalogBusy=true;const statusTarget=catalogStatusTarget();
- try{const x=await api(action,{...payload,token:token(),guildId:id,compactReports:1});if(who!==current||id!==catalogGuildId||rev!==catalogRevision)return false;catalogBusy=false;if(clearKind)catalogResetForm(clearKind);renderCatalog(x);catalogStatus(success,false,statusTarget);return true}
+ try{let x=await api(action,{...payload,token:token(),guildId:id,compactReports:1});if(who!==current||id!==catalogGuildId||rev!==catalogRevision)return false;
+  if(action==='guildItemDelete'){
+   const validView=v=>v?.guildId===id&&v.role===catalogGuildRole&&Array.isArray(v.items),absent=v=>validView(v)&&!v.items.some(i=>i.id===payload.id);
+   if(x.deletedItemId!==payload.id||!absent(x))throw err('ITEM_DELETE_UNCONFIRMED');
+   // The server has verified its tombstone; immediately paint the returned snapshot, then independently verify once.
+   catalogBusy=false;renderCatalog(x);window.RFItemDeleteRepaint?.(payload.id);catalogBusy=true;
+   const verified=await api('guildCatalog',{token:token(),guildId:id,compactReports:1});
+   if(who!==current||id!==catalogGuildId||rev!==catalogRevision)return false;
+   if(!validView(verified))throw err('FORBIDDEN');
+   catalogBusy=false;renderCatalog(verified);catalogBusy=true;
+   if(!absent(verified))throw err('ITEM_DELETE_UNCONFIRMED');
+   x=verified;
+  }
+  catalogBusy=false;if(clearKind)catalogResetForm(clearKind);if(action!=='guildItemDelete')renderCatalog(x);catalogStatus(success,false,statusTarget);return true}
  catch(e){if(outcome)outcome.code=e?.code;if(who===current&&id===catalogGuildId&&rev===catalogRevision){catalogStatus(catalogMessages[e?.code]||failure(e),true,statusTarget);if(['NO_GUILD','FORBIDDEN'].includes(e?.code)){catalogClear();catalogStatus(catalogMessages[e.code],true,statusTarget)}}return false}
  finally{if(who===current&&id===catalogGuildId&&rev===catalogRevision){catalogBusy=false;if(catalogDirty)loadCatalog(false)}}
 }
