@@ -84,3 +84,21 @@
 @media(max-width:360px){.rf-community .rf-community-directory-scopes{grid-template-columns:1fr}}
 
 .rf-community-character-avatar-editor{display:grid;grid-template-columns: minmax(7rem,auto) minmax(0,1fr) max-content;gap:.55rem;align-items:center;margin:.6rem 0}.rf-community-character-avatar-editor[hidden]{display:none!important}.rf-community-character-avatar-editor label{min-width:0}.rf-community-character-avatar-editor input{max-width:100%;margin:0}.rf-community-character-avatar-editor>p{grid-column:1/-1;margin:0}.rf-community-character-avatar{display:flex;align-items:center;gap:.6rem;min-width:0}.rf-community-character-avatar .rf-community-avatar{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;box-sizing:border-box;border-radius:50%;overflow:hidden;border:1px solid var(--border,#7777);background:var(--card,#132639);font-size:1.55rem;line-height:1}.rf-community-character-avatar .rf-community-avatar img{width:100%;height:100%;object-fit:cover;display:block}@media(max-width:600px){.rf-community-character-avatar-editor{grid-template-columns:minmax(0,1fr)}}
+
+/* Streaming covers: image is a local, bounded preview, not a third-party live embed. */
+.rf-community .rf-stream-tools{display:grid;gap:.55rem;min-width:0;margin:.5rem 0 1rem}
+.rf-community .rf-stream-tools .guild-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin:0}
+.rf-community .rf-stream-tools h4,.rf-community .rf-stream-tools p{margin:0}
+.rf-community .rf-community-stream-row{min-width:0;padding:.6rem;border:1px solid var(--border,#7777);border-radius:8px;display:grid;gap:.5rem;align-content:start}
+.rf-community .rf-community-stream-cover{position:relative;display:grid;place-content:center;justify-items:center;gap:.35rem;aspect-ratio:16/9;min-width:0;width:100%;max-width:100%;border-radius:7px;overflow:hidden;background:linear-gradient(155deg,#1b2840,#101827);color:#e4e9f4;text-decoration:none}
+.rf-community .rf-community-stream-cover:focus-visible{outline:2px solid var(--accent,#dab478)}
+.rf-community .rf-community-stream-cover img,.rf-community .rf-community-card .rf-community-stream-cover img{position:absolute;inset:0;display:block;width:100%!important;height:100%!important;max-width:none;object-fit:contain;aspect-ratio:16/9;flex:none;margin:0}
+.rf-community .rf-stream-play{font-size:clamp(1.6rem,3vw,2.4rem);line-height:1}
+.rf-community .rf-stream-platform{font-size:.9rem}
+.rf-community .rf-stream-title{margin:0;overflow-wrap:anywhere;font-size:1rem}
+.rf-community .rf-stream-meta{display:flex;flex-wrap:wrap;gap:.3rem .6rem;align-items:center;font-size:.86rem}
+.rf-community .rf-stream-status{overflow-wrap:anywhere;min-width:0}
+.rf-community .rf-community-stream-row>a.compact{width:100%;text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.rf-community .rf-stream-editor .rf-community-stream-cover{width:min(100%,320px)}
+.rf-community .rf-stream-editor>button{width:fit-content;max-width:100%}
+@media(max-width:600px){.rf-community .rf-stream-tools .guild-actions>*{width:100%;min-height:44px;flex:1 1 100%}}
