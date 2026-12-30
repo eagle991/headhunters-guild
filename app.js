@@ -789,13 +789,13 @@ function rfPumpTransport(){
 }
 
 async function api(action,payload={}){
- if(!RF_READ_ACTIONS.has(action)){rfReadEpoch++;const who=current;let result,feedback;try{feedback=window.RFActionFeedback?.begin(action,payload,who)}catch{}
+ if(!RF_READ_ACTIONS.has(action)){rfReadEpoch++;const who=current,weeklyWriteGuild=myGuild()?.guildId;let result,feedback;try{feedback=window.RFActionFeedback?.begin(action,payload,who)}catch{}
   try{result=await rfTransport(action,payload,false)}catch(e){try{window.RFActionFeedback?.reject(feedback,e)}catch{}throw e}
-  try{window.RFActionFeedback?.complete(feedback,result)}catch{}if(who===current&&(['raidDecide','raidCorrectionApply','profileDecide','profileSubmit'].includes(action)))window.RFWeeklyChanged?.();if(who===current&&(['auctionBid','auctionConfirm','auctionCancel','auctionCorrectionApply','diceThrow','diceDeliver','diceCancel','diceCorrectionApply','raidCorrectionApply','guildDirectAwardCreate','guildDirectAwardRetry','guildDirectAward','raidLootDistribute'].includes(action)||action==='raidDecide'&&payload.decision==='approve')){invalidateRaidDkp(false);window.RFHomeDkpChanged?.()}catalogAfterWrite(action,who);if(who===current)window.RFMemberDirectoryChanged?.(action);return result}
- const key=JSON.stringify([rfReadEpoch,action,payload]);let pending=RF_READ_INFLIGHT.get(key);
+  try{window.RFActionFeedback?.complete(feedback,result)}catch{}try{if(who===current&&weeklyWriteGuild&&weeklyWriteGuild===myGuild()?.guildId&&(['raidDecide','profileDecide','profileSubmit'].includes(action)))window.RFWeeklyChanged?.(action,payload,result)}catch{}if(who===current&&(['auctionBid','auctionConfirm','auctionCancel','auctionCorrectionApply','diceThrow','diceDeliver','diceCancel','diceCorrectionApply','raidCorrectionApply','guildDirectAwardCreate','guildDirectAwardRetry','guildDirectAward','raidLootDistribute'].includes(action)||action==='raidDecide'&&payload.decision==='approve')){invalidateRaidDkp(false);window.RFHomeDkpChanged?.()}catalogAfterWrite(action,who);if(who===current)window.RFMemberDirectoryChanged?.(action);return result}
+ const weeklyWho=current,weeklyGuild=myGuild()?.guildId;const key=JSON.stringify([rfReadEpoch,action,payload]);let pending=RF_READ_INFLIGHT.get(key);
  if(!pending){pending=rfTransport(action,payload,true);RF_READ_INFLIGHT.set(key,pending);const clear=()=>{if(RF_READ_INFLIGHT.get(key)===pending)RF_READ_INFLIGHT.delete(key)};pending.then(clear,clear)}
  // Independent copies preserve existing callers' object ownership.
- const data=await pending;return JSON.parse(JSON.stringify(data));
+ const data=await pending;try{if(weeklyWho===current&&weeklyGuild&&weeklyGuild===myGuild()?.guildId&&['profileGet','memberDirectory','raidList'].includes(action))window.RFWeeklyObserve?.(action,data)}catch{}return JSON.parse(JSON.stringify(data));
 }
 async function apiRaw(action,payload={}){
  if(!endpoint())throw err('NOT_READY');
@@ -1118,7 +1118,7 @@ async function loadReviewsFetch(entry){
   entry.at=Date.now();entry.backoff=0;list.replaceChildren();if(!r.reviews.length)list.append((window.RFLocale?.trackText||((x)=>x))(el('p','Нет заявок на проверку.','muted')));
   for(const a of r.reviews){
    const card=el('article',undefined,'guild-card'),grid=el('div',undefined,'profile-summary');
-   card.dataset.reviewId=String(a.id);card.append(el('strong',a.nickname),grid);profileGrid(grid,a);const pics=el('div',undefined,'review-images');const actions=el('div',undefined,'guild-actions');
+   card.dataset.reviewId=String(a.id);card.dataset.reviewOwn=String(a.own===true);card.append(el('strong',a.nickname),grid);profileGrid(grid,a);const pics=el('div',undefined,'review-images');const actions=el('div',undefined,'guild-actions');
    const manual=a.evidence==='manual',partial=a.evidence==='partial';const approve=(window.RFLocale?.trackText||((x)=>x))(guildBtn('Подтвердить',async ()=>{if(manual&&!(await window.RFDialog.ask(window.RFDialog.t('Подтвердить характеристики ')+a.nickname+window.RFDialog.t(' без скриншотов? Цифры введены вручную.'))))return;return decideProfile(a.id,'approve',card)}));const reject=(window.RFLocale?.trackText||((x)=>x))(guildBtn('Отклонить',()=>decideProfile(a.id,'reject',card)));
    const selfBlocked=a.own&&entry.role!=='leader';
    const ownLeader=a.own&&entry.role==='leader';
