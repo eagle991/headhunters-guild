@@ -1,0 +1,8 @@
+.rf-support-launcher-strip{flex-wrap:wrap}
+#rfAssistRecovery{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.rf-assist-dialog{width:min(650px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:88vh;overflow:auto;box-sizing:border-box;overflow-wrap:anywhere}
+.rf-assist-dialog .guild-actions,.rf-assist-dialog .guild-title{flex-wrap:wrap}
+.rf-assist-body,.rf-assist-row{display:grid;gap:8px;min-width:0}
+.rf-assist-row{border:1px solid var(--border,#39546b);padding:8px;border-radius:8px}
+.rf-assist-dialog input{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.rf-assist-dialog button{white-space:normal;overflow-wrap:anywhere;max-width:100%;min-width:0}
