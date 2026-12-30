@@ -1,0 +1,9 @@
+#epgpPanel{margin-block:10px}
+.epgp-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.epgp-fields input{width:100%;min-width:0}
+.epgp-ranking,.epgp-participants{display:grid;gap:6px;max-height:24rem;overflow:auto;overscroll-behavior:contain}
+.epgp-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;padding:8px;border:1px solid var(--border,#483b2d);border-radius:8px;overflow-wrap:anywhere}
+.epgp-row strong{min-width:6em;overflow-wrap:anywhere}
+.epgp-values{font-variant-numeric:tabular-nums;color:#ffd18d}
+.epgp-participants label{min-width:0;overflow-wrap:anywhere}
+@media(max-width:480px){.epgp-row{align-items:flex-start;flex-direction:column}.epgp-fields{grid-template-columns:1fr}}
