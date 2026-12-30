@@ -71,6 +71,7 @@ const labels={
 const notificationPrefixes={
  raidNew:['Новое мероприятие: ','New event: ','Neues Ereignis: ','Nouvel événement : '],
  raidSoon:['Скоро мероприятие: ','Upcoming event: ','Baldiges Ereignis: ','Événement imminent : '],
+ raidReminder:['До вашего рейда час: ','Your raid is within an hour: ','Dein Raid beginnt innerhalb einer Stunde: ','Votre raid commence dans moins d’une heure : '],
  outbid:['Вашу ставку перебили: ','You were outbid: ','Du wurdest überboten: ','Votre enchère a été dépassée : '],
  win:['Вы выиграли: ','You won: ','Du hast gewonnen: ','Vous avez gagné : '],
  delivery:['Предмет выдан: ','Item delivered: ','Gegenstand vergeben: ','Objet attribué : '],
