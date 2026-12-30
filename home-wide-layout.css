@@ -152,3 +152,7 @@ html[data-rf-help-hidden] details.rf-context-help[data-rf-help]{display:none!imp
 html[data-rf-home-loot-ready] #rfPortalHomeRail #notifyWins{display:none!important}
 #rfPortalHomeRail .home-auction-source{font-size:11px;min-width:0;color:var(--rfp-muted,#a8bdd1)}
 #rfPortalHomeRail .home-auction-date{flex:1 1 100%;font-size:11px;margin:0}
+
+/* A former winning roll cancelled before delivery is a historical outcome, never an award. */
+#rfPortalHomeRail .home-auction-row.cancelled .home-auction-tag{color:var(--negative,#ff8290)!important}
+#rfPortalHomeRail #homeActiveAuctionMore[hidden]{display:none!important}
