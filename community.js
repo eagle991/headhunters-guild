@@ -11,6 +11,7 @@ const guildAdNodes={};for(const [slot,id] of Object.entries(adNodes)){const host
 
 const langIndex=()=>({ru:0,en:1,de:2,fr:3})[window.RFLocale?.language||document.documentElement.lang]??0;
 const words={
+ feed:['Лента достижений','Achievement feed','Erfolge','Fil des réussites'],
  streamAddDirect:['Добавить трансляцию','Add a stream','Stream hinzufügen','Ajouter une diffusion'],
  streamEditDirect:['Мои трансляции — редактировать','My streams — edit','Meine Streams — bearbeiten','Mes diffusions — modifier'],
  streamEmpty:['Пока нет доступных трансляций. Добавьте свою или вернитесь позже.','No streams available yet. Add yours or check back later.','Noch keine sichtbaren Streams. Füge deinen hinzu oder schau später wieder vorbei.','Aucune diffusion disponible. Ajoutez la vôtre ou revenez plus tard.'],
@@ -127,7 +128,7 @@ let directoryStarted=false,directoryCache=new Map(),avatarJob=0,avatarBusy=false
 const directoryKey=x=>JSON.stringify([x.directoryScope,x.query]);
 function cacheDirectory(x){if(x?.kind!=='players'||!searchFresh(x))return;const key=directoryKey(x);directoryCache.delete(key);directoryCache.set(key,x);while(directoryCache.size>6)directoryCache.delete(directoryCache.keys().next().value)}
 function chooseDirectory(scope,query='',force=false){cacheDirectory(search);const candidate={...newSearch('players',scope),query,inputQuery:query},key=directoryKey(candidate),cached=directoryCache.get(key);search=!force&&searchFresh(cached)?cached:candidate;directoryStarted=true;if(!search.loaded)runSearch(false);else paintBody()}
-let owner=null,revision=0,busy=false,view=null,viewAt=null,viewTry=null,needsPaint=false,pane='players',search=newSearch('players'),searchCache={},draft=null;
+let owner=null,revision=0,busy=false,view=null,viewAt=null,viewTry=null,needsPaint=false,pane='feed',search=newSearch('players'),searchCache={},draft=null;
 let adOwner=null,adRevision=0,adBusy=false,adsView=null,adsAt=null,adsTry=null,adDrafts=new Map(),guildAdDrafts=new Map(),previewSite=false,previewGuild=false,adPrompt=null,moderationView=null,moderationFilter='all',moderationCursor=0;
 const adIdentity=n=>n?{...n}:null;
 const equalScope=(a,b)=>a===null&&b===null||same(a,b);
@@ -140,7 +141,7 @@ const errorKeys={SOCIAL_NOT_READY:'error',SOCIAL_INVALID:'invalid',SOCIAL_CHANGE
 const say=k=>{if(k)set(status,k);else{for(const entry of bindings)if(entry.n===status)bindings.delete(entry);status.textContent=''}};
 const rid=()=>crypto.randomUUID?.()||('community-'+Date.now()+'-'+Math.random().toString(36).slice(2));
 const frozen=()=>!!window.RFFreeze?.blocked('directChat');
-function clearSocial(){if(characterAvatar){characterAvatar.replaceChildren();characterAvatar.hidden=true}const image=by('rfCharacterAvatarImage');if(image)image.textContent='♜';revision++;owner=null;busy=false;view=null;viewAt=viewTry=null;needsPaint=false;draft=null;coverJob++;coverBusy=false;streamReturn=false;avatarJob++;avatarBusy=false;window.RFImageEditor?.cancel('community-avatar');search=newSearch('players');searchCache={};directoryCache.clear();directoryStarted=false;pane='players';body.replaceChildren();nav.replaceChildren();say('')}
+function clearSocial(){window.RFCommunityFeed?.reset();if(characterAvatar){characterAvatar.replaceChildren();characterAvatar.hidden=true}const image=by('rfCharacterAvatarImage');if(image)image.textContent='♜';revision++;owner=null;busy=false;view=null;viewAt=viewTry=null;needsPaint=false;draft=null;coverJob++;coverBusy=false;streamReturn=false;avatarJob++;avatarBusy=false;window.RFImageEditor?.cancel('community-avatar');search=newSearch('players');searchCache={};directoryCache.clear();directoryStarted=false;pane='feed';body.replaceChildren();nav.replaceChildren();say('')}
 function hideGuildAds(){for(const n of Object.values(guildAdNodes)){n.replaceChildren();n.hidden=true}}
 function clearAds(){adRevision++;adOwner=null;adBusy=false;adsView=null;adsAt=adsTry=null;adDrafts.clear();guildAdDrafts.clear();previewSite=previewGuild=false;adPrompt=null;moderationView=null;moderationFilter='all';moderationCursor=0;hideGuildAds();for(const id of Object.values(adNodes)){const n=by(id);if(n){n.replaceChildren();n.hidden=true}}}
 function clear(){clearSocial();clearAds()}
@@ -154,7 +155,7 @@ function snapshotValid(n,r){return r===revision&&same(n,identity())&&same(n,owne
 function canSiteAds(){return owner?.role==='admin'&&adsView?.canManage===true&&same(adOwner,adIdentity(identity()))}
 function guildAdView(){const v=adsView?.guildAds;return owner?.gid&&same(adOwner,adIdentity(identity()))&&v?.guildId===owner.gid&&Array.isArray(v.ads)?v:null}
 function canGuildAds(){return owner?.grole==='leader'&&guildAdView()?.canManage===true}
-function paintNav(){nav.replaceChildren();if(!owner)return;for(const k of ['players','friends','streams','mine',...(canSiteAds()?['ads','adModeration']:[]),...(canGuildAds()?['guildAds']:[])]){let n;if(k==='adModeration'){n=node('button','compact rf-community-mod-tab');n.type='button';n.onclick=()=>select(k);n.append(ui('span',k));const count=moderationView?.pendingCount??adsView?.moderationPending;if(Number.isSafeInteger(count)&&count>0)n.append(raw('span',String(count),'rf-community-mod-count'))}else n=btn(k,()=>select(k));n.setAttribute('aria-pressed',String(k===pane));nav.append(n)}}
+function paintNav(){nav.replaceChildren();if(!owner)return;for(const k of ['feed','players','friends','streams','mine',...(canSiteAds()?['ads','adModeration']:[]),...(canGuildAds()?['guildAds']:[])]){let n;if(k==='adModeration'){n=node('button','compact rf-community-mod-tab');n.type='button';n.onclick=()=>select(k);n.append(ui('span',k));const count=moderationView?.pendingCount??adsView?.moderationPending;if(Number.isSafeInteger(count)&&count>0)n.append(raw('span',String(count),'rf-community-mod-count'))}else n=btn(k,()=>select(k));n.setAttribute('aria-pressed',String(k===pane));nav.append(n)}}
 function guildBlockNotice(a){const n=node('div','rf-community-ad-warning');n.append(ui('strong','modStateBlocked'),ui('p','modLeaderNotice'));if(a?.moderation?.reason){const p=node('p');p.append(ui('span','modLeaderReason'),raw('span',': '+a.moderation.reason));n.append(p)}return n}
 function banner(a,kind,live){
  const u=https(a?.clickUrl),hasPic=validArt(a?.image),hasText=typeof a?.title==='string'&&!!a.title;
@@ -175,7 +176,7 @@ function adMark(a,kind,live){
 }
 function placement(n,slot,kind,a,preview){
  if(!n)return;n.replaceChildren();n.hidden=true;
- if(slot==='community'&&pane!=='players'||slot==='streams'&&pane!=='streams')return;
+ if(slot==='community'&&!['players','feed'].includes(pane)||slot==='streams'&&pane!=='streams')return;
  if(kind==='guild'&&a?.moderation?.blocked===true&&canGuildAds()){n.append(guildBlockNotice(a));n.hidden=false;return}
  const view=a?.enabled===true&&a?.moderation?.blocked!==true?banner(a,kind,true):null;
  if(view){n.append(adMark(a,kind,true),view);n.hidden=false;return}
@@ -352,25 +353,25 @@ function moderationPane(){
  }out.append(grid);
  const pages=node('div','guild-actions');if(moderationCursor>0)pages.append(btn('modPrev',()=>loadModeration(moderationFilter,Math.max(0,moderationCursor-12))));if(moderationView.nextCursor!==null)pages.append(btn('modNext',()=>loadModeration(moderationFilter,moderationView.nextCursor)));out.append(pages);return out
 }
-function paintBody(){if(!owner)return;body.replaceChildren();if(!view&&pane!=='ads'&&pane!=='guildAds'&&pane!=='adModeration'){body.append(ui('p','loading','hint'));return}if(pane==='players')body.append(searchPane(false));else if(pane==='streams')body.append(searchPane(true));else if(pane==='friends')body.append(friendsPane());else if(pane==='mine')body.append(minePane());else if(pane==='ads')body.append(adsPane(false));else if(pane==='guildAds')body.append(adsPane(true));else if(pane==='adModeration')body.append(moderationPane())}
+function paintBody(){if(!owner)return;if(pane!=='feed'&&pane!=='mine')window.RFCommunityFeed?.deactivate();body.replaceChildren();if(!view&&pane!=='ads'&&pane!=='guildAds'&&pane!=='adModeration'){body.append(ui('p','loading','hint'));return}const ctx={owner,view,navigate:select,visible:()=>visible()&&pane==='feed'};if(pane==='feed')body.append(window.RFCommunityFeed.mount(ctx));else if(pane==='players')body.append(searchPane(false));else if(pane==='streams')body.append(searchPane(true));else if(pane==='friends')body.append(friendsPane());else if(pane==='mine')body.append(minePane(),window.RFCommunityFeed.privacyPanel(ctx));else if(pane==='ads')body.append(adsPane(false));else if(pane==='guildAds')body.append(adsPane(true));else if(pane==='adModeration')body.append(moderationPane())}
 function paint(){paintNav();paintAds();paintBody();setControls()}
 function ensureDirectoryEntry(){if(visible()&&pane==='players'&&search.kind==='players'&&!search.loaded&&!busy){directoryStarted=true;runSearch(false)}else if(visible()&&pane==='streams'&&search.kind==='streams'&&!search.loaded&&!busy&&!fresh(search.attemptedAt,RETRY_TTL))runSearch(false)}
-async function select(k){if(!owner||busy)return;if(!['players','friends','streams','mine','ads','guildAds','adModeration'].includes(k)||(k==='ads'||k==='adModeration')&&!canSiteAds()||k==='guildAds'&&!canGuildAds())return;if(k===pane&&!expireSearch()){if(k==='players'||k==='streams')ensureDirectoryEntry();return}
+async function select(k,dir=null){if(!owner||busy)return;if(!['feed','players','friends','streams','mine','ads','guildAds','adModeration'].includes(k)||(k==='ads'||k==='adModeration')&&!canSiteAds()||k==='guildAds'&&!canGuildAds())return;if(dir&&(!['guild','alliance','all'].includes(dir.directoryScope)||typeof dir.query!=='string'))dir=null;if(k===pane&&!expireSearch()){if(k==='players'&&dir)chooseDirectory(dir.directoryScope,dir.query);else if(k==='players'||k==='streams')ensureDirectoryEntry();return}
  if(pane==='players'||pane==='streams')searchCache[pane]=search;
  if(pane==='mine'&&k!=='mine')streamReturn=false;
- pane=k;if(k==='players'||k==='streams')search=searchCache[k]||newSearch(k==='streams'?'streams':'players');
+ pane=k;if(k==='players'||k==='streams')search=k==='players'&&dir?{...newSearch('players',dir.directoryScope),query:dir.query,inputQuery:dir.query}:searchCache[k]||newSearch(k==='streams'?'streams':'players');
  expireSearch();paint();if(k==='adModeration'){await loadModeration(moderationFilter,0);return}if(k==='ads'||k==='guildAds'){await loadAds();return}await load();if(k==='players')ensureDirectoryEntry();if(visible()&&pane==='streams'&&!search.loaded&&!fresh(search.attemptedAt,RETRY_TTL))runSearch(false)
 }
-set(tab,'heading');set(by('communityHeading'),'heading');set(refresh,'refresh');set(nav,'heading','aria-label');refresh.onclick=async()=>{if(busy||!visible())return;const k=pane,q=search.query,kind=search.kind,hadSearch=search.loaded;invalidateSearch();if(k==='adModeration'){await loadModeration(moderationFilter,moderationCursor);return}if(k==='ads'||k==='guildAds'){await loadAds(true);return}await load(true);if(visible()&&pane===k&&search.kind===kind&&search.query===q&&(k==='streams'||k==='players'&&(hadSearch||search.kind==='players')))runSearch(false);loadAds(true)};
+set(tab,'heading');set(by('communityHeading'),'heading');set(refresh,'refresh');set(nav,'heading','aria-label');refresh.onclick=async()=>{if(busy||!visible())return;const k=pane,q=search.query,kind=search.kind,hadSearch=search.loaded;invalidateSearch();if(k==='feed')window.RFCommunityFeed?.refresh();if(k==='adModeration'){await loadModeration(moderationFilter,moderationCursor);return}if(k==='ads'||k==='guildAds'){await loadAds(true);return}await load(true);if(visible()&&pane===k&&search.kind===kind&&search.query===q&&(k==='streams'||k==='players'&&(hadSearch||search.kind==='players')))runSearch(false);loadAds(true)};
 const oldAuth=showAuth;showAuth=function(...a){clear();tab.hidden=true;return oldAuth(...a)};
 const oldDashboard=showDashboard;showDashboard=function(...a){const ret=oldDashboard(...a);if(sync()){if(adsVisible())loadAds();if(visible())load();if(characterVisible())load(false,true)}return ret};
 const oldGuilds=renderGuilds;renderGuilds=function(...a){const ret=oldGuilds(...a);if(sync()){paintAds();if(adsVisible())loadAds();if(visible())load();if(characterVisible()&&!view&&!busy)load(false,true)}return ret};
 if(typeof loadGuilds==='function'){const oldGuildLoad=loadGuilds;loadGuilds=function(...a){hideGuildAds();const ret=oldGuildLoad(...a);Promise.resolve(ret).finally(()=>{if(!myGuild()){hideGuildAds();if(pane==='guildAds'){paintNav();paintBody()}}});return ret}}
 
-const oldSwitch=switchDashboardTab;switchDashboardTab=function(...a){const ret=oldSwitch(...a);if(sync()){paintAds();if(visible())Promise.resolve(load()).then(ensureDirectoryEntry);if(characterVisible())load(false,true);if(adsVisible())loadAds()}return ret};
+const oldSwitch=switchDashboardTab;switchDashboardTab=function(...a){const ret=oldSwitch(...a);if(sync()){paintAds();if(!visible())window.RFCommunityFeed?.deactivate();if(visible()&&pane==='feed'&&view)paintBody();if(visible())Promise.resolve(load()).then(ensureDirectoryEntry);if(characterVisible())load(false,true);if(adsVisible())loadAds()}return ret};
 document.addEventListener('rf-freeze-changed',()=>{if(visible()&&['players','friends','streams'].includes(pane))paintBody()});
 // Do not retain cached profiles after a successful local privacy/block change. Existing DM server remains authoritative.
-document.addEventListener('rf-dm-privacy-changed',()=>{const n=owner,k=pane,old=search,sameUser=same(n,identity());clearSocial();if(sync()){if(sameUser){pane=k==='friends'?'friends':'players';search={...newSearch('players',old.directoryScope||'guild'),query:old.kind==='players'?old.query:'',inputQuery:old.kind==='players'?old.query:''}}if(visible())load()}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sync()){if(visible())Promise.resolve(load()).then(()=>{if(pane==='streams')ensureDirectoryEntry()});if(adsVisible())loadAds()}});
+document.addEventListener('rf-dm-privacy-changed',()=>{const n=owner,k=pane,old=search,sameUser=same(n,identity());clearSocial();if(sync()){if(sameUser){pane=k==='friends'?'friends':k==='feed'?'feed':'players';search={...newSearch('players',old.directoryScope||'guild'),query:old.kind==='players'?old.query:'',inputQuery:old.kind==='players'?old.query:''}}if(visible())load()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)window.RFCommunityFeed?.deactivate();else if(sync()){if(visible()&&pane==='feed'&&view)paintBody();if(visible())Promise.resolve(load()).then(()=>{if(pane==='streams')ensureDirectoryEntry()});if(adsVisible())loadAds()}});
 if(sync()){if(adsVisible())loadAds();if(visible())load();if(characterVisible())load(false,true)}
 })();

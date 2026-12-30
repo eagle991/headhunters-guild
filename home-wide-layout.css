@@ -121,3 +121,29 @@
 #weeklyHomePanel #weeklyStats td.up{color:var(--positive,#62f5a3)}
 #weeklyHomePanel #weeklyStats td.down{color:var(--negative,#ff8290)}
 #weeklyHomePanel #weeklyStats td.flat{color:var(--muted,#b9c9de)}
+
+/* Only explicit item tier/colour tokens; exact validated hue, contrasting backing for dark colours. */
+#dashboard .rf-item-color-text,.rf-item-color-text{color:var(--rf-item-text-color)!important}
+.rf-item-color-backed{background-color:var(--rf-item-text-bg);border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding-inline:1px}
+
+/* Wishlist demand only: count 0-10 green, 11+ red; the label stays neutral. */
+#dashboard .rf-wish-demand-low,.rf-wish-demand-low{color:var(--positive,#62f5a3)!important}
+#dashboard .rf-wish-demand-high,.rf-wish-demand-high{color:var(--negative,#ff8290)!important}
+
+#rfPortalHomeRail .home-auction-tier{flex:1 1 100%;min-width:0;margin:0;font-size:11px;overflow-wrap:anywhere}
+
+/* Notification action prefix stays neutral; only the actual raid/event name is highlighted. */
+#dashboard .rf-notify-event-prefix,#notifyToastText .rf-notify-event-prefix{color:inherit}
+#dashboard .rf-notify-event-name,#notifyToastText .rf-notify-event-name,.rf-notify-event-name{color:#ffcf77!important;font-weight:750;overflow-wrap:anywhere;white-space:normal}
+
+/* Existing local raid timer: 1h or less green, 10m or less red. */
+#rfPortalHomeEvents .schedule-clock[data-countdown-tone=green]{color:var(--positive,#62f5a3)!important}
+#rfPortalHomeEvents .schedule-clock[data-countdown-tone=red]{color:var(--negative,#ff8290)!important}
+
+/* Account-local help visibility, never applied to feature sections or warnings. */
+html[data-rf-help-hidden] details.rf-context-help[data-rf-help]{display:none!important}
+#personalHelpSettings{margin:0 0 8px;padding:5px 9px;min-width:0;border:1px solid var(--line,#38516e);border-radius:5px;width:min(100%,520px)}
+#personalHelpSettings[hidden]{display:none!important}
+#personalHelpSettings>summary{cursor:pointer;font-size:13px;font-weight:650;min-height:28px;display:list-item;align-content:center}
+#personalHelpSettings .catalog-skill-check{margin:5px 0;white-space:normal;overflow-wrap:anywhere}
+#personalHelpSettings p{margin:4px 0}

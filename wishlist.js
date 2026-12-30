@@ -17,7 +17,7 @@ function drawMember(){
  const wrap=el('div',undefined,'wishlist-table-scroll'),table=el('table',undefined,'wishlist-compare-table'),head=el('thead'),header=el('tr'),body=el('tbody');wrap.setAttribute('role','region');(window.RFLocale?window.RFLocale.setAttr(wrap,'aria-label','Желаемые предметы участников'):wrap.setAttribute('aria-label','Желаемые предметы участников'));wrap.setAttribute('tabindex','0');(window.RFLocale?window.RFLocale.setAttr(table,'aria-label','Желаемые предметы участников'):table.setAttribute('aria-label','Желаемые предметы участников'));
  for(const name of ['Предмет','Хотят','Игроки','Наличие']){const th=el('th',name);th.setAttribute('scope','col');header.append(th)}head.append(header);table.append(head,body);wrap.append(table);
  for(const x of rows){const row=el('tr'),item=el('td'),count=el('td'),people=el('td'),owners=el('td'),members=el('div',undefined,'wish-compare-members'),interest=wanted.get(x.id).slice().sort((a,b)=>a.nickname.localeCompare(b.nickname,'ru'));
-  const label=rfEntityTitle(rfItemShort(x),x);label.title=x.name||rfItemShort(x);item.append(label);count.textContent=String(interest.length);
+  const label=rfEntityTitle(rfItemShort(x),x);label.title=x.name||rfItemShort(x);item.append(label);count.append(rfWishDemandCount(interest.length));
   for(const m of interest)members.append(memberLink(m.nickname,m.userId));people.append(members);
   const control=window.RFItemOwnersButton?.(x);if(control)owners.append(control);else owners.textContent='—';
   row.append(item,count,people,owners);body.append(row)
@@ -31,8 +31,9 @@ function draw(x){data=x;if(!currentScope()){clear();return}
 function wishControls(x){const wrap=el('div'),label=el('label',undefined,'wish-check'),box=el('input');box.type='checkbox';box.checked=!!x.wantedByMe;box.disabled=catalogBusy;box.setAttribute('aria-label','Хочу получить '+rfItemShort(x));label.append(box,(window.RFLocale?.trackText||((x)=>x))(el('span','Хочу получить')));wrap.append(label);
  box.onchange=async()=>{const expected=box.checked;box.disabled=true;const ok=await catalogMutate('guildItemWish',{itemId:x.id,want:expected},expected?'Предмет добавлен в список желаемого.':'Предмет убран из списка желаемого.');if(!ok)box.checked=!expected;box.disabled=false};
  const names=x.interested||[];
- if(!names.length)wrap.append((window.RFLocale?.trackText||((x)=>x))(el('p','Хотят получить: 0','hint wish-interested')));
- else{const people=el('details',undefined,'wish-people');people.append(rfUiParts(el('summary'),[['ui','Хотят получить: '],['raw',names.length]]));const list=el('div',undefined,'wish-interested');for(const m of names)list.append(memberLink(m.nickname,m.userId));people.append(list);wrap.append(people)}
+ const countLabel=tag=>{const n=el(tag,undefined,tag==='p'?'hint wish-interested':'');const label=el('span','Хотят получить: ');window.RFLocale?.trackText(label);n.append(label,rfWishDemandCount(names.length));return n};
+ if(!names.length)wrap.append(countLabel('p'));
+ else{const people=el('details',undefined,'wish-people');people.append(countLabel('summary'));const list=el('div',undefined,'wish-interested');for(const m of names)list.append(memberLink(m.nickname,m.userId));people.append(list);wrap.append(people)}
  return wrap
 }
 const prevLine=catalogLine;catalogLine=function(kind,x,...args){const out=prevLine(kind,x,...args);if(current&&current.role!=='guest'&&catalogGuildId&&kind==='item'&&x.status==='active'&&Array.isArray(x.interested))out.append(wishControls(x));return out};

@@ -93,10 +93,18 @@ function iconTitle(text,icon,cls){const title=el('strong',text,cls||'icon-title'
 // Display-only icon lookup. A history snapshot may retain its own icon;
 // otherwise use the exact entity ID in the current authenticated guild.
 // Only validated colors; prefer the guild-selected color, preserve supplied snapshot colors.
-function rfItemFrameHex(item,matched){
- for(const c of [item?.colorHex,item?.reference?.colorHex,matched?.colorHex,matched?.reference?.colorHex])if(typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c))return c;
- return '';
+function rfItemColorMatch(item){const id=item?.id||item?.itemId,g=typeof myGuild==='function'?myGuild():null;return id&&g&&catalogData?.guildId===g.guildId?rfCatalogIndex(catalogData.items)?.strings.get(String(id)):null}
+function rfItemColorInfo(item,matched=rfItemColorMatch(item)){
+ const pairs=[item,item?.reference,matched,matched?.reference];for(const d of pairs)if(typeof d?.colorHex==='string'&&/^#[0-9a-f]{6}$/i.test(d.colorHex))return {hex:d.colorHex,label:d.colorLabel||d.colorHex};
+ return {hex:'',label:pairs.find(d=>typeof d?.colorLabel==='string'&&d.colorLabel)?.colorLabel||''};
 }
+function rfItemFrameHex(item,matched=rfItemColorMatch(item)){return rfItemColorInfo(item,matched).hex}
+// Exact, validated configured/snapshot colour; dark shades keep the real foreground on a contrasting small backing.
+function rfItemColorTone(node,hex){if(!/^#[0-9a-f]{6}$/i.test(hex||''))return node;node.classList.add('rf-item-color-text');node.style.setProperty('--rf-item-text-color',hex);const lum=h=>{const c=h.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2]};const L=lum(hex),contrast=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);if(contrast(L,lum('#223c58'))<4.5){node.style.setProperty('--rf-item-text-bg',contrast(L,lum('#050b12'))>=4.5?'#050b12':'#f7fbff');node.classList.add('rf-item-color-backed');node.title=hex}return node}
+// Colour only tier and colour-label tokens, leaving name, slot, price, recipient and upgrade unchanged.
+function rfItemColoredText(node,text,item,terms){const raw=String(text??''),info=rfItemColorInfo(item),tier=item?.tier||rfItemColorMatch(item)?.tier;const values=[...new Set((terms||[tier,info.label]).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim()))].sort((a,b)=>b.length-a.length);if(!info.hex||!values.length){node.textContent=raw;return node}const escaped=values.map(v=>v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));const re=new RegExp('(?<![\\p{L}\\p{N}])(?:'+escaped.join('|')+')(?![\\p{L}\\p{N}])','giu');let end=0;node.replaceChildren();for(const m of raw.matchAll(re)){node.append(document.createTextNode(raw.slice(end,m.index)),rfItemColorTone(el('span',m[0]),info.hex));end=m.index+m[0].length}node.append(document.createTextNode(raw.slice(end)));return node}
+function rfItemLabelNode(tag,text,item,cls,terms){return rfItemColoredText(el(tag,undefined,cls),text,item,terms)}
+function rfWishDemandCount(n){const known=Number.isInteger(n)&&n>=0;return el('span',known?String(n):'—','rf-wish-demand-number'+(known?(n>10?' rf-wish-demand-high':' rf-wish-demand-low'):''))}
 function rfItemFrame(node,hex,outer=false){
  if(!node||!/^#[0-9a-f]{6}$/i.test(hex||''))return;
  node.className+=' '+(outer?'rf-item-color-frame-outer':'rf-item-color-frame');node.style.setProperty('--rf-item-frame-color',hex);
@@ -112,7 +120,7 @@ function rfEntityIcon(entity,kind='item',className='catalog-icon'){
  return node;
 }
 function rfEntityTitle(text,entity,kind='item',className='icon-title'){
- const title=el('strong',undefined,className+' rf-entity-title');title.append(rfEntityIcon(entity,kind),el('span',text));return title
+ const title=el('strong',undefined,className+' rf-entity-title');title.append(rfEntityIcon(entity,kind),kind==='item'?rfItemLabelNode('span',text,entity):el('span',text));return title
 }
 const rfEntityPreviews=new WeakMap(),rfEntityPreviewNodes=new Set();
 function rfBindEntityPreview(select,resolve,kind='item'){
@@ -123,7 +131,7 @@ function rfBindEntityPreview(select,resolve,kind='item'){
 function rfPaintEntityPreview(select){
  const entry=rfEntityPreviews.get(select);if(!entry)return;
  const x=entry.scope?.gid&&entry.scope?.who===current&&entry.scope?.gid===myGuild()?.guildId&&select.value?entry.resolve(select.value):null;
- entry.box.replaceChildren();entry.box.hidden=!x;if(x)entry.box.append(rfEntityIcon(x,entry.kind),el('span',entry.kind==='item'?rfItemShort(x):x.name||'Выбрано'))
+ entry.box.replaceChildren();entry.box.hidden=!x;if(x)entry.box.append(rfEntityIcon(x,entry.kind),entry.kind==='item'?rfItemLabelNode('span',rfItemShort(x),x):el('span',x.name||'Выбрано'))
 }
 function rfClearEntityPreviews(){for(const box of rfEntityPreviewNodes){if(box.isConnected===false){rfEntityPreviewNodes.delete(box);continue}box.replaceChildren();box.hidden=true}}
 
@@ -1229,7 +1237,7 @@ function rfRollCategoryOptions(category,item,source,label,{all=false,selected=it
 }
 function rfRollHistoryFilter(categoryId,itemId,source,label,onChange){const category=$(categoryId),item=$(itemId);rfRollCategoryOptions(category,item,source,label,{all:true,onCategory:onChange});item.onchange=onChange;const selected=category.value,chosen=item.value;return x=>(!selected||rfRollCategory(x).key===selected)&&(!chosen||String(x?.id)===chosen)}
 function rfItemType(item){const x=item||{},path=String(x.categoryPath||'').split(' / ').filter(Boolean);return rfHeadSlotLabel_(String(x.slot||path.at(-1)||x.slotLabel||'Предмет'))}
-function rfItemColor(item){return item?.reference?.colorLabel||item?.colorLabel||item?.reference?.colorHex||item?.colorHex||''}
+function rfItemColor(item){return rfItemColorInfo(item).label}
 function rfItemBase(item){return [rfItemType(item),item?.tier,rfItemColor(item)].filter(Boolean).join(' · ')}
 let rfItemVariantCache=new WeakMap();
 function rfItemVariant(item,records){
@@ -1243,14 +1251,14 @@ function rfItemVariant(item,records){
 }
 function rfItemShort(item,upgrade,records){
  const x=rfItemDisplayData(item,records);
- const type=rfItemType(x);return [type,...rfItemUniqueLabels(type,[x.tier,rfItemColor(x)]),upgrade!==undefined&&upgrade!==null&&upgrade!==''?'+'+upgrade:'',...rfItemVariant(x,records).split(' · ')].filter(Boolean).join(' · ');
+ const type=rfItemType(x);return [type,...rfItemUniqueLabels(type,[x.tier,rfItemColor(item)]),upgrade!==undefined&&upgrade!==null&&upgrade!==''?'+'+upgrade:'',...rfItemVariant(x,records).split(' · ')].filter(Boolean).join(' · ');
 }
 
 // Display fields only: don't repeat whole words already present in the title.
 function rfItemLabelTokens(text){return (String(text||'').normalize('NFKC').toLowerCase().replace(/ё/g,'е').match(/[\p{L}\p{N}]+/gu)||[])}
 function rfItemHasLabel(title,label){const hay=rfItemLabelTokens(title),needle=rfItemLabelTokens(label);return needle.length>0&&hay.some((_,i)=>needle.every((word,j)=>hay[i+j]===word))}
 function rfItemUniqueLabels(title,labels){let shown=String(title||'');const out=[];for(const label of labels){if(!label||rfItemHasLabel(shown,label))continue;out.push(label);shown+=' · '+label}return out}
-function rfItemFull(item,records){const x=rfItemDisplayData(item,records),name=x.name||rfItemType(x);return [name,...rfItemUniqueLabels(name,[x.slot,x.tier,rfItemColor(x),...rfItemVariant(x,records).split(' · ')])].join(' · ')}
+function rfItemFull(item,records){const x=rfItemDisplayData(item,records),name=x.name||rfItemType(x);return [name,...rfItemUniqueLabels(name,[x.slot,x.tier,rfItemColor(item),...rfItemVariant(x,records).split(' · ')])].join(' · ')}
 
 // Real table semantics; confined to guild catalog manager lists.
 function rfAdminTable(title,headers){
@@ -1261,15 +1269,15 @@ function rfAdminTable(title,headers){
 }
 function rfAdminCell(row,...content){const cell=el('td');for(const x of content)if(x!==null&&x!==undefined)cell.append(typeof x==='string'||typeof x==='number'?el('span',String(x)):x);row.append(cell);return cell}
 function rfAdminEmpty(table,text){const row=el('tr'),cell=rfAdminCell(row,(window.RFLocale?.trackText||((x)=>x))(el('span',text)));cell.setAttribute('colspan',String(table.columns));cell.className='muted';table.body.append(row)}
-function rfAdminColor(label,hex){const box=el('span',undefined,'rf-admin-color');if(/^#[0-9a-f]{6}$/i.test(hex||'')){const sw=el('span',undefined,'game-ref-swatch');sw.style.backgroundColor=hex;sw.setAttribute('aria-hidden','true');box.append(sw)}box.append(el('span',label||'Не указан'));return box}
+function rfAdminColor(label,hex){const box=el('span',undefined,'rf-admin-color');if(/^#[0-9a-f]{6}$/i.test(hex||'')){const sw=el('span',undefined,'game-ref-swatch');sw.style.backgroundColor=hex;sw.setAttribute('aria-hidden','true');box.append(sw)}box.append(rfItemColorTone(el('span',label||'Не указан'),hex));return box}
 function rfAdminCatalogRow(kind,x){
  const item=kind==='item',row=el('tr');if(x.status==='archived')row.className='rf-admin-archived';
  // Reuse every existing management callback and any extension controls. No duplicate mutations.
  const card=catalogLine(kind,x,true);card.rfInlineRow=row;rfInlineRow(row,x.id,card.querySelector?.('[data-rf-inline-edit]'));const children=[...card.children],isClass=(n,k)=>String(n.className||'').split(/\s+/).includes(k),action=children.find(n=>isClass(n,'guild-actions'));
  const title=rfEntityTitle(x.name||rfItemShort(x),x,kind);title.setAttribute('title',x.name||'');const choice=item?title:el('span',undefined,'rf-admin-skill-pick');if(!item)choice.append(title);rfAdminCell(row,choice);if(!item)row.rfBulkEntry={node:row,cell:choice,name:x.name,action:'guildSkillDelete',payload:{id:x.id,confirm:true},after:()=>{if(catalogSkillEdit===x.id)catalogResetForm('skill')}};
  if(item){
-  rfAdminCell(row,x.categoryPath||'Без раздела');rfAdminCell(row,rfHeadSlotLabel_(x.slot)||'—');rfAdminCell(row,x.tier||'—');
-  const r=x.reference||{},color=r.colorLabel||r.colorHex||x.colorLabel||x.colorHex||'',hex=r.colorLabel||r.colorHex?r.colorHex:x.colorHex;
+  rfAdminCell(row,x.categoryPath||'Без раздела');rfAdminCell(row,rfHeadSlotLabel_(x.slot)||'—');rfAdminCell(row,rfItemLabelNode('span',x.tier||'—',x));
+  const {label:color,hex}=rfItemColorInfo(x);
   rfAdminCell(row,rfAdminColor(color,hex));rfAdminCell(row,typeof x.baseDkp==='number'?x.baseDkp.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP':'—');
  }else rfAdminCell(row,catalogType(x.type));
  rfAdminCell(row,x.status==='archived'?'Архив':'Активен');
@@ -1306,14 +1314,14 @@ function rfGuildGearTable(data,person){const t=rfPublicItemTable('Экипиро
 function catalogLine(kind,x,manager=false,auctionFull=false){
  const item=kind==='item',c=el('article',undefined,'guild-card'+(item?' catalog-item-compact':'')),meta=item?(auctionFull?rfItemUniqueLabels(x.name,[rfHeadSlotLabel_(x.slot),x.tier,rfItemVariant(x)]).join(' · '):''):catalogType(x.type);
  c.append(rfEntityTitle((item&&!auctionFull?rfItemShort(x):x.name)+(x.status==='archived'?' · архив':''),x,kind));
- if(meta)c.append(el('p',meta,'muted catalog-item-meta'));
+ if(meta)c.append(item?rfItemLabelNode('p',meta,x,'muted catalog-item-meta'):el('p',meta,'muted catalog-item-meta'));
  // Item provenance and descriptions remain in the stored record and editing form.
  // Skill description/provenance stays in edit form; list cards are compact.
  if(item){
-  const r=x.reference||{},hasSourceColor=Boolean(r.colorLabel||r.colorHex),label=hasSourceColor?(r.colorLabel||r.colorHex):(x.colorLabel||x.colorHex||''),hex=hasSourceColor?r.colorHex:x.colorHex;
+  const r=x.reference||{},{label,hex}=rfItemColorInfo(x);
   const p=el('p',undefined,'hint game-ref-color catalog-item-color');
   if(/^#[0-9A-Fa-f]{6}$/.test(hex)){const sw=el('span',undefined,'game-ref-swatch');sw.style.backgroundColor=hex;sw.setAttribute('aria-hidden','true');p.append(sw)}
-  const shown=auctionFull?[x.name,meta].join(' · '):rfItemShort(x),details=rfItemUniqueLabels(shown,[label?'Цвет: '+label:'Цвет не указан',auctionFull?r.rarity:'',auctionFull&&r.prime===true&&!rfItemVariant(x).includes('Прайм')?'Prime':'']).filter(t=>!(label&&t==='Цвет: '+label&&rfItemHasLabel(shown,label)));if(details.length)p.append(el('span',details.join(' · ')));if(p.children.length)c.append(p);
+  const shown=auctionFull?[x.name,meta].join(' · '):rfItemShort(x),details=rfItemUniqueLabels(shown,[label?'Цвет: '+label:'Цвет не указан',auctionFull?r.rarity:'',auctionFull&&r.prime===true&&!rfItemVariant(x).includes('Прайм')?'Prime':'']).filter(t=>!(label&&t==='Цвет: '+label&&rfItemHasLabel(shown,label)));if(details.length)p.append(rfItemLabelNode('span',details.join(' · '),x));if(p.children.length)c.append(p);
  }
  if(manager){const a=el('div',undefined,'guild-actions');
  const editButton=(window.RFLocale?.trackText||((x)=>x))(catalogButton('Редактировать',async ()=>{if(catalogBusy)return;(await rfInlineOpen(item?'guildItemForm':'guildSkillForm',x.id,c.rfInlineRow||c,$(item?'guildItemManagerList':'guildSkillManagerList'),()=>catalogEdit(kind,x)))}));editButton.dataset.rfInlineEdit='1';editButton.setAttribute('aria-expanded','false');a.append(editButton,(window.RFLocale?.trackText||((x)=>x))(catalogButton(x.status==='active'?'Архивировать':'Восстановить',()=>catalogMutate('guildCatalogStatus',{kind,id:x.id,active:x.status!=='active'},'Каталог обновлён.'))));
@@ -1616,9 +1624,9 @@ function gearGridRender(list,data,own,editable=false){
   const item=getItem(value)||(pick?.item?.id===value?pick.item:null),icon=item?rfEntityIcon(item,'item','rf-gear-item-icon'):null;
   tile.replaceChildren();tile.append(el('span',rfHeadSlotLabel_(slot.label||slot.key),'rf-gear-slot-name'));
   const square=el('span',undefined,'rf-gear-icon-square');if(icon)square.append(icon);else square.append(el('span',item?'Нет иконки':value==='empty'?'Пусто':'—','rf-gear-placeholder'));
-  const info=el('span',undefined,'rf-gear-text');info.append(el('strong',item?[item.tier||'Без тира',rfItemColor(item)||'Цвет не указан'].join(' · '):value==='empty'?'Пустой слот':value==='unknown'?'Не указано':'Предмет недоступен','rf-gear-item-name'));tile.append(square,info);
+  const info=el('span',undefined,'rf-gear-text');info.append(item?rfItemLabelNode('strong',[item.tier||'Без тира',rfItemColor(item)||'Цвет не указан'].join(' · '),item,'rf-gear-item-name'):el('strong',value==='empty'?'Пустой слот':value==='unknown'?'Не указано':'Предмет недоступен','rf-gear-item-name'));tile.append(square,info);
   const extra=[item&&upgrade!==''&&upgrade!=null?'+'+upgrade:'',item?rfItemVariant(item,data.items):''].filter(Boolean).join(' · ');
-  if(editable){info.replaceChildren(el('strong',item?(item.name||rfItemShort(item,upgrade,data.items)):value==='empty'?'Пустая ячейка':value==='unknown'?'Не указано':'Предмет недоступен','rf-gear-item-name'));if(item&&item.tier)square.append(el('span',String(item.tier),'rf-wheel-tier'));if(item&&upgrade!==''&&upgrade!=null)square.append(el('span','+'+upgrade,'rf-wheel-upgrade'))}
+  if(editable){info.replaceChildren(item?rfItemLabelNode('strong',item.name||rfItemShort(item,upgrade,data.items),item,'rf-gear-item-name'):el('strong',value==='empty'?'Пустая ячейка':value==='unknown'?'Не указано':'Предмет недоступен','rf-gear-item-name'));if(item&&item.tier)square.append(rfItemLabelNode('span',String(item.tier),item,'rf-wheel-tier'));if(item&&upgrade!==''&&upgrade!=null)square.append(el('span','+'+upgrade,'rf-wheel-upgrade'))}
   if(extra&&!editable)info.append(el('span',extra,'rf-gear-meta'));
   // Full accessible text remains available when the equal-height visual card clamps a long label.
   const accessibleSlot=[rfHeadSlotLabel_(slot.label||slot.key),item?rfItemShort(item,upgrade,data.items):value==='empty'?'Пустой слот':value==='unknown'?'Не указано':'Предмет недоступен',queued==='error'?'Не сохранено':queued==='invalid'?'Ошибка заточки':queued==='saving'?'Сохраняем…':queued?'Ожидает сохранения':''].filter(Boolean).join(' · ');

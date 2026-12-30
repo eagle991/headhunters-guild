@@ -3412,6 +3412,32 @@ tr.rf-inline-edit-row form{position:sticky;left:.4rem;width:min(100%,calc(100vw 
 #weeklyHomePanel #weeklyStats td.down{color:var(--negative,#ff8290)}
 #weeklyHomePanel #weeklyStats td.flat{color:var(--muted,#b9c9de)}
 
+/* Only explicit item tier/colour tokens; exact validated hue, contrasting backing for dark colours. */
+#dashboard .rf-item-color-text,.rf-item-color-text{color:var(--rf-item-text-color)!important}
+.rf-item-color-backed{background-color:var(--rf-item-text-bg);border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding-inline:1px}
+
+/* Wishlist demand only: count 0-10 green, 11+ red; the label stays neutral. */
+#dashboard .rf-wish-demand-low,.rf-wish-demand-low{color:var(--positive,#62f5a3)!important}
+#dashboard .rf-wish-demand-high,.rf-wish-demand-high{color:var(--negative,#ff8290)!important}
+
+#rfPortalHomeRail .home-auction-tier{flex:1 1 100%;min-width:0;margin:0;font-size:11px;overflow-wrap:anywhere}
+
+/* Notification action prefix stays neutral; only the actual raid/event name is highlighted. */
+#dashboard .rf-notify-event-prefix,#notifyToastText .rf-notify-event-prefix{color:inherit}
+#dashboard .rf-notify-event-name,#notifyToastText .rf-notify-event-name,.rf-notify-event-name{color:#ffcf77!important;font-weight:750;overflow-wrap:anywhere;white-space:normal}
+
+/* Existing local raid timer: 1h or less green, 10m or less red. */
+#rfPortalHomeEvents .schedule-clock[data-countdown-tone=green]{color:var(--positive,#62f5a3)!important}
+#rfPortalHomeEvents .schedule-clock[data-countdown-tone=red]{color:var(--negative,#ff8290)!important}
+
+/* Account-local help visibility, never applied to feature sections or warnings. */
+html[data-rf-help-hidden] details.rf-context-help[data-rf-help]{display:none!important}
+#personalHelpSettings{margin:0 0 8px;padding:5px 9px;min-width:0;border:1px solid var(--line,#38516e);border-radius:5px;width:min(100%,520px)}
+#personalHelpSettings[hidden]{display:none!important}
+#personalHelpSettings>summary{cursor:pointer;font-size:13px;font-weight:650;min-height:28px;display:list-item;align-content:center}
+#personalHelpSettings .catalog-skill-check{margin:5px 0;white-space:normal;overflow-wrap:anywhere}
+#personalHelpSettings p{margin:4px 0}
+
 
 /* Source: player-catalog-tabs.css */
 /* Guild catalog navigation is scoped to the ordinary Items tab. */
@@ -3435,4 +3461,40 @@ tr.rf-inline-edit-row form{position:sticky;left:.4rem;width:min(100%,calc(100vw 
 #dashboard .rf-roll-item-picker>.rf-roll-item-icon{grid-column:1;grid-row:2;display:flex;margin:0;gap:0;align-items:center;justify-content:center;min-width:0;max-width:36px}
 #dashboard .rf-roll-item-picker>.rf-roll-item-icon[hidden],#dashboard #directAwardItemDetails[hidden]{display:none!important}
 #dashboard .rf-roll-item-picker>.rf-roll-item-icon>.catalog-icon{box-sizing:border-box;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;max-width:36px!important;max-height:36px!important;object-fit:contain;flex:0 0 36px!important}
+
+
+/* Source: social-feed.css */
+/* Responsive community feed overlay; all existing community panes retain their styles. */
+.rf-feed-layout{display:grid;grid-template-columns:minmax(0,235px) minmax(0,1fr) minmax(0,225px);gap:12px;align-items:start;min-width:0}
+.rf-feed-side,.rf-feed-main{min-width:0;display:grid;gap:12px;align-content:start}
+.rf-feed-profile,.rf-feed-side-links,.rf-feed-friends,.rf-feed-directory,.rf-feed-settings-link,.rf-feed-privacy{display:grid;gap:8px;min-width:0;align-content:start}
+.rf-feed-profile{background:linear-gradient(150deg,#233a52,#142637);justify-items:start}
+.rf-feed-profile-name,.rf-feed-kind,.rf-feed-description strong,.rf-feed-event-nick,.rf-feed-mini-player span:last-child{overflow-wrap:anywhere;min-width:0}
+.rf-feed-avatar,.rf-feed-item-icon{display:inline-grid;place-items:center;flex:none;border:1px solid #536e88;background:#213b50;color:#d0e7f7;border-radius:10px;width:42px;height:42px;font-weight:700;overflow:hidden}
+.rf-feed-avatar-big{width:72px;height:72px;font-size:30px}
+.rf-feed-avatar img,.rf-feed-item-icon img{width:100%;height:100%;object-fit:contain;display:block}
+.rf-feed-mini-player{display:flex;align-items:center;gap:8px;min-width:0}.rf-feed-mini-player .rf-feed-avatar{width:30px;height:30px}
+.rf-feed-header,.rf-feed-event-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-wrap:wrap}
+.rf-feed-header h3,.rf-feed-event h4,.rf-feed-side h4{margin:0}
+.rf-feed-filter{display:grid;gap:6px;min-width:0}
+.rf-feed-scopes{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+.rf-feed-scopes button[aria-pressed=true]{border-color:#e4bb70;color:#f5ce85;background:#283647}
+.rf-feed-cards{display:grid;gap:10px;min-width:0}
+.rf-feed-event{display:grid;gap:10px;min-width:0;background:#172b3c}
+.rf-feed-event-head{justify-content:flex-start;flex-wrap:nowrap}
+.rf-feed-identity{flex:1;min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
+.rf-feed-event-head time{font-size:.77rem;max-width:110px;text-align:right;white-space:normal;overflow-wrap:anywhere}
+.rf-feed-item{display:flex;align-items:center;gap:10px;border:1px solid #4b6680;border-radius:9px;padding:8px;background:#1a3043;min-width:0}
+.rf-feed-item-icon{width:50px;height:50px;color:#c5a6fa}
+.rf-feed-description{display:grid;gap:4px;min-width:0}
+.rf-feed-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:7px;min-width:0}
+.rf-feed-stat{display:grid;align-content:start;gap:4px;border:1px solid #3b5f70;background:#173043;padding:8px;border-radius:8px;min-width:0;overflow-wrap:anywhere}
+.rf-feed-delta{color:#75e8a4;overflow-wrap:anywhere}
+.rf-feed-search{display:grid;gap:7px;min-width:0}.rf-feed-search input{width:100%;min-width:0}
+.rf-feed-status,.rf-feed-sentinel{min-width:0;text-align:center;padding:10px;overflow-wrap:anywhere;color:#a7c3d6;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.rf-feed-sentinel[hidden]{display:none}
+.rf-feed-privacy-form{display:grid;gap:8px;min-width:0}
+.rf-feed-check{display:flex;align-items:center;gap:8px;min-width:0}.rf-feed-check input{flex:none}.rf-feed-check span{overflow-wrap:anywhere}
+@media(max-width:1040px){.rf-feed-layout{grid-template-columns:minmax(0,210px) minmax(0,1fr)}.rf-feed-layout>.rf-feed-side:last-child{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.rf-feed-layout{grid-template-columns:minmax(0,1fr);gap:8px}.rf-feed-layout>.rf-feed-side:last-child{grid-column:auto;grid-template-columns:minmax(0,1fr)}.rf-feed-profile{grid-template-columns:auto minmax(0,1fr);align-items:center}.rf-feed-profile .eyebrow{grid-column:1/-1;margin:0}.rf-feed-profile-name{grid-column:2}.rf-feed-profile .hint{grid-column:2}.rf-feed-profile button{grid-column:1/-1}.rf-feed-avatar-big{grid-row:2/4;width:56px;height:56px}.rf-feed-side-links{grid-template-columns:repeat(2,minmax(0,1fr))}.rf-feed-side-links h4{grid-column:1/-1}.rf-feed-friends{display:none}.rf-feed-event-head time{max-width:70px;font-size:.7rem}.rf-feed-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rf-feed-scopes button{flex:1 1 43%}}
 

@@ -30,7 +30,8 @@ const sources=[
   "header-metrics.css",
   "completed-raids.css",
   "home-wide-layout.css",
-  "player-catalog-tabs.css"
+  "player-catalog-tabs.css",
+  "social-feed.css"
 ];
 const out='/* Generated main game portal stylesheet. Rebuild with node build-portal-css.mjs. */\n:root {color-scheme: dark; background: #081522;}\n'+sources.map(name=>'\n/* Source: '+name+' */\n'+fs.readFileSync(path.join(root,name),'utf8')+'\n').join('');
 fs.writeFileSync(path.join(root,'portal-main.css'),out);

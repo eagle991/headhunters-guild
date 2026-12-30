@@ -39,7 +39,7 @@ function controls(){
 }
 function drawRow(x,own=false){
  const row=el('article',undefined,'guild-card direct-award-row'),body=el('div',undefined,'direct-award-row-main'),i=x.item||{};
- row.append(rfEntityIcon(i));body.append(el('strong',itemName(i)));
+ row.append(rfEntityIcon(i));body.append(rfItemLabelNode('strong',itemName(i),i));
  if(!own)body.append(typeof memberLink==='function'?memberLink(x.nickname||'Игрок',x.userId):el('p',x.nickname||'Игрок'));
  body.append(el('p',(x.source==='auction'?'Аукцион':x.source==='dice'?'Кубик':'Ручная выдача')+' · '+date(x.completedAt??x.confirmedAt)+' · '+(Number(x.cost)===0?'Бесплатно':money(x.cost)),'muted'));
  if(x.source==='direct'){body.append(rfResidualParts(el('p',undefined,'hint'),[['ui',"Коэффициент повторных покупок: "],['ui',x.countForMultiplier?'учитывается':'не учитывается']]));if(x.actorName)body.append(rfResidualParts(el('p',undefined,'hint'),[['ui',"Выдал(а): "],['raw',x.actorName]]))}

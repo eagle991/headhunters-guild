@@ -83,6 +83,7 @@ function template(key,a){const row=msg[key];return row?word(row).replace(/\{(\d+
 function date(ms,compact=false){const n=new Date(ms);if(!Number.isFinite(n.getTime()))return '—';const opts=compact?{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}:{timeZone:'Europe/Moscow'};return template('dateMsk',[n.toLocaleString(tags[active],opts)])}
 function money(n){return Number.isFinite(Number(n))?Number(n).toLocaleString(tags[active],{maximumFractionDigits:2})+' DKP':'—'}
 function repeat(type,interval){return template(({days:'repeatDays',weeks:'repeatWeeks',months:'repeatMonths'})[type]||'once',[interval])}
+function notifyEventParts(type,title){const row=notificationPrefixes[type];if(!['raidNew','raidSoon','raidReminder'].includes(type)||!row||typeof title!=='string'||!title.startsWith(row[0])||title.length<=row[0].length)return null;return {name:title.slice(row[0].length)};}
 function notifyTitle(type,title){const row=notificationPrefixes[type];if(row&&typeof title==='string'&&title.startsWith(row[0]))return word(row)+title.slice(row[0].length);if(type==='review'&&reviewTitles.has(title)||['skillResult','equipmentResult','profileUpdateReminder'].includes(type))return translate(title);return title}
 function format(key,a=[]){
  if(key==='literal')return translate(a[0]);
@@ -135,6 +136,8 @@ function format(key,a=[]){
  if(key==='lotDetails')return template(key,[a[0],money(a[1])]);
  if(key==='status')return labels[a[0]]?word(labels[a[0]]):a[0];
  if(key==='notificationTitle')return notifyTitle(a[0],a[1]);
+ if(key==='notificationEventPrefix')return notifyEventParts(a[0],a[1])?word(notificationPrefixes[a[0]]):'';
+ if(key==='notificationEventMore')return a[0]>0?template('notifyMore',['',a[0]]):'';
  if(key==='notificationToast'){const title=notifyTitle(a[0],a[1]);return a[2]>0?template('notifyMore',[title,a[2]]):title}
  if(key==='countdown'||key==='diceCountdown'){
   const secs=Math.max(0,Math.ceil(Number(a[0])/1000));if(key==='countdown'&&Number(a[0])<=0)return template('starts',[]);
@@ -171,7 +174,7 @@ function apply(lang){active=valid(lang)?lang:'ru';document.documentElement.lang=
 function keyFor(user){return user&&user.role!=='guest'&&typeof user.userId==='string'&&user.userId.length>0?'account.'+encodeURIComponent(user.userId):null}
 function setAccount(user){const next=keyFor(user);if(next===account)return;account=next;if(account){const chosen=read('localStorage',account)||pending||'ru';pending=null;remove('sessionStorage','pending');write('localStorage',account,chosen);apply(chosen)}else{pending=null;remove('sessionStorage','pending');apply(read('sessionStorage','guest')||'ru')}}
 function choose(lang){if(!valid(lang))return;if(account)write('localStorage',account,lang);else{write('sessionStorage','guest',lang);pending=lang;write('sessionStorage','pending',lang)}apply(lang)}
-window.RFLocale=Object.freeze({translate,format,bindFormat,trackText,trackTree,trackAttr,setText,setAttr,setHTML,setParts,setAccount,choose,get language(){return active}});
+window.RFLocale=Object.freeze({translate,format,notifyEventParts,bindFormat,trackText,trackTree,trackAttr,setText,setAttr,setHTML,setParts,setAccount,choose,get language(){return active}});
 // The defer script precedes application rendering: only initial static HTML is scanned.
 pending=read('sessionStorage','pending');trackTree(document.documentElement);apply(read('sessionStorage','guest')||'ru');
 if(selector)selector.addEventListener('change',()=>choose(selector.value));
