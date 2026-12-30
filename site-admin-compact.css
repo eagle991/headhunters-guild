@@ -1,0 +1,93 @@
+/* Site administration, local layout only. Never change portal or guild management styling. */
+#dashboard #adminPanel{min-width:0;max-width:100%}
+#dashboard #adminPanel [data-rf-site-admin-page][hidden]{display:none!important}
+#dashboard #adminPanel .rf-site-admin-l10n{display:none!important}
+:root[lang="ru"] #dashboard #adminPanel .rf-site-admin-l10n[lang="ru"],
+:root[lang="en"] #dashboard #adminPanel .rf-site-admin-l10n[lang="en"],
+:root[lang="de"] #dashboard #adminPanel .rf-site-admin-l10n[lang="de"],
+:root[lang="fr"] #dashboard #adminPanel .rf-site-admin-l10n[lang="fr"]{display:inline!important}
+#dashboard #adminPanel .rf-site-admin-tabs{display:flex;flex-flow:row wrap;align-items:center;gap:6px;margin:9px 0 12px;min-width:0}
+#dashboard #adminPanel .rf-site-admin-tabs>.compact{flex:0 1 auto;width:auto;min-width:0;max-width:100%;margin:0;padding:7px 12px;min-height:40px;font-size:.88rem;line-height:1.28;white-space:normal;overflow-wrap:anywhere}
+#dashboard #adminPanel .rf-site-admin-tabs>[aria-pressed=true]{border-color:var(--rf-portal-gold,var(--accent,#dcb874));box-shadow:inset 0 -2px var(--rf-portal-gold,var(--accent,#dcb874));font-weight:700}
+#dashboard #adminPanel #adminState{margin:4px 0;overflow-wrap:anywhere;min-height:0}
+#dashboard #adminPanel #adminState:empty{margin:0;min-height:0;padding:0}
+#dashboard #adminPanel .rf-site-admin-group,#dashboard #adminPanel #adminSiteAccessPanel,#dashboard #adminPanel .rf-site-admin-layout-details,#dashboard #adminPanel #adminJournalPanel{margin:8px 0;padding:12px;min-width:0;max-width:100%;box-sizing:border-box}
+#dashboard #adminPanel .rf-site-admin-group h4,#dashboard #adminPanel #adminSiteAccessPanel h4,#dashboard #adminPanel #adminJournalPanel h4{margin:0 0 7px;line-height:1.28}
+#dashboard #adminPanel .rf-site-admin-group .hint,#dashboard #adminPanel #adminSiteAccessPanel>.hint,#dashboard #adminPanel #adminSiteAccessForm>.hint{margin:5px 0 9px;line-height:1.4}
+#dashboard #adminPanel #adminSiteAccessForm{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin:0;min-width:0;max-width:100%}
+#dashboard #adminPanel .rf-site-access-fields{display:flex;flex-flow:row wrap;align-items:flex-end;gap:8px 12px;min-width:0;max-width:100%}
+#dashboard #adminPanel .rf-site-access-fields>label{margin:0;padding:0;min-width:0;max-width:100%;font-size:.88rem;line-height:1.32}
+#dashboard #adminPanel .rf-site-access-fields>label:first-child{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;flex:0 1 255px;min-width:min(170px,100%)}
+#dashboard #adminPanel .rf-site-access-fields>label:has(#adminRegistrationEnabled){display:flex;align-items:center;gap:7px;flex:1 1 225px;min-height:42px}
+#dashboard #adminPanel .rf-site-access-fields>label:has(#adminRegistrationEnabled)>input{width:18px;height:18px;flex:0 0 18px;margin:0}
+#dashboard #adminPanel #adminSiteMode{width:100%;min-width:0;max-width:100%;height:42px;margin:0;padding:7px 10px;box-sizing:border-box}
+#dashboard #adminPanel #adminSiteAccessSave{flex:0 1 auto;width:auto;min-height:42px;max-width:100%;padding:7px 12px;margin:0;line-height:1.3}
+#dashboard #adminPanel .rf-site-admin-layout-details>summary{cursor:pointer;line-height:1.4;font-weight:650}
+#dashboard #adminPanel #rfAdminLayoutPanel{margin:8px 0 0;padding:8px 0 0;border:0;border-top:1px solid var(--border,#7777);background:none;box-shadow:none}
+#dashboard #adminPanel #rfAdminLayoutPanel h4,#dashboard #adminPanel #rfAdminLayoutPanel p{margin:4px 0}
+#dashboard #adminPanel .rf-site-admin-group-header{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin:0 0 8px;min-width:0}
+#dashboard #adminPanel .rf-site-admin-group-header>h4{margin:0}
+#dashboard #adminPanel .rf-site-admin-search{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0;max-width:100%}
+#dashboard #adminPanel .rf-site-admin-search>label{margin:0;min-width:0;font-size:.86rem}
+#dashboard #adminPanel #adminSearch{flex:1 1 200px;width:220px;min-width:min(130px,100%);max-width:100%;min-height:40px;margin:0;padding:7px 10px;box-sizing:border-box}
+#dashboard #adminPanel :is(#adminUsers,#adminGuilds){display:grid;justify-items:start;gap:7px;min-width:0;max-width:100%;margin:0}
+#dashboard #adminPanel .admin-compact-scroll{width:fit-content;max-width:100%;min-width:0;overflow-x:auto;border-radius:6px}
+#dashboard #adminPanel .admin-compact-table{width:max-content;max-width:none;table-layout:auto;font-size:.88rem;line-height:1.22}
+#dashboard #adminPanel .admin-compact-table :is(th,td){padding:6px 8px;line-height:1.24;vertical-align:middle}
+#dashboard #adminPanel .admin-compact-name{max-width:15rem;overflow-wrap:anywhere}
+#dashboard #adminPanel .admin-compact-description{max-width:19rem;overflow-wrap:anywhere}
+#dashboard #adminPanel .admin-compact-actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0}
+#dashboard #adminPanel .admin-compact-actions>.compact{margin:0}
+#dashboard #adminPanel .rf-bulk-toolbar{max-width:100%;min-width:0;margin:0;gap:5px;flex-wrap:wrap}
+#dashboard #adminPanel .rf-bulk-toolbar .compact{margin:0;padding:5px 9px;min-height:36px;width:auto;max-width:100%;line-height:1.26}
+#dashboard #adminPanel #rfSiteAdminJournal>h4{margin:8px 0}
+#dashboard #adminPanel .admin-journal-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:7px 10px;margin:8px 0}
+#dashboard #adminPanel .admin-journal-filters>label{margin:0;min-width:0;padding:0;font-size:.86rem}
+#dashboard #adminPanel .admin-journal-filters :is(input,select){margin:0;min-width:0;max-width:100%;width:100%;min-height:40px;box-sizing:border-box;padding:7px 10px}
+#dashboard #adminPanel #adminJournalRows .admin-journal-row{padding:7px 9px;margin:4px 0;min-width:0;border-radius:6px}
+#dashboard #adminPanel #adminJournalRows .admin-journal-row>div{min-width:0;overflow-wrap:anywhere}
+#dashboard #adminPanel #adminJournalRows .admin-journal-row p{margin:3px 0}
+#dashboard #adminPanel #adminJournalPanel .guild-actions{margin:7px 0;gap:5px;min-width:0}
+#dashboard #adminPanel .admin-journal-operation{display:flex;flex-wrap:wrap;align-items:flex-end;gap:7px 10px;padding:10px;margin:9px 0;min-width:0}
+#dashboard #adminPanel .admin-journal-operation>h4,#dashboard #adminPanel .admin-journal-operation>p,#dashboard #adminPanel #adminJournalPlan{flex:1 1 100%;min-width:0;margin:0}
+#dashboard #adminPanel .admin-journal-operation>label{flex:1 1 200px;margin:0;min-width:min(140px,100%);max-width:100%;font-size:.86rem}
+#dashboard #adminPanel .admin-journal-operation>label:has(#adminJournalEntire){display:flex;align-items:center;gap:6px;min-height:42px}
+#dashboard #adminPanel .admin-journal-operation>label:has(#adminJournalEntire)>input{width:18px;height:18px;margin:0;flex:0 0 18px}
+#dashboard #adminPanel #adminJournalMode{width:100%;max-width:100%;min-width:0;margin:4px 0 0;min-height:42px;box-sizing:border-box}
+#dashboard #adminPanel #adminJournalPreview,#dashboard #adminPanel #adminJournalApply{width:auto;max-width:100%;min-height:42px;margin:0;padding:7px 12px;line-height:1.28}
+#dashboard #adminPanel #rfSiteAdminAds .guild-actions>.primary,#dashboard #adminPanel #rfSiteAdminAds .guild-actions>.compact{min-height:42px;width:auto;max-width:100%;margin:0}
+@media(max-width:600px){
+ #dashboard #adminPanel .rf-site-admin-tabs{gap:5px}
+ #dashboard #adminPanel .rf-site-admin-tabs>.compact{min-height:44px;padding:6px 9px}
+ #dashboard #adminPanel .rf-site-admin-group,#dashboard #adminPanel #adminSiteAccessPanel,#dashboard #adminPanel #adminJournalPanel{padding:9px}
+ #dashboard #adminPanel .rf-site-access-fields>label:first-child{flex-basis:100%}
+ #dashboard #adminPanel .rf-site-access-fields>label:has(#adminRegistrationEnabled){flex-basis:100%}
+ #dashboard #adminPanel #adminSiteMode,#dashboard #adminPanel #adminSiteAccessSave{min-height:44px}
+ #dashboard #adminPanel .rf-site-admin-search{width:100%}
+ #dashboard #adminPanel #adminSearch{min-height:44px}
+ #dashboard #adminPanel .rf-bulk-toolbar .compact{min-height:44px}
+ #dashboard #adminPanel #adminJournalPanel .guild-title{align-items:flex-start;flex-wrap:wrap}
+ #dashboard #adminPanel #adminJournalPanel .guild-actions>.compact{min-height:44px}
+ #dashboard #adminPanel .admin-journal-operation>label{flex-basis:100%}
+ #dashboard #adminPanel #adminJournalMode,#dashboard #adminPanel #adminJournalPreview,#dashboard #adminPanel #adminJournalApply,#dashboard #adminPanel #rfSiteAdminAds .guild-actions>button{min-height:44px}
+ /* The existing table stays semantic and complete. Keep the final actions in a visible phone row. */
+ #dashboard #adminPanel .admin-compact-scroll{width:100%;max-width:100%;overflow-x:auto;border:0}
+ #dashboard #adminPanel .admin-compact-table{display:block;width:100%;max-width:100%;min-width:0}
+ #dashboard #adminPanel .admin-compact-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #dashboard #adminPanel .admin-compact-table tbody{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;min-width:0}
+ #dashboard #adminPanel .admin-compact-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:7px;border:1px solid var(--border,#7777);border-radius:6px;min-width:0}
+ #dashboard #adminPanel .admin-compact-table td{display:block;min-width:0;max-width:100%;padding:3px 4px;white-space:normal;overflow-wrap:anywhere;border:0}
+ #dashboard #adminPanel .admin-compact-table td:first-child,#dashboard #adminPanel .admin-compact-table .admin-compact-description,#dashboard #adminPanel .admin-compact-table .admin-compact-actions-cell,#dashboard #adminPanel .admin-compact-table td[colspan]{grid-column:1/-1}
+ #dashboard #adminPanel .admin-compact-table .admin-compact-actions{width:auto;max-width:100%;gap:5px}
+ #dashboard #adminPanel .admin-compact-table .rf-icon-action{min-width:44px;min-height:44px}
+ #dashboard #adminPanel .admin-compact-table td:not(:first-child):not(.admin-compact-actions-cell):not([colspan])::before{display:block;color:var(--accent,currentColor);font-size:.76rem;font-weight:600;line-height:1.25;margin-bottom:2px;white-space:normal;overflow-wrap:anywhere}
+ #dashboard #adminPanel #adminUsers td:nth-child(2)::before{content:var(--rfa-guild,"Гильдия")}
+ #dashboard #adminPanel #adminUsers td:nth-child(3)::before{content:var(--rfa-status,"Статус")}
+ #dashboard #adminPanel #adminGuilds td:nth-child(2)::before{content:var(--rfa-leader,"Глава")}
+ #dashboard #adminPanel #adminGuilds td:nth-child(3)::before{content:var(--rfa-members,"Состав")}
+ #dashboard #adminPanel #adminGuilds td:nth-child(4)::before{content:var(--rfa-status,"Статус")}
+ #dashboard #adminPanel #adminGuilds td:nth-child(5)::before{content:var(--rfa-description,"Описание")}
+}
+:root[lang="en"] #dashboard #adminPanel{--rfa-guild:"Guild";--rfa-status:"Status";--rfa-leader:"Leader";--rfa-members:"Members";--rfa-description:"Description"}
+:root[lang="de"] #dashboard #adminPanel{--rfa-guild:"Gilde";--rfa-status:"Status";--rfa-leader:"Gildenleitung";--rfa-members:"Mitglieder";--rfa-description:"Beschreibung"}
+:root[lang="fr"] #dashboard #adminPanel{--rfa-guild:"Guilde";--rfa-status:"Statut";--rfa-leader:"Chef";--rfa-members:"Membres";--rfa-description:"Description"}
