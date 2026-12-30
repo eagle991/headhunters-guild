@@ -11,3 +11,12 @@
 .rf-support-launcher-strip{display:flex;justify-content:flex-end;min-width:0;max-width:100%;margin:0 0 7px;gap:6px}
 .rf-support-launcher-strip[hidden]{display:none!important}
 .rf-support-launcher-strip #rfSiteSupport{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+
+/* Footer actions retain the two original role-aware launchers, centered between descriptions. */
+footer.rf-footer-actions-layout{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;min-width:0}
+footer.rf-footer-actions-layout>span:first-child{grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere}
+footer.rf-footer-actions-layout>span:last-child{grid-column:3;grid-row:1;text-align:right;min-width:0;overflow-wrap:anywhere}
+.rf-footer-actions{grid-column:2;grid-row:1;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;max-width:100%;min-width:0}
+.rf-footer-actions[hidden]{display:none!important}
+.rf-footer-actions button{white-space:normal;overflow-wrap:anywhere;max-width:100%;min-width:0}
+@media(max-width:850px){footer.rf-footer-actions-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}footer.rf-footer-actions-layout>span:last-child{grid-column:2} .rf-footer-actions{grid-column:1/-1;grid-row:2;justify-self:center;width:100%}}

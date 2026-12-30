@@ -21,7 +21,7 @@ const words={
 const lang=()=>window.RFLocale?.language||document.documentElement.lang||'ru',tr=k=>words[k]?.[({ru:0,en:1,de:2,fr:3})[lang()]??0]||k;
 const lab=(tag,key,cls)=>{const x=el(tag,tr(key),cls);x.dataset.supportLabel=key;return x},btn=(key,fn)=>{const x=lab('button',key,'compact');x.type='button';x.onclick=fn;return x};
 const launcher=btn('title',open),panel=el('dialog',undefined,'guild-card rf-support-dialog'),head=el('div',undefined,'guild-title'),h=lab('h3','title'),help=lab('p','help','hint'),actions=el('div',undefined,'guild-actions'),status=el('p','','hint'),body=el('div',undefined,'rf-support-body');
-launcher.id='rfSiteSupport';launcher.hidden=true;const strip=el('div',undefined,'rf-support-launcher-strip');strip.hidden=true;strip.append(launcher);$('dashboard').prepend(strip);panel.id='rfSiteSupportDialog';h.id='rfSiteSupportTitle';panel.setAttribute('aria-labelledby',h.id);status.setAttribute('role','status');
+launcher.id='rfSiteSupport';launcher.hidden=true;const strip=$('rfFooterActions');strip.hidden=true;strip.append(launcher);panel.id='rfSiteSupportDialog';h.id='rfSiteSupportTitle';panel.setAttribute('aria-labelledby',h.id);status.setAttribute('role','status');
 head.append(h,btn('close',()=>panel.close()));actions.append(btn('refresh',refresh));panel.append(head,help,actions,status,body);document.body.append(panel);
 let ident=null,seq=0,busy=false,ticket=null,view=null,mode='thread',draft='',req=null,errorKey='';
 const identity=()=>current?.userId&&current.role!=='guest'&&!$('dashboard').hidden&&token()?{who:current,uid:current.userId,token:token(),admin:current.role==='admin'}:null;
