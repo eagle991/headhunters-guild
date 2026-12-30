@@ -658,7 +658,7 @@ async function api(action,payload={}){
 async function apiRaw(action,payload={}){
  if(!endpoint())throw err('NOT_READY');
  let response;
- try{response=await fetch(config.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,...payload}),credentials:'omit',cache:'no-store',redirect:'follow',signal:AbortSignal.timeout(action.startsWith('raid')?180000:action.startsWith('profile')?60000:RF_READ_ACTIONS.has(action)?45000:20000)})}catch{throw err('NETWORK')}
+ try{response=await fetch(config.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,...payload}),credentials:'omit',cache:'no-store',redirect:'follow',signal:AbortSignal.timeout(action.startsWith('raid')?180000:action.startsWith('profile')||action==='guildItemDelete'?60000:RF_READ_ACTIONS.has(action)?45000:20000)})}catch{throw err('NETWORK')}
  if(!response.ok)throw err('NETWORK');
  let json;try{json=await response.json()}catch{throw err('NETWORK')}
  if(!json||json.ok!==true){if(json?.code==='SITE_CLOSED'&&current&&current.role!=='admin')siteAccessApplyPublic({siteClosed:true,registrationEnabled:false});throw err(json?.code||'SERVER');}
@@ -1052,6 +1052,26 @@ function rfCatalogActionIcon(button,label,aria=label){
 }
 
 function catalogButton(label,fn){const b=el('button',label,'compact');b.type='button';b.disabled=catalogBusy;b.onclick=fn;return rfCatalogActionIcon(b,label)}
+// Keep the confirmation visible through the actual server response. No retry timer or new polling.
+async function catalogDeleteItem(item){
+ const who=current,gid=catalogGuildId,role=catalogGuildRole,dialog=window.RFDialog,tr=dialog.t;
+ const same=()=>who===current&&gid===catalogGuildId&&role===catalogGuildRole&&role==='leader';
+ const unknown=tr('Не удалось подтвердить удаление. Обновите каталог и проверьте, остался ли предмет.');
+ if(!same())return;
+ await dialog.task(tr('Удалить предмет «')+item.name+tr('»? Он исчезнет из каталога без возможности восстановления. Уже использованный предмет можно только архивировать.'),{
+  confirmLabel:tr('Удалить'),pendingTitle:tr('Удаление предмета…'),pending:tr('Удаляем предмет. Дождитесь ответа сервера. Повторно нажимать не нужно.'),successTitle:tr('Предмет удалён.'),failureTitle:tr('Удаление не подтверждено'),closeLabel:tr('Закрыть'),unknown,
+  run:async()=>{
+   if(!same())return {ok:false,message:unknown};
+   if(catalogBusy)return {ok:false,message:tr('Выполняется другое изменение каталога. Дождитесь его завершения и повторите удаление.')};
+   const latest=catalogData?.items?.find(x=>x.id===item.id);
+   if(!latest||latest.name!==item.name)return {ok:false,message:tr(catalogMessages.ITEM_DELETE_CHANGED)};
+   const result={};const ok=await catalogMutate('guildItemDelete',{id:item.id,expectedName:item.name,confirm:true},'Предмет удалён.',undefined,result);
+   if(!same())return {ok:false,message:unknown};
+   if(ok&&Array.isArray(catalogData?.items)&&!catalogData.items.some(x=>x.id===item.id)){if(catalogItemEdit===item.id)catalogResetForm('item');return {ok:true,message:item.name+' — '+tr('Предмет удалён.')}}
+   return {ok:false,message:result.code&&catalogMessages[result.code]?tr(catalogMessages[result.code]):unknown};
+  }
+ });
+}
 function catalogType(type){return type==='active'?'Активный':'Пассивный'}
 function catalogEdit(kind,x){iconReset(kind==='item'?'itemIcon':'skillIcon',x.icon);
  if(kind==='item'){catalogItemEdit=x.id;$('guildItemName').value=x.name;$('guildItemSlot').value=x.slot||'';$('guildItemTier').value=x.tier||'';$('guildItemDescription').value=x.description||'';(window.RFLocale?window.RFLocale.setText($('guildItemSubmit'),'Сохранить предмет'):$('guildItemSubmit').textContent='Сохранить предмет');$('guildItemReset').hidden=false}
@@ -1155,7 +1175,7 @@ function catalogLine(kind,x,manager=false,auctionFull=false){
  }
  if(manager){const a=el('div',undefined,'guild-actions');
  const editButton=(window.RFLocale?.trackText||((x)=>x))(catalogButton('Редактировать',async ()=>{if(catalogBusy)return;(await rfInlineOpen(item?'guildItemForm':'guildSkillForm',x.id,c.rfInlineRow||c,$(item?'guildItemManagerList':'guildSkillManagerList'),()=>catalogEdit(kind,x)))}));editButton.dataset.rfInlineEdit='1';editButton.setAttribute('aria-expanded','false');a.append(editButton,(window.RFLocale?.trackText||((x)=>x))(catalogButton(x.status==='active'?'Архивировать':'Восстановить',()=>catalogMutate('guildCatalogStatus',{kind,id:x.id,active:x.status!=='active'},'Каталог обновлён.'))));
- if(item)a.append((window.RFLocale?.trackText||((x)=>x))(catalogButton('Удалить',async()=>{if(catalogBusy)return;const who=current,gid=catalogGuildId;if(!(await window.RFDialog.ask(window.RFDialog.t('Удалить предмет «')+x.name+window.RFDialog.t('»? Он исчезнет из каталога без возможности восстановления. Уже использованный предмет можно только архивировать.'))))return;if(current!==who||catalogGuildId!==gid||catalogBusy)return;if(await catalogMutate('guildItemDelete',{id:x.id,expectedName:x.name,confirm:true},'Предмет удалён.')){if(catalogItemEdit===x.id)catalogResetForm('item')}})));
+ if(item)a.append((window.RFLocale?.trackText||((x)=>x))(catalogButton('Удалить',()=>catalogDeleteItem(x))));
  if(!item)a.append((window.RFLocale?.trackText||((x)=>x))(catalogButton('Удалить',async()=>{if(!(await window.RFDialog.ask(window.RFDialog.t('Удалить навык «')+x.name+window.RFDialog.t('»? Он исчезнет из каталога и отметок участников. История сохранится; восстановить его через архив нельзя.'))))return;if(await catalogMutate('guildSkillDelete',{id:x.id,confirm:true},'Навык удалён.')){if(catalogSkillEdit===x.id)catalogResetForm('skill')}})));c.append(a)}
  return c;
 }
@@ -1244,10 +1264,10 @@ function catalogAfterWrite(action,who){
  catalogRevision++;const id=catalogGuildId,role=catalogGuildRole;
  setTimeout(()=>{if(who===current&&id===catalogGuildId&&role===catalogGuildRole&&catalogDirty)loadCatalog(false)},0);
 }
-async function catalogMutate(action,payload,success,clearKind){
+async function catalogMutate(action,payload,success,clearKind,outcome){
  if(catalogBusy||!current||!catalogGuildId)return false;const who=current,id=catalogGuildId,rev=++catalogRevision;catalogBusy=true;const statusTarget=catalogStatusTarget();
  try{const x=await api(action,{...payload,token:token(),guildId:id,compactReports:1});if(who!==current||id!==catalogGuildId||rev!==catalogRevision)return false;catalogBusy=false;if(clearKind)catalogResetForm(clearKind);renderCatalog(x);catalogStatus(success,false,statusTarget);return true}
- catch(e){if(who===current&&id===catalogGuildId&&rev===catalogRevision){catalogStatus(catalogMessages[e?.code]||failure(e),true,statusTarget);if(['NO_GUILD','FORBIDDEN'].includes(e?.code)){catalogClear();catalogStatus(catalogMessages[e.code],true,statusTarget)}}return false}
+ catch(e){if(outcome)outcome.code=e?.code;if(who===current&&id===catalogGuildId&&rev===catalogRevision){catalogStatus(catalogMessages[e?.code]||failure(e),true,statusTarget);if(['NO_GUILD','FORBIDDEN'].includes(e?.code)){catalogClear();catalogStatus(catalogMessages[e.code],true,statusTarget)}}return false}
  finally{if(who===current&&id===catalogGuildId&&rev===catalogRevision){catalogBusy=false;if(catalogDirty)loadCatalog(false)}}
 }
 for(const id of ['catalogOwnRefresh','catalogGuildRefresh','catalogManagerRefresh','catalogAuctionRefresh'])$(id).onclick=()=>loadCatalog();
