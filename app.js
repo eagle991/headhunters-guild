@@ -407,35 +407,96 @@ const raidErrors={INVALID_SCHEDULE_RAID:'Мероприятие или шабл�
 Object.assign(raidErrors,{LOOT_CHANGED:'Список лута изменился. Обновите рейд и проверьте выбранные предметы.',INVALID_LOOT:'Проверьте выбранные предметы.',LOOT_LIMIT:'В рейде можно отметить не более 100 предметов.',INVALID_CATALOG:'Один из выбранных предметов архивирован или недоступен. Проверьте каталог.'});
 const raidError=e=>raidErrors[e?.code]||failure(e);
 const raidDate=x=>{try{return new Date(x).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})}catch{return x||''}};
-function clearRaidFiles(){window.RFOCR?.cancelRegions();raidGen++;raidOCRBusy=false;$('raidSkipOCR').hidden=true;raidFiles=[];raidURLs.forEach(u=>URL.revokeObjectURL(u));raidURLs=[];raidSelected.clear();$('raidFiles').value='';$('raidRaw').value='';$('raidPreviews').replaceChildren();$('raidOcrState').textContent='';$('raidMatchState').textContent='';$('raidRoster').replaceChildren()}
+function clearRaidFiles(){window.RFOCR?.cancelRegions();raidGen++;raidOCRBusy=false;$('raidSkipOCR').hidden=true;raidFiles=[];raidURLs.forEach(u=>URL.revokeObjectURL(u));raidURLs=[];raidSelected.clear();$('raidFiles').value='';$('raidRaw').value='';resetRaidNickMatches();$('raidPreviews').replaceChildren();$('raidOcrState').textContent='';$('raidMatchState').textContent='';$('raidRoster').replaceChildren()}
 function clearRaid(){rfInlineBefore('raidCatalogForm');resetCompletedRaids();$('raidCalendarOccurrence').value='';$('raidCalendarOccurrence').replaceChildren();$('raidSelectedIcon').hidden=true;$('raidSelectedIcon').removeAttribute('src');iconReset('raidIcon',null,false);raidVersion++;raidData=null;raidCacheAt=0;raidReadActive=0;raidReadPromise=null;raidDkpEpoch++;raidBusy=false;raidEditing=null;clearRaidFiles();$('raidContent').hidden=true;$('raidCatalogManage').hidden=true;$('dkpLedgerPanel').hidden=true;$('raidBalance').textContent='—';$('dkpRaidState').textContent='';$('raidRequests').replaceChildren();$('raidCatalog').replaceChildren();rfInlineReset('raidCatalogForm',false);$('raidCatalogReadRows').replaceChildren();$('manageRaidState').textContent='';$('raidLedger').replaceChildren();$('raidState').textContent=''}
+// OCR suggestions are local to the current raid form and current guild roster.
+// Manual check/uncheck decisions override automatic matches until the draft is reset.
+const raidManualSelection=new Map(),raidNickChoices=new Map();
+function raidNickLiteral(s){return String(s??'').normalize('NFKC').trim().toLowerCase()}
 function raidNorm(s){
  const dict={'а':'a','в':'b','е':'e','к':'k','м':'m','н':'h','о':'o','р':'p','с':'c','т':'t','у':'y','х':'x','і':'i'};
- return String(s).normalize('NFKC').toLowerCase().replace(/[авекмнорстухі]/g,x=>dict[x]).replace(/[^a-zа-яё0-9_.-]/g,'');
+ return raidNickLiteral(s).replace(/[авекмнорстухі]/g,x=>dict[x]).replace(/\s+/g,'');
 }
-function raidDist(a,b){let d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const n=[i];for(let j=1;j<=b.length;j++)n[j]=Math.min(n[j-1]+1,d[j]+1,d[j-1]+(a[i-1]===b[j-1]?0:1));d=n}return d[b.length]}
+function raidNickVisual(s){return raidNorm(s).replace(/[0o]/g,'o').replace(/[1il|!]/g,'i').replace(/[5s]/g,'s').replace(/[8b]/g,'b').replace(/[3з]/g,'з')}
+function raidDist(a,b){let d=Array.from({length:b.length+1},(_,i)=>i),prev=null;for(let i=1;i<=a.length;i++){const n=[i];for(let j=1;j<=b.length;j++){n[j]=Math.min(n[j-1]+1,d[j]+1,d[j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])n[j]=Math.min(n[j],prev[j-2]+1)}prev=d;d=n}return d[b.length]}
+function raidNickSubsequence(a,b){
+ if(a.length<3||a.length>=b.length||a.length/b.length<.45)return false;
+ let at=0;for(const c of b)if(c===a[at])at++;return at===a.length
+}
+function raidNickMatch(raw,members){
+ const n=raidNorm(raw),exact=n?members.filter(m=>raidNorm(m.nickname)===n):[];
+ if(exact.length===1)return {auto:exact[0].userId,options:exact,reason:raidNickLiteral(raw)===raidNickLiteral(exact[0].nickname)?'Точное совпадение':'Совпадение после нормализации'};
+ if(exact.length>1)return {options:exact,reason:'Несколько совпадений — проверьте',candidateReasons:new Map(exact.map(m=>[m.userId,'Совпадение после нормализации']))};
+ if(!n)return {options:[],reason:'Не найдено'};
+ const prefix=n.slice(0,3),prefixMatches=n.length>=3?members.filter(m=>raidNorm(m.nickname).startsWith(prefix)):[];
+ const visual=raidNickVisual(raw),found=[];
+ for(const m of members){
+  const k=raidNorm(m.nickname);if(!k)continue;const d=raidDist(n,k),vd=raidDist(visual,raidNickVisual(m.nickname)),len=Math.max(n.length,k.length),min=Math.min(n.length,k.length);
+  const pref=prefixMatches.includes(m),uniquePrefix=pref&&prefixMatches.length===1,subsequence=raidNickSubsequence(n,k)||raidNickSubsequence(visual,raidNickVisual(m.nickname));
+  let rank,reason;
+  if(min>=3&&visual===raidNickVisual(m.nickname)){rank=0;reason='Похожие символы — проверьте'}
+  else if(uniquePrefix){rank=1;reason='Уникальные первые 3 символа — проверьте'}
+  else if(pref){rank=2;reason='Первые 3 символа совпадают — проверьте'}
+  else if(subsequence){rank=3;reason='Буквы совпадают по порядку — проверьте'}
+  else if(min>=4&&(d<=1||vd<=1||len>=8&&d<=2)){rank=4;reason='Похожее написание — проверьте'}
+  else continue;
+  found.push({m,rank,d,vd,reason})
+ }
+ found.sort((a,b)=>a.rank-b.rank||a.d-b.d||a.vd-b.vd||String(a.m.nickname).localeCompare(String(b.m.nickname)));
+ return {options:found.slice(0,5).map(x=>x.m),reason:found.length>1?'Несколько похожих — проверьте':found[0]?.reason||'Не найдено',candidateReasons:new Map(found.slice(0,5).map(x=>[x.m.userId,x.reason]))};
+}
+function raidRawNames(){const seen=new Set(),out=[];for(const value of $('raidRaw').value.split(/\r?\n|[,;]+/)){const raw=value.trim(),key=raidNickLiteral(raw);if(!key||seen.has(key))continue;seen.add(key);out.push({key,raw})}return out}
+function raidResolveNames(){
+ const members=raidData?.members||[],ids=new Set(members.map(m=>m.userId)),rows=raidRawNames();
+ const keys=new Set(rows.map(r=>r.key));for(const key of raidNickChoices.keys())if(!keys.has(key))raidNickChoices.delete(key);
+ for(const id of raidManualSelection.keys())if(!ids.has(id))raidManualSelection.delete(id);
+ raidSelected.clear();for(const r of rows){r.match=raidNickMatch(r.raw,members);
+  if(raidNickChoices.has(r.key)&&raidNickChoices.get(r.key)!==null&&!ids.has(raidNickChoices.get(r.key)))raidNickChoices.delete(r.key);
+  r.explicit=raidNickChoices.has(r.key);r.chosen=r.explicit?raidNickChoices.get(r.key):r.match.auto||null;
+  if(r.chosen&&ids.has(r.chosen))raidSelected.add(r.chosen);
+ }
+ for(const [id,on] of raidManualSelection)if(on)raidSelected.add(id);else raidSelected.delete(id);
+ return rows
+}
+function raidNickText(tag,label,cls){return (window.RFLocale?.trackText||((x)=>x))(el(tag,label,cls))}
+function paintRaidNickTable(rows){
+ const body=$('raidNickRows'),members=raidData?.members||[],gen=raidGen,who=current;body.replaceChildren();
+ $('raidNickTable').hidden=!rows.length;
+ $('raidNickEmpty').hidden=!!rows.length;
+ for(const r of rows){
+  const row=el('tr'),raw=el('td',r.raw),pick=el('td'),status=el('td');
+  raw.className='raid-nick-raw';const select=el('select');select.name='raidNickMatch';const aria='Участник для распознанного позывного';
+  if(window.RFLocale?.setAttr)window.RFLocale.setAttr(select,'aria-label',aria);else select.setAttribute('aria-label',aria);
+  const blank=raidNickText('option','Не выбирать');blank.value='';select.append(blank);
+  // The full roster is already below the table. Keep each selector small even for 10 screenshots.
+  const suggested=r.match.options.slice(),chosenMember=members.find(m=>m.userId===r.chosen);
+  if(chosenMember&&!suggested.some(m=>m.userId===chosenMember.userId))suggested.push(chosenMember);
+  for(const m of suggested){const opt=el('option',m.nickname);opt.value=m.userId;select.append(opt)}
+  select.value=r.chosen||'';select.disabled=!suggested.length;select.onchange=()=>{
+   if(gen!==raidGen||who!==current||!raidRawNames().some(x=>x.key===r.key))return;
+   const id=select.value||null;if(id&&!raidData?.members?.some(m=>m.userId===id))return;
+   raidNickChoices.set(r.key,id);if(id)raidManualSelection.delete(id);drawRaidRoster()
+  };pick.append(select);
+  const excluded=r.chosen&&!raidSelected.has(r.chosen),label=r.chosen?(excluded?'Снята галочка':r.explicit?'Выбрано вручную':r.match.reason):r.explicit?'Не выбрано':r.match.reason;
+  status.append(raidNickText('span',label,r.chosen&&!excluded?'raid-nick-ok':'muted'));
+  if(!r.chosen&&!r.explicit&&suggested.length){for(const m of suggested){const reason=r.match.candidateReasons?.get(m.userId);const line=el('small',undefined,'raid-nick-suggestions');rfResidualParts(line,[['raw',m.nickname],...(reason?[['raw',' · '],['ui',reason]]:[])]);status.append(line)}}
+  row.append(raw,pick,status);body.append(row)
+ }
+ const unresolved=rows.filter(r=>!r.chosen&&!r.explicit).length;
+ rfResidualParts($('raidMatchState'),[['ui','Распознанных позывных: '],['raw',rows.length],['ui',' · Требуют уточнения: '],['raw',unresolved],['ui','. Проверьте галочки перед отправкой.']])
+}
+function resetRaidNickMatches(){raidManualSelection.clear();raidNickChoices.clear();$('raidNickRows').replaceChildren();$('raidNickTable').hidden=true;$('raidNickEmpty').hidden=false}
 function raidRoster(container,members,selected,onchange){
  container.replaceChildren();for(const m of members){
   const lb=el('label'),cb=el('input');cb.type='checkbox';cb.checked=selected.has(m.userId);cb.value=m.userId;
-  cb.onchange=()=>{if(cb.checked)selected.add(m.userId);else selected.delete(m.userId);onchange?.()};lb.append(cb,el('span',m.nickname));container.append(lb);
+  cb.onchange=()=>{if(cb.checked)selected.add(m.userId);else selected.delete(m.userId);onchange?.(m.userId,cb.checked)};lb.append(cb,el('span',m.nickname));container.append(lb);
  }
 }
 function raidCount(){if(window.RFLocale?.bindFormat)window.RFLocale.bindFormat($('raidCount'),'raidSelected',[raidSelected.size]);else $('raidCount').textContent='Выбрано участников: '+raidSelected.size}
-function drawRaidRoster(){raidRoster($('raidRoster'),raidData?.members||[],raidSelected,raidCount);raidCount()}
-function matchRaid(keep=true){
- if(!raidData)return;
- if(!keep)raidSelected.clear();
- const raws=$('raidRaw').value.split(/\r?\n|[,;]+/).map(x=>x.trim()).filter(Boolean),unknown=[],guesses=[];
- for(const raw of raws){
-  const n=raidNorm(raw);if(!n)continue;const options=raidData.members.map(m=>({m,d:raidDist(n,raidNorm(m.nickname))})).sort((a,b)=>a.d-b.d);
-  const matches=options.filter(x=>x.d===0);
-  if(matches.length===1){raidSelected.add(matches[0].m.userId);if(raw!==matches[0].m.nickname)guesses.push(raw+' → '+matches[0].m.nickname);continue}
-  if(!matches.length&&options[0]?.d===1&&n.length>=5&&(!options[1]||options[1].d>1)){raidSelected.add(options[0].m.userId);guesses.push(raw+' → '+options[0].m.nickname);continue}
-  unknown.push(raw);
- }
- rfResidualParts($('raidMatchState'),[...(guesses.length?[['ui','Предложенные совпадения: '],['raw',guesses.join(', ')+'. ']]:[]),...(unknown.length?[['ui','Не сопоставлено: '],['raw',unknown.join(', ')+'. '],['ui','Выберите правильный позывной вручную.']]:[['ui','Все найденные позывные сопоставлены. Проверьте галочки.']])]);
- drawRaidRoster();
+function drawRaidRoster(){
+ const rows=raidResolveNames();raidRoster($('raidRoster'),raidData?.members||[],raidSelected,(id,on)=>{raidManualSelection.set(id,on);raidCount();paintRaidNickTable(rows)});raidCount();paintRaidNickTable(rows)
 }
+function matchRaid(){if(raidData)drawRaidRoster()}
 async function selectRaidFiles(){
  clearRaidFilesExceptInput();
  const files=[...$('raidFiles').files||[]];
@@ -447,15 +508,15 @@ async function selectRaidFiles(){
  for(let i=0;i<files.length;i++){
   if(generation!==raidGen||who!==current)return;
   rfResidualParts($('raidOcrState'),[['ui',"Распознаём снимок "],['raw',i+1],['ui'," из "],['raw',files.length],['raw',"…"]]);
-  try{const x=manual?await window.RFOCR.chooseRegions(files[i],[{key:'names',label:'Позывные'}],{names:true,templateKey:JSON.stringify([current?.userId,myGuild()?.guildId,'raid'])}):await window.RFOCR.readRaid(files[i]);if(generation!==raidGen||who!==current)return;if(!x){failed++;continue}count+=x.count??x.names.length;for(const name of x.names)names.set(raidNorm(name),name);$('raidRaw').value=[...names.values()].join('\n');matchRaid(!manual)}
+  try{const x=manual?await window.RFOCR.chooseRegions(files[i],[{key:'names',label:'Позывные'}],{names:true,templateKey:JSON.stringify([current?.userId,myGuild()?.guildId,'raid'])}):await window.RFOCR.readRaid(files[i]);if(generation!==raidGen||who!==current)return;if(!x){failed++;continue}count+=x.count??x.names.length;const additions=[];for(const name of x.names){const key=raidNickLiteral(name);if(!key||names.has(key))continue;names.set(key,name);additions.push(name)}if(additions.length){const old=$('raidRaw').value.trim(),present=new Set(raidRawNames().map(r=>r.key));$('raidRaw').value=[old,...additions.filter(n=>!present.has(raidNickLiteral(n)))].filter(Boolean).join('\n')}matchRaid()}
   catch{failed++}
  }
  if(generation!==raidGen||who!==current)return;
- $('raidRaw').value=[...names.values()].join('\n');matchRaid(true);
+ matchRaid();
  rfResidualParts($('raidOcrState'),[['ui',"Найдено "],['raw',names.size],['ui'," уникальных позывных"],...(manual?[['raw','.']]:[['ui'," из "],['raw',count],['ui'," ячеек."]]),...(failed?[['ui'," Некоторые снимки не распознаны."]]:[]),['ui'," Проверьте состав вручную."]]);
  raidOCRBusy=false;$('raidSkipOCR').hidden=true;$('raidSubmit').disabled=!!window.RFFreeze?.blocked('raid');
 }
-function clearRaidFilesExceptInput(){window.RFOCR?.cancelRegions();raidGen++;raidOCRBusy=false;$('raidSkipOCR').hidden=true;$('raidSubmit').disabled=!!window.RFFreeze?.blocked('raid');raidFiles=[];raidURLs.forEach(u=>URL.revokeObjectURL(u));raidURLs=[];raidSelected.clear();$('raidRaw').value='';$('raidPreviews').replaceChildren();$('raidOcrState').textContent='';$('raidMatchState').textContent='';drawRaidRoster()}
+function clearRaidFilesExceptInput(){window.RFOCR?.cancelRegions();raidGen++;raidOCRBusy=false;$('raidSkipOCR').hidden=true;$('raidSubmit').disabled=!!window.RFFreeze?.blocked('raid');raidFiles=[];raidURLs.forEach(u=>URL.revokeObjectURL(u));raidURLs=[];raidSelected.clear();$('raidRaw').value='';resetRaidNickMatches();$('raidPreviews').replaceChildren();$('raidOcrState').textContent='';$('raidMatchState').textContent='';drawRaidRoster()}
 /* officer raid catalog creation */
 function raidCatalogEdit(t){if(!['leader','officer'].includes(raidData?.role))return;iconReset('raidIcon',t?.icon,raidData?.role==='leader');raidEditing=t?.id||null;$('raidCatalogForm').hidden=false;$('raidName').value=t?.name||'';$('raidCost').value=t?.dkp??'';$('raidBmBonus').checked=t?.bmBonus===true;(window.RFLocale?window.RFLocale.setText($('raidTypeSave'),t?'Сохранить изменения':'Создать рейд'):$('raidTypeSave').textContent=t?'Сохранить изменения':'Создать рейд');$('raidTypeCancel').hidden=!t}
 function resetRaidCatalog(){iconReset('raidIcon',null,raidData?.role==='leader');raidEditing=null;$('raidCatalogForm').hidden=!['leader','officer'].includes(raidData?.role);$('raidName').value='';$('raidCost').value='';$('raidBmBonus').checked=false;(window.RFLocale?window.RFLocale.setText($('raidTypeSave'),'Создать рейд'):$('raidTypeSave').textContent='Создать рейд');$('raidTypeCancel').hidden=true;rfInlineReset('raidCatalogForm')}
@@ -576,11 +637,11 @@ $('raidSelect').onchange=drawRaidIcon;
 $('manageRaidRefresh').onclick=()=>loadRaids();$('dkpLedgerRefresh').onclick=()=>loadRaids();$('raidRefresh').onclick=loadRaids;
 $('raidFiles').onchange=selectRaidFiles;
 $('raidSkipOCR').onclick=()=>{window.RFOCR?.cancelRegions();raidGen++;raidOCRBusy=false;$('raidSkipOCR').hidden=true;$('raidSubmit').disabled=!!window.RFFreeze?.blocked('raid');(window.RFLocale?window.RFLocale.setText($('raidOcrState'),'Распознавание пропущено. Проверьте и отметьте участников вручную.'):$('raidOcrState').textContent='Распознавание пропущено. Проверьте и отметьте участников вручную.')};
-$('raidMatch').onclick=()=>matchRaid(false);
+$('raidMatch').onclick=matchRaid;
 $('raidTypeCancel').onclick=resetRaidCatalog;
 $('raidCatalogForm').onsubmit=e=>{e.preventDefault();if(!['leader','officer'].includes(raidData?.role))return;const p={name:$('raidName').value,dkp:Number($('raidCost').value),bmBonus:$('raidBmBonus').checked};if(raidEditing)p.id=raidEditing;if(raidData?.role==='leader'){const ic=iconPayload('raidIcon');if(!ic)return;Object.assign(p,ic)}raidMutation('raidTypeSave',p,'Каталог обновлён.',resetRaidCatalog)};
 $('raidForm').onsubmit=async e=>{
- e.preventDefault();if(window.RFFreeze?.blocked('raid'))return;if(raidBusy||raidOCRBusy||!raidFiles.length||!raidSelected.size||!$('raidSelect').value){(window.RFLocale?window.RFLocale.setText($('raidState'),'Выберите рейд, снимки и участников.'):$('raidState').textContent='Выберите рейд, снимки и участников.');return}
+ e.preventDefault();if(window.RFFreeze?.blocked('raid'))return;if(!raidBusy&&!raidOCRBusy)matchRaid();if(raidBusy||raidOCRBusy||!raidFiles.length||!raidSelected.size||!$('raidSelect').value){(window.RFLocale?window.RFLocale.setText($('raidState'),'Выберите рейд, снимки и участников.'):$('raidState').textContent='Выберите рейд, снимки и участников.');return}
  const who=current,gen=raidGen,raidTypeId=$('raidSelect').value,members=[...raidSelected],screenshots=[],calendarOccurrence=$('raidCalendarOccurrence').value?JSON.parse($('raidCalendarOccurrence').value):null;raidBusy=true;$('raidSubmit').disabled=true;
  try{for(let i=0;i<raidFiles.length;i++){if(who!==current||gen!==raidGen)return;rfResidualParts($('raidState'),[['ui','Подготовка снимка '],['raw',i+1],['ui',' из '],['raw',raidFiles.length+'…']]);screenshots.push(await window.RFOCR.compress(raidFiles[i]))}if(who!==current||gen!==raidGen)return;raidBusy=false;await raidMutation('raidSubmit',{raidTypeId,members,screenshots,...(calendarOccurrence?{calendarOccurrence}:{})},'Заявка отправлена на проверку.',clearRaidFiles)}
  catch(e){if(who===current&&gen===raidGen)(window.RFLocale?window.RFLocale.setText($('raidState'),'Не удалось подготовить снимки. Попробуйте ещё раз.'):$('raidState').textContent='Не удалось подготовить снимки. Попробуйте ещё раз.')}

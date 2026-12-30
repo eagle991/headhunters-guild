@@ -1557,3 +1557,13 @@ tr.rf-inline-edit-row{padding:0;border:0;border-radius:0;margin:0}
 tr.rf-inline-edit-row form{position:sticky;left:.4rem;width:min(100%,calc(100vw - 3.2rem));max-width:100%;}
 .rf-inline-edit-row form input:not([type=checkbox]):not([type=radio]),.rf-inline-edit-row form select,.rf-inline-edit-row form textarea{max-width:100%;min-width:0;box-sizing:border-box}
 @media(max-width:600px){.rf-inline-edit-row{padding:.45rem}.rf-inline-edit-cell{padding:.35rem!important}tr.rf-inline-edit-row form{left:.2rem;width:min(100%,calc(100vw - 2.6rem));}.rf-inline-edit-row .profile-fields{grid-template-columns:1fr}}
+
+/* OCR comparison: keep the table visible and fit the phone without horizontal clipping. */
+.raid-nick-table-wrap{max-width:100%;margin:8px 0 12px}.raid-nick-table-wrap[hidden]{display:none}
+.raid-nick-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.95rem}
+.raid-nick-table th,.raid-nick-table td{padding:7px;vertical-align:middle;text-align:left;border-bottom:1px solid var(--border,#354958);overflow-wrap:anywhere;min-width:0}
+.raid-nick-table th:first-child{width:29%}.raid-nick-table th:nth-child(2){width:34%}
+.raid-nick-table select{width:100%;min-width:0;max-width:100%;margin:0;box-sizing:border-box}
+.raid-nick-ok{color:var(--good,#70e0a2)}
+.raid-nick-suggestions{display:block;white-space:normal;overflow-wrap:anywhere;margin-top:3px}
+@media(max-width:540px){.raid-nick-table{font-size:.84rem}.raid-nick-table th,.raid-nick-table td{padding:5px 3px}.raid-nick-table select{padding-inline:3px}.raid-nick-table th:first-child{width:26%}.raid-nick-table th:nth-child(2){width:38%}}
