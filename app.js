@@ -404,6 +404,7 @@ function invalidateRaidDkp(external=false){raidCacheAt=0;raidDkpEpoch++;if(exter
 window.RFDkpExternalChanged=()=>{invalidateRaidDkp(true);window.RFHomeDkpChanged?.()};
 let raidData=null,raidFiles=[],raidURLs=[],raidGen=0,raidVersion=0,raidBusy=false,raidOCRBusy=false,raidEditing=null,raidSelected=new Set();
 const raidErrors={INVALID_SCHEDULE_RAID:'Мероприятие или шаблон изменились. Обновите рейды и выберите снова.',SCHEDULE_RAID_ALREADY_LINKED:'По этому мероприятию уже есть заявка или подтверждённый рейд. Обновите список.',RAID_TYPE_DELETED:'Шаблон уже удалён. Создайте новый рейд; прежняя история сохранена.',RAID_TYPE_CHANGED:'Название рейда изменилось. Обновите каталог и подтвердите заново.',NO_GUILD:'Вступите в гильдию, чтобы участвовать в рейдах.',INVALID_RAID:'Проверьте название и стоимость рейда.',INVALID_ROSTER:'Выберите хотя бы одного действующего участника гильдии.',RAID_DUPLICATE:'Один из этих скриншотов уже отправлен на этот или другой рейд.',RAID_NEAR_DUPLICATE:'Похожий рейд уже подтверждён в последние 30 минут.',RAID_TAKEN:'Рейд с таким названием уже есть.',NO_RAID:'Заявка уже обработана.',INVALID_IMAGE:'Загрузите от 1 до 10 изображений.',FORBIDDEN:'Недостаточно прав.'};
+Object.assign(raidErrors,{LOOT_CHANGED:'Список лута изменился. Обновите рейд и проверьте выбранные предметы.',INVALID_LOOT:'Проверьте выбранные предметы.',LOOT_LIMIT:'В рейде можно отметить не более 100 предметов.',INVALID_CATALOG:'Один из выбранных предметов архивирован или недоступен. Проверьте каталог.'});
 const raidError=e=>raidErrors[e?.code]||failure(e);
 const raidDate=x=>{try{return new Date(x).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})}catch{return x||''}};
 function clearRaidFiles(){window.RFOCR?.cancelRegions();raidGen++;raidOCRBusy=false;$('raidSkipOCR').hidden=true;raidFiles=[];raidURLs.forEach(u=>URL.revokeObjectURL(u));raidURLs=[];raidSelected.clear();$('raidFiles').value='';$('raidRaw').value='';$('raidPreviews').replaceChildren();$('raidOcrState').textContent='';$('raidMatchState').textContent='';$('raidRoster').replaceChildren()}
@@ -479,7 +480,7 @@ function drawCompletedRaids(){
    row.append(memberLink(p.nickname,p.userId),known?el('strong','+'+p.amount.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP','raid-completed-credit'):(window.RFLocale?.trackText||((x)=>x))(el('strong','Нет записи о начислении','hint')));box.append(row)
   }
   if(participants.length){card.append(box);if(unknown<participants.length)card.append(rfResidualParts(el('p',undefined,'muted'),[['ui',unknown?'Известно начислено: ':'Всего начислено: '],['raw',total.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP'],...(unknown?[['ui'," · без сведений: "],['raw',unknown]]:[])]))}
-  card.append((window.RFLocale?.trackText||((x)=>x))(raidButton('Добыча рейда',()=>window.RFOpenRaidLoot?.(r))));
+  card.append((window.RFLocale?.trackText||((x)=>x))(raidButton(['leader','officer'].includes(raidCompletedData?.role)?'Добавить выпавший Лут':'Выпавший лут',()=>window.RFOpenRaidLoot?.(r))));
   if(r.canCorrect)card.append((window.RFLocale?.trackText||((x)=>x))(raidButton(r.correctionPending?'Завершить исправление':'Исправить состав',()=>window.RFOpenRaidCorrection?.(r))));
   if(r.corrections?.length){const journal=el('details',undefined,'guild-card'),heading=rfResidualParts(el('summary'),[['ui','Журнал исправлений'],['raw',' ('+r.corrections.length+')']]);journal.append(heading);for(const q of r.corrections){const row=el('article',undefined,'guild-card');row.append(el('strong',q.actor+' · '+raidDate(q.at)+' МСК'),(window.RFLocale?.trackText||((x)=>x))(el('p',q.mode==='dkp'?'Посещаемость + DKP':'Только посещаемость','hint')),rfResidualParts(el('p'),[['ui','Причина: '],['raw',q.reason]]));if(q.completedBy&&q.completedBy!==q.actor)row.append(rfResidualParts(el('p',undefined,'hint'),[['ui','Завершил(а): '],['raw',q.completedBy]]));if(q.added.length)row.append(memberListLinks('Добавлены: ',q.added,'hint'));if(q.removed.length)row.append(memberListLinks('Убраны: ',q.removed,'hint'));for(const d of q.deltas||[])if(d.amount)row.append(el('p',d.nickname+' · '+(d.amount>0?'+':'')+d.amount.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP','hint'));journal.append(row)}card.append(journal)}
  
@@ -491,7 +492,7 @@ function renderCompletedRaids(x){raidCompletedData=x;drawCompletedRaids()}
 $('raidCompletedMore').onclick=()=>{raidCompletedLimit+=30;drawCompletedRaids()};
 
 function renderRaids(x){
- raidData=x;raidCacheAt=Date.now();$('raidContent').hidden=false;$('dkpLedgerPanel').hidden=false;$('raidBalance').textContent=Number(x.balance||0).toLocaleString('ru-RU');
+ raidData=x;window.RFApprovalLootSync?.(x);raidCacheAt=Date.now();$('raidContent').hidden=false;$('dkpLedgerPanel').hidden=false;$('raidBalance').textContent=Number(x.balance||0).toLocaleString('ru-RU');
  const selectedType=$('raidSelect').value;$('raidSelect').replaceChildren();const catalog=$('raidCatalog'),readOnly=$('raidCatalogReadRows');rfInlineBefore('raidCatalogForm');catalog.replaceChildren();readOnly.replaceChildren();const canReview=['leader','officer'].includes(x.role),bulkRaids=[];$('raidCatalogManage').hidden=!canReview;
  for(const t of x.types||[]){
   if(t.status==='active'){const o=el('option',t.name+' · '+t.dkp+' DKP'+(t.bmBonus?' + БМ-бонус':''));o.value=t.id;$('raidSelect').append(o);const card=el('article',undefined,'guild-card raid-catalog-compact');card.append(iconTitle(t.name,t.icon),el('strong',Number(t.dkp).toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP','raid-catalog-cost'));if(t.bmBonus)card.append((window.RFLocale?.trackText||((x)=>x))(el('small','+ БМ-бонус','hint')));readOnly.append(card)}
@@ -517,19 +518,22 @@ function renderRaids(x){
   c.dataset.reviewId=String(r.id);c.append(iconTitle(r.name+' · '+r.dkp+' DKP'+(r.bmBonus?' + БМ-бонус':'')+' · '+status,x.types?.find(t=>t.id===r.raidTypeId)?.icon),rfResidualParts(el('p',undefined,'muted'),[['ui','Отправил(а): '],['raw',r.submittedBy+' · '+raidDate(r.submittedAt)],['ui',' МСК']]));
   if(r.calendarOccurrence)c.append(rfResidualParts(el('p',undefined,'hint'),[['ui','По календарю: '],['raw',r.calendarOccurrence.name+' · '+raidDate(r.calendarOccurrence.occurrenceAt)],['ui',' МСК']]));
    if(r.reviewedBy)c.append(rfResidualParts(el('p',undefined,'hint'),[['ui','Проверил(а): '],['raw',r.reviewedBy+' · '+raidDate(r.reviewedAt)],['ui',' МСК']]));
-  const listed=['approved','processing'].includes(r.status)?r.approved:r.members;
+  const originalListed=['approved','processing'].includes(r.status)?r.approved:r.members;
+  const lockedMembers=r.approvalLootLocked&&Array.isArray(r.approvalMemberIds)?new Map([...(x.members||[]),...(r.members||[]),...(r.approved||[])].map(m=>[m.userId,m])):null;
+  const listed=lockedMembers?r.approvalMemberIds.map(id=>lockedMembers.get(id)||{userId:id,nickname:'—'}):originalListed;
   c.append(memberListLinks('Состав ('+listed.length+'): ',listed,'guild-description'));
   if(r.bmBonus){const amounts=new Map((r.awards||[]).map(a=>[a.userId,a.amount]));c.append(el('p',(r.correctedRoster?'DKP после исправления: ':'DKP по БМ на момент отправки: ')+listed.map(m=>m.nickname+' '+(r.correctedRoster&&amounts.get(m.userId)==null?'нет записи':Number(amounts.get(m.userId)??r.dkp).toLocaleString('ru-RU',{maximumFractionDigits:2}))).join(' · '),'hint'))}const actions=el('div',undefined,'guild-actions'),photos=el('div',undefined,'raid-previews');
   const self=r.submittedById===current?.userId;
   let approve=null,reject=null;
   if(canReview&&['pending','processing'].includes(r.status)){
-   const selection=new Set(listed.map(m=>m.userId));const roster=el('div',undefined,'raid-roster'),label=el('p','Итоговый состав: '+selection.size,'hint');window.RFLocale?.bindFormat?.(label,'rosterTotal',[selection.size]);
-   if(r.status==='pending'){raidRoster(roster,x.members,selection,()=>{if(window.RFLocale?.bindFormat)window.RFLocale.bindFormat(label,'rosterTotal',[selection.size]);else label.textContent='Итоговый состав: '+selection.size});c.append(label,roster)}
+   const selection=new Set(r.approvalLootLocked&&Array.isArray(r.approvalMemberIds)?r.approvalMemberIds:listed.map(m=>m.userId));const roster=el('div',undefined,'raid-roster'),label=el('p','Итоговый состав: '+selection.size,'hint');window.RFLocale?.bindFormat?.(label,'rosterTotal',[selection.size]);
+   if(r.status==='pending'&&!r.approvalLootLocked){raidRoster(roster,x.members,selection,()=>{if(window.RFLocale?.bindFormat)window.RFLocale.bindFormat(label,'rosterTotal',[selection.size]);else label.textContent='Итоговый состав: '+selection.size});c.append(label,roster)}else if(r.approvalLootLocked)c.append(label);
    approve=(window.RFLocale?.trackText||((x)=>x))(raidButton(r.status==='processing'?'Завершить начисление':'Подтвердить и начислить',async ()=>(await raidDecision(r,selection))));
-   approve.disabled=r.status==='pending'&&!self&&r.hasScreenshot;
+   approve.disabled=r.status==='pending'&&!r.approvalLootLocked&&!self&&r.hasScreenshot;
    actions.append(approve);
-   if(r.status==='pending'){reject=(window.RFLocale?.trackText||((x)=>x))(raidButton('Отклонить',async ()=>{if((await window.RFDialog.ask(window.RFDialog.t('Отклонить заявку на рейд? DKP не начислится.'))))raidMutation('raidDecide',{id:r.id,decision:'reject'},'Заявка отклонена.')}));actions.append(reject)}
-   if(r.status==='pending'&&!self&&r.hasScreenshot)c.append((window.RFLocale?.trackText||((x)=>x))(el('p','Для подтверждения откройте все скриншоты.','hint')));
+   const lootButton=raidButton('Добавить выпавший Лут',()=>window.RFOpenRaidLoot?.(r));lootButton.dataset.approvalLootRaid=String(r.id);window.RFBindApprovalLootButton?.(lootButton,r);actions.append(lootButton);
+   if(r.status==='pending'&&!r.approvalLootLocked){reject=(window.RFLocale?.trackText||((x)=>x))(raidButton('Отклонить',async ()=>{if((await window.RFDialog.ask(window.RFDialog.t('Отклонить заявку на рейд? DKP не начислится.'))))raidMutation('raidDecide',{id:r.id,decision:'reject'},'Заявка отклонена.')}));actions.append(reject)}
+   if(r.status==='pending'&&!r.approvalLootLocked&&!self&&r.hasScreenshot)c.append((window.RFLocale?.trackText||((x)=>x))(el('p','Для подтверждения откройте все скриншоты.','hint')));
   }
   if(r.hasScreenshot&&(canReview||self)){
    const open=raidButton(window.RFLocale?.format('viewScreenshots',[r.screenshotCount])??('Посмотреть снимки: '+r.screenshotCount),async()=>{
@@ -538,7 +542,7 @@ function renderRaids(x){
     catch(e){if(who===current){photos.append(el('p',raidError(e),'message error'));open.disabled=false}}
    });window.RFLocale?.bindFormat?.(open,'viewScreenshots',[r.screenshotCount]);actions.append(open);
   }
-  if(self&&r.status==='pending')actions.append((window.RFLocale?.trackText||((x)=>x))(raidButton('Отозвать',()=>raidMutation('raidWithdraw',{id:r.id},'Заявка отозвана.'))));
+  if(self&&r.status==='pending'&&!r.approvalLootLocked)actions.append((window.RFLocale?.trackText||((x)=>x))(raidButton('Отозвать',()=>raidMutation('raidWithdraw',{id:r.id},'Заявка отозвана.'))));
   c.append(photos,actions);list.append(c);
  }
  if(!nonapproved.length)list.append((window.RFLocale?.trackText||((x)=>x))(el('p','Нет заявок и неподтверждённых рейдов.','muted')));renderCompletedRaids(x);
@@ -555,7 +559,17 @@ async function raidMutation(action,payload,success,after){
  catch(e){if(who===current&&rev===raidVersion){$('raidState').textContent=raidError(e);$('manageRaidState').textContent=raidError(e);if(action==='raidDecide'&&e.code==='RAID_NEAR_DUPLICATE'&&(await window.RFDialog.ask(window.RFDialog.t(raidErrors.RAID_NEAR_DUPLICATE)+window.RFDialog.t(' Это действительно отдельный рейд?')))){raidBusy=false;return raidMutation(action,{...payload,distinct:true},success,after)}}return false}
  finally{raidBusy=false;if(who===current&&rev===raidVersion)$('raidSubmit').disabled=raidOCRBusy||!(raidData?.types||[]).some(t=>t.status==='active')||!!window.RFFreeze?.blocked('raid')}
 }
-async function raidDecision(r,selection){if(!selection.size){$('raidState').textContent=raidErrors.INVALID_ROSTER;return}const awards=new Map((r.bonusRoster||r.awards||[]).map(a=>[a.userId,a.amount])),total=[...selection].reduce((sum,id)=>sum+Number(awards.get(id)??r.dkp),0);if(!(await window.RFDialog.ask(r.bmBonus?window.RFDialog.t('Начислить ')+selection.size+window.RFDialog.t(' участникам базовые ')+r.dkp+window.RFDialog.t(' DKP + индивидуальный БМ-бонус? Всего ')+total.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP.':window.RFDialog.t('Начислить ')+r.dkp+window.RFDialog.t(' DKP каждому из ')+selection.size+window.RFDialog.t(' участников?'))))return;raidMutation('raidDecide',{id:r.id,decision:'approve',members:[...selection]},'Рейд подтверждён, DKP начислено.')}
+async function raidDecision(r,selection){
+ if(!selection.size){$('raidState').textContent=raidErrors.INVALID_ROSTER;return}
+ const who=current,gid=myGuild()?.guildId,role=myGuild()?.role,loot=window.RFApprovalLootItemIds?.(r),copy=Array.isArray(loot)?[...loot]:null;
+ const awards=new Map((r.bonusRoster||r.awards||[]).map(a=>[a.userId,a.amount])),total=[...selection].reduce((sum,id)=>sum+Number(awards.get(id)??r.dkp),0);
+ const question=r.bmBonus?window.RFDialog.t('Начислить ')+selection.size+window.RFDialog.t(' участникам базовые ')+r.dkp+window.RFDialog.t(' DKP + индивидуальный БМ-бонус? Всего ')+total.toLocaleString('ru-RU',{maximumFractionDigits:2})+' DKP.':window.RFDialog.t('Начислить ')+r.dkp+window.RFDialog.t(' DKP каждому из ')+selection.size+window.RFDialog.t(' участников?');
+ const suffix=copy?.length?' '+window.RFDialog.t('Выпавший лут, шт.: ')+copy.length+'.':'';
+ if(!(await window.RFDialog.ask(question+suffix)))return;if(who!==current||gid!==myGuild()?.guildId||role!==myGuild()?.role)return;
+ const live=raidData?.submissions?.find(q=>q.id===r.id);if(!live||!['pending','processing'].includes(live.status))return;
+ const latest=window.RFApprovalLootItemIds?.(live);if(JSON.stringify(latest??null)!==JSON.stringify(copy)||live.approvalLootLocked&&Array.isArray(live.approvalMemberIds)&&JSON.stringify([...selection].sort())!==JSON.stringify([...live.approvalMemberIds].sort())){message('Список лута изменился. Проверьте его и повторите подтверждение.',true,'raidState');return}
+ return raidMutation('raidDecide',{id:r.id,decision:'approve',members:[...selection],...(copy?{lootItemIds:copy}:{})},copy?.length?'Рейд подтверждён, DKP начислено, лут добавлен.':'Рейд подтверждён, DKP начислено.')
+}
 function drawRaidCalendarOccurrences(){const select=$('raidCalendarOccurrence'),prior=select.value,type=$('raidSelect').value;select.replaceChildren();const blank=(window.RFLocale?.trackText||((x)=>x))(el('option','Вне расписания / без привязки'));blank.value='';select.append(blank);for(const q of raidData?.calendarOccurrences||[]){if(q.raidTypeId!==type)continue;const o=el('option',q.name+' · '+raidDate(q.occurrenceAt)+' МСК');o.value=JSON.stringify({scheduleId:q.scheduleId,occurrenceAt:q.occurrenceAt,revision:q.revision});select.append(o)}if([...select.options].some(o=>o.value===prior))select.value=prior}
 function drawRaidIcon(){drawRaidCalendarOccurrences();const img=$('raidSelectedIcon'),icon=raidData?.types?.find(t=>t.id===$('raidSelect').value)?.icon;img.hidden=!iconValid(icon);rfSetIconSource(img,icon)}
 $('raidSelect').onchange=drawRaidIcon;
