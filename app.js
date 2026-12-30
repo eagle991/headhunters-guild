@@ -3,7 +3,7 @@ function rfResidualParts(node,parts,attr=null){if(window.RFLocale?.bindFormat)re
 const $=id=>document.getElementById(id);
 const config=window.RF_CONFIG;
 const SESSION_KEY='rfnext.v2.session', NICK_KEY='rfnext.v2.nickname', GUEST_KEY='rfnext.v2.guest', DASH_TAB_KEY='rfnext.v2.dashboardTab';
-const errors={SITE_CLOSED:'Сайт временно доступен только администратору. Ваш аккаунт и данные сохранены.',REGISTRATION_CLOSED:'Регистрация новых аккаунтов временно выключена.',SITE_ACCESS_CHANGED:'Режим уже изменился. Обновите настройки и повторите.',INVALID:'Проверьте введённые данные.',AUTH:'Неверный позывной или пароль.',RECOVERY:'Неверный позывной или секретная фраза.',TAKEN:'Этот позывной уже занят.',RATE:'Слишком много попыток. Попробуйте позже.',SERVER_BUSY:'Сервер занят. Повторите обновление через минуту.',EXPIRED:'Сессия истекла. Войдите снова.',NOT_READY:'Сервер ещё не подключён.',SERVER:'Сервис временно недоступен. Повторите позже.',NETWORK:'Нет связи с сервером. Проверьте подключение и повторите.',INVALID_SECRET:'Пароль должен содержать не менее 10 символов, секретная фраза — не менее 16.'};
+const errors={GUEST_DISABLED:'Гостевой вход отключён. Войдите в свой аккаунт.',SITE_CLOSED:'Сайт временно доступен только администратору. Ваш аккаунт и данные сохранены.',REGISTRATION_CLOSED:'Регистрация новых аккаунтов временно выключена.',SITE_ACCESS_CHANGED:'Режим уже изменился. Обновите настройки и повторите.',INVALID:'Проверьте введённые данные.',AUTH:'Неверный позывной или пароль.',RECOVERY:'Неверный позывной или секретная фраза.',TAKEN:'Этот позывной уже занят.',RATE:'Слишком много попыток. Попробуйте позже.',SERVER_BUSY:'Сервер занят. Повторите обновление через минуту.',EXPIRED:'Сессия истекла. Войдите снова.',NOT_READY:'Сервер ещё не подключён.',SERVER:'Сервис временно недоступен. Повторите позже.',NETWORK:'Нет связи с сервером. Проверьте подключение и повторите.',INVALID_SECRET:'Пароль должен содержать не менее 10 символов, секретная фраза — не менее 16.'};
 let busy=false, current=null;
 // Header avatar reuses the authenticated guild/profile snapshots; never fetches separately.
 let rfHeaderAvatarState=null,rfHeaderAvatarEpoch=0;
@@ -22,7 +22,7 @@ window.RFHeaderAvatarSet=(x,epoch=null)=>rfHeaderAvatarAccept(x,epoch);
 window.RFHeaderAvatarEpoch=()=>rfHeaderAvatarEpoch;
 window.RFHeaderAvatarGet=()=>rfHeaderAvatarState?.who===current?rfHeaderAvatarState.avatar:null;
 
-let siteAccessPublic={siteClosed:false,registrationEnabled:true},siteAccessAdmin=null,siteAccessBusy=false,siteAccessHealthFlight=null;
+let siteAccessPublic={siteClosed:false,registrationEnabled:true,guestEnabled:true},siteAccessAdmin=null,siteAccessBusy=false,siteAccessHealthFlight=null;
 const iconEdits=new Map();
 // One confirmation for a snapshot of eligible visible rows, never for a hidden or protected row.
 // Every operation still uses its existing server permission and record validation.
@@ -362,7 +362,7 @@ async function kickAction(action,payload,success){
 $('kickRefresh').onclick=()=>loadKicks(true);
 $('kickForm').onsubmit=async e=>{e.preventDefault();const targetId=$('kickTarget').value,reason=$('kickReason').value;if(!targetId||!reason.trim())return;if(managementRole==='leader'&&!(await window.RFDialog.ask(window.RFDialog.t('Исключить участника из гильдии? Его аккаунт и история сохранятся.'))))return;kickAction('kickRequest',{targetId,reason},managementRole==='leader'?'Участник исключён.':'Заявка создана; ваш голос за учтён.')};
 const adminLabels={active:'Активен',blocked:'Заблокирован',deleted:'Удалён в архив',suspended:'Приостановлена'};
-function clearAdmin(){siteAccessAdmin=null;siteAccessBusy=false;$('adminSiteMode').disabled=true;$('adminRegistrationEnabled').disabled=true;$('adminSiteAccessSave').disabled=true;$('adminSiteAccessStatus').textContent='';adminRevision++;adminData=null;adminBusy=false;adminReadPromise=null;$('adminRefresh').disabled=false;$('adminState').textContent='';$('adminUserCount').textContent='';$('adminTab').hidden=true;$('adminUsers').replaceChildren();$('adminGuilds').replaceChildren();$('adminAudit').replaceChildren();$('adminSearch').value=''}
+function clearAdmin(){siteAccessAdmin=null;siteAccessBusy=false;$('adminSiteMode').disabled=true;$('adminRegistrationEnabled').disabled=true;$('adminGuestEnabled').disabled=true;$('adminSiteAccessSave').disabled=true;$('adminSiteAccessStatus').textContent='';adminRevision++;adminData=null;adminBusy=false;adminReadPromise=null;$('adminRefresh').disabled=false;$('adminState').textContent='';$('adminUserCount').textContent='';$('adminTab').hidden=true;$('adminUsers').replaceChildren();$('adminGuilds').replaceChildren();$('adminAudit').replaceChildren();$('adminSearch').value=''}
 function adminButton(label,fn,aria=label){const b=el('button',label,'compact');b.type='button';b.disabled=adminBusy;b.onclick=fn;return rfCatalogActionIcon(b,label,aria)}
 async function adminConfirm(target,description){
  const reason=(await window.RFDialog.input(description+window.RFDialog.t('\nПричина (обязательно):')));if(!reason||reason.trim().length<2)return null;
@@ -805,7 +805,7 @@ async function apiRaw(action,payload={}){
  try{response=await fetch(config.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,...payload}),credentials:'omit',cache:'no-store',redirect:'follow',signal:AbortSignal.timeout(action.startsWith('raid')?180000:action.startsWith('profile')||['guildItemDelete','guildEpgpAward','guildEpgpResume','guildCouncilAward'].includes(action)?60000:RF_READ_ACTIONS.has(action)?45000:20000)})}catch{throw err('NETWORK')}
  if(!response.ok)throw err('NETWORK');
  let json;try{json=await response.json()}catch{throw err('NETWORK')}
- if(!json||json.ok!==true){if(json?.code==='EXPIRED'&&action!=='session'&&current&&hasEffectiveCharacterContext()&&payload.token===rfEffectiveContextToken)requestCharacterContextReload(true);if(json?.code==='SITE_CLOSED'&&current&&current.role!=='admin')siteAccessApplyPublic({siteClosed:true,registrationEnabled:false});throw err(json?.code||'SERVER');}
+ if(!json||json.ok!==true){if(json?.code==='EXPIRED'&&action!=='session'&&current&&hasEffectiveCharacterContext()&&payload.token===rfEffectiveContextToken)requestCharacterContextReload(true);if(json?.code==='SITE_CLOSED'&&current&&current.role!=='admin')siteAccessApplyPublic({siteClosed:true,registrationEnabled:false,guestEnabled:false});if(json?.code==='GUEST_DISABLED'&&current?.role==='guest')siteAccessApplyPublic({...siteAccessPublic,guestEnabled:false});throw err(json?.code||'SERVER');}
  if(typeof json.emailAuthAvailable==='boolean')window.RFEmailAuth?.availability(json.emailAuthAvailable);
  return json;
 }
@@ -841,7 +841,7 @@ $('backLogin').onclick=()=>{if(!busy)setMode('login')};
 for(const b of document.querySelectorAll('[data-eye]'))b.onclick=()=>{const input=$(b.dataset.eye);const show=input.type==='password';input.type=show?'text':'password';(window.RFLocale?window.RFLocale.setAttr(b,'aria-label',show?'Скрыть значение':'Показать значение'):b.setAttribute('aria-label',show?'Скрыть значение':'Показать значение'));b.setAttribute('aria-pressed',String(show));b.textContent=show?'◎':'◉'};
 $('saveLogin').onclick=()=>{if(busy)return;try{const name=$('loginName').value.trim();checkName(name);if(!putStorage(localStorage,NICK_KEY,name))throw err('SERVER');$('remember').checked=true;message('Позывной сохранён. Чтобы сохранить пароль, разрешите браузеру запомнить его после входа.')}catch(e){message(failure(e),true)}};
 $('clearSaved').onclick=()=>{if(busy)return;clearLocal();delStorage(localStorage,NICK_KEY);$('loginName').value='';$('loginPassword').value='';$('remember').checked=false;message('Сохранённая сессия и позывной очищены. Если пароль сохранён браузером, удалите его в менеджере паролей Chrome.')};
-$('guestBtn').onclick=async()=>{if(busy)return;try{if(endpoint()&&!config.demo)await siteAccessRefresh();if(siteAccessPublic.siteClosed){message(errors.SITE_CLOSED,true);return}putStorage(sessionStorage,GUEST_KEY,'1');showDashboard({nickname:'Гость',role:'guest'})}catch{message('Не удалось проверить доступ к сайту. Повторите позже.',true)}};
+$('guestBtn').onclick=async()=>{if(busy)return;try{if(endpoint()&&!config.demo)await siteAccessRefresh();if(siteAccessPublic.siteClosed||!siteAccessPublic.guestEnabled){message(errors[siteAccessPublic.siteClosed?'SITE_CLOSED':'GUEST_DISABLED'],true);return}putStorage(sessionStorage,GUEST_KEY,'1');showDashboard({nickname:'Гость',role:'guest'})}catch{message('Не удалось проверить доступ к сайту. Повторите позже.',true)}};
 $('logout').onclick=async()=>{if(busy)return;if(current?.role==='guest'){clearLocal();showAuth();return}const t=accountToken();if(t){try{await api('logout',{token:t})}catch(e){if(!['EXPIRED','SITE_CLOSED'].includes(e.code)){message('Не удалось завершить серверную сессию. Проверьте связь.',true,'dashboardMessage');return}}}clearLocal();showAuth()};
 $('loginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;const f=e.currentTarget;setBusy(f,true);try{const name=$('loginName').value.trim();checkName(name);message('Проверяем доступ…');const c=await api('challenge',{nickname:name});const passwordVerifier=await derive($('loginPassword').value,c.passwordSalt);const result=await api('login',{nickname:name,passwordVerifier,remember:$('remember').checked});storeSession(result,$('remember').checked);$('loginPassword').value=''}catch(e){message(failure(e),true)}finally{setBusy(f,false)}};
 $('registerForm').onsubmit=async e=>{e.preventDefault();if(busy)return;const f=e.currentTarget;setBusy(f,true);try{const name=$('regName').value.trim(),pass=$('regPassword').value,recovery=$('regRecovery').value;checkName(name);checkSecret(pass,10);checkSecret(recovery,16);if(pass!==$('regConfirm').value){message('Пароли не совпадают.',true);return}if(pass===recovery){message('Пароль и секретная фраза должны различаться.',true);return}message('Создаём аккаунт…');const c=await api('challenge',{nickname:name});const [passwordVerifier,recoveryVerifier]=await Promise.all([derive(pass,c.passwordSalt),derive(recovery,c.recoverySalt)]);const result=await api('register',{nickname:name,passwordVerifier,recoveryVerifier,remember:$('regRemember').checked});storeSession(result,$('regRemember').checked);f.reset()}catch(e){message(failure(e),true)}finally{setBusy(f,false)}};
@@ -861,7 +861,7 @@ async function init(){
    $('auth').hidden=true;$('sessionLoading').hidden=false;
    try{const r=await api('session',{token:t});setOnline(true);showDashboard(r.user,true);return}
    catch(e){if(['EXPIRED','SITE_CLOSED'].includes(e.code)){if(hasEffectiveCharacterContext()){requestCharacterContextReload(true);return}clearLocal();showAuth();message(errors[e.code],true);if(e.code==='SITE_CLOSED')siteAccessApplyPublic({siteClosed:true,registrationEnabled:false})}else{setOnline(false);(window.RFLocale?window.RFLocale.setText($('sessionStatus'),'Не удалось проверить сохранённую сессию. Она сохранена; повторите проверку, когда связь восстановится.'):$('sessionStatus').textContent='Не удалось проверить сохранённую сессию. Она сохранена; повторите проверку, когда связь восстановится.');$('sessionRetry').hidden=false;$('sessionBack').hidden=false;return}}
-  }else{showAuth();try{await siteAccessRefresh();setOnline(true);if(isGuest&&!siteAccessPublic.siteClosed)showDashboard({role:'guest',nickname:'Гость'},true);else if(siteAccessPublic.siteClosed)message(errors.SITE_CLOSED,true)}catch{setOnline(false)}}
+  }else{showAuth();try{await siteAccessRefresh();setOnline(true);if(isGuest&&!siteAccessPublic.siteClosed&&siteAccessPublic.guestEnabled)showDashboard({role:'guest',nickname:'Гость'},true);else if(siteAccessPublic.siteClosed)message(errors.SITE_CLOSED,true);else if(isGuest&&!siteAccessPublic.guestEnabled){delStorage(sessionStorage,GUEST_KEY);message(errors.GUEST_DISABLED,true)}}catch{setOnline(false)}}
  }finally{checkingSession=false}
 }
 window.addEventListener('storage',e=>{if(e.key===SESSION_KEY&&rfNativeAccountToken&&storedAccountToken()!==rfNativeAccountToken)requestCharacterContextReload(true)});
@@ -1764,10 +1764,11 @@ $('equipmentPrioritySave').onclick=()=>catalogMutate('guildAuctionPrioritySave',
 
 // Access controls: public read-only health, server authoritative. No feature depends on a local role claim.
 function siteAccessApplyPublic(x){
- const closed=x.siteClosed===true,enabled=typeof x.registrationEnabled==='boolean'?x.registrationEnabled:true;
- siteAccessPublic={siteClosed:closed,registrationEnabled:enabled&&!closed};
- $('guestBtn').disabled=closed;$('registerTab').disabled=closed||!enabled;
+ const closed=x.siteClosed===true,enabled=typeof x.registrationEnabled==='boolean'?x.registrationEnabled:true,guest=x.guestEnabled!==false;
+ siteAccessPublic={siteClosed:closed,registrationEnabled:enabled&&!closed,guestEnabled:guest&&!closed};
+ $('guestBtn').disabled=closed||!guest;$('guestAccessNotice').hidden=closed||guest;$('registerTab').disabled=closed||!enabled;
  if(closed&&current&&current.role!=='admin'){if(hasEffectiveCharacterContext()){requestCharacterContextReload(true);return}clearLocal();showAuth();message(errors.SITE_CLOSED,true)}
+ else if(!guest&&current?.role==='guest'){clearLocal();showAuth();message(errors.GUEST_DISABLED,true)}
  else if((closed||!enabled)&&!$('registerForm').hidden){setMode('login');message(closed?errors.SITE_CLOSED:errors.REGISTRATION_CLOSED,true)}
 }
 function siteAccessRefresh(){
@@ -1778,19 +1779,19 @@ function siteAccessRefresh(){
 }
 function siteAccessRenderAdmin(access){
  if(current?.role!=='admin'||!access||typeof access.adminOnly!=='boolean'||typeof access.registrationEnabled!=='boolean'||typeof access.revision!=='string')return;
- siteAccessAdmin={...access};$('adminSiteMode').value=access.adminOnly?'admin':'open';$('adminRegistrationEnabled').checked=access.registrationEnabled;
- $('adminSiteMode').disabled=siteAccessBusy;$('adminRegistrationEnabled').disabled=siteAccessBusy;$('adminSiteAccessSave').disabled=siteAccessBusy;
- (window.RFLocale?window.RFLocale.setText($('adminSiteAccessStatus'),access.adminOnly?'Действующий режим: только администратор.':'Действующий режим: сайт открыт.'):$('adminSiteAccessStatus').textContent=access.adminOnly?'Действующий режим: только администратор.':'Действующий режим: сайт открыт.');
+ siteAccessAdmin={...access,guestEnabled:access.guestEnabled!==false};$('adminSiteMode').value=access.adminOnly?'admin':'open';$('adminRegistrationEnabled').checked=access.registrationEnabled;$('adminGuestEnabled').checked=siteAccessAdmin.guestEnabled;
+ $('adminSiteMode').disabled=siteAccessBusy;$('adminRegistrationEnabled').disabled=siteAccessBusy;$('adminGuestEnabled').disabled=siteAccessBusy;$('adminSiteAccessSave').disabled=siteAccessBusy;
+ (window.RFLocale?window.RFLocale.setText($('adminSiteAccessStatus'),access.adminOnly?'Действующий режим: только администратор.':siteAccessAdmin.guestEnabled?'Действующий режим: сайт открыт.':'Действующий режим: только зарегистрированные пользователи.'):$('adminSiteAccessStatus').textContent=access.adminOnly?'Действующий режим: только администратор.':siteAccessAdmin.guestEnabled?'Действующий режим: сайт открыт.':'Действующий режим: только зарегистрированные пользователи.');
 }
 $('adminSiteAccessForm').onsubmit=async e=>{
  e.preventDefault();if(current?.role!=='admin'||!siteAccessAdmin||siteAccessBusy)return;
- const who=current,prev=siteAccessAdmin,adminOnly=$('adminSiteMode').value==='admin',registrationEnabled=$('adminRegistrationEnabled').checked;
- if(adminOnly===prev.adminOnly&&registrationEnabled===prev.registrationEnabled)return;
- if(!(await window.RFDialog.ask(adminOnly?window.RFDialog.t('Закрыть сайт для всех игроков и гостей, включая уже вошедших? Администраторы сохранят доступ.'):window.RFDialog.t('Применить выбранный режим доступа и регистрации?'))))return;
- siteAccessBusy=true;$('adminSiteAccessSave').disabled=true;$('adminSiteMode').disabled=true;$('adminRegistrationEnabled').disabled=true;
- try{const x=await api('adminSiteAccessSet',{token:token(),adminOnly,registrationEnabled,expectedRevision:prev.revision,confirm:true});if(who!==current)return;siteAccessBusy=false;if(adminData)adminData.access=x.access;siteAccessRenderAdmin(x.access);siteAccessApplyPublic({siteClosed:x.access.adminOnly,registrationEnabled:x.access.registrationEnabled});}
+ const who=current,prev=siteAccessAdmin,adminOnly=$('adminSiteMode').value==='admin',registrationEnabled=$('adminRegistrationEnabled').checked,guestEnabled=$('adminGuestEnabled').checked;
+ if(adminOnly===prev.adminOnly&&registrationEnabled===prev.registrationEnabled&&guestEnabled===prev.guestEnabled)return;
+ if(!(await window.RFDialog.ask(adminOnly?window.RFDialog.t('Закрыть сайт для всех игроков и гостей, включая уже вошедших? Администраторы сохранят доступ.'):window.RFDialog.t('Применить выбранные настройки доступа, регистрации и гостевого входа?'))))return;
+ siteAccessBusy=true;$('adminSiteAccessSave').disabled=true;$('adminSiteMode').disabled=true;$('adminRegistrationEnabled').disabled=true;$('adminGuestEnabled').disabled=true;
+ try{const x=await api('adminSiteAccessSet',{token:token(),adminOnly,registrationEnabled,guestEnabled,expectedRevision:prev.revision,confirm:true});if(who!==current)return;siteAccessBusy=false;if(adminData)adminData.access=x.access;siteAccessRenderAdmin(x.access);siteAccessApplyPublic({siteClosed:x.access.adminOnly,registrationEnabled:x.access.registrationEnabled,guestEnabled:x.access.guestEnabled});}
  catch(e){if(who===current){siteAccessBusy=false;siteAccessRenderAdmin(prev);$('adminSiteAccessStatus').textContent=failure(e);}}
- finally{if(who===current){siteAccessBusy=false;$('adminSiteAccessSave').disabled=false;$('adminSiteMode').disabled=false;$('adminRegistrationEnabled').disabled=false}}
+ finally{if(who===current){siteAccessBusy=false;$('adminSiteAccessSave').disabled=false;$('adminSiteMode').disabled=false;$('adminRegistrationEnabled').disabled=false;$('adminGuestEnabled').disabled=false}}
 };
 if(!config.demo){setInterval(()=>{if(!document.hidden&&endpoint())siteAccessRefresh().catch(()=>{})},90000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&endpoint())siteAccessRefresh().catch(()=>{})})}
 
