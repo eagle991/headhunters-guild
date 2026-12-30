@@ -1205,6 +1205,16 @@ function rfItemDisplayData(item, records){
  return out;
 }
 function rfHeadSlotLabel_(label){const value=String(label||'');if(!rfHeadSectionsUi_())return value;const n=gearNorm(value).replace(/ё/g,'е');return ({торс:'Грудь',бедра:'Штаны',ноги:'Колени',серьги:'Серьга',расширение:'Привод',дефлектор:'Дифлектор'})[n]||value}
+// Local category first, item second: same guild catalog and historical snapshot fallback.
+function rfRollCategory(item){const x=item||{},matched=catalogData?.guildId===myGuild()?.guildId?(catalogData.items||[]).find(i=>String(i.id)===String(x.id)):null,path=String(x.categoryPath||matched?.categoryPath||'').trim();if(path)return {key:'path:'+path,label:path};const slot=String(x.slot||matched?.slot||'').trim();return slot?{key:'slot:'+slot,label:rfHeadSlotLabel_(slot)||slot}:{key:'none',label:'Без раздела'}}
+function rfRollCategoryOptions(category,item,source,label,{all=false,selected=item.value,onCategory=()=>{}}={}){
+ const byId=new Map(),groups=new Map();for(const x of source||[]){if(!x?.id)continue;const cat=rfRollCategory(x);if(!groups.has(cat.key))groups.set(cat.key,{label:cat.label,items:new Map()});groups.get(cat.key).items.set(String(x.id),x);if(!byId.has(String(x.id)))byId.set(String(x.id),cat.key)}
+ const old=category.value,choice=selected&&byId.get(String(selected)),selectedCat=groups.has(old)?old:choice||'',blankLabel=all?'Все категории':'Выберите категорию';const option=(text,val,translate=false)=>{const o=el('option',text);o.value=val;if(translate)window.RFLocale?.trackText?.(o);return o};
+ category.replaceChildren(option(blankLabel,'',true));for(const [key,g] of [...groups.entries()].sort((a,b)=>a[1].label.localeCompare(b[1].label,'ru',{numeric:true})))category.append(option(g.label+' ('+g.items.size+')',key));category.value=selectedCat;
+ const entries=groups.get(category.value)?.items||new Map();item.replaceChildren(option(all?'Все предметы':'Выберите предмет','',true));for(const x of [...entries.values()].sort((a,b)=>label(a).localeCompare(label(b),'ru',{numeric:true})))item.append(option(label(x),String(x.id)));item.value=entries.has(String(selected))?String(selected):'';item.disabled=!category.value;category.disabled=!groups.size;
+ category.onchange=()=>{item.value='';onCategory()};return [...entries.values()]
+}
+function rfRollHistoryFilter(categoryId,itemId,source,label,onChange){const category=$(categoryId),item=$(itemId);rfRollCategoryOptions(category,item,source,label,{all:true,onCategory:onChange});item.onchange=onChange;const selected=category.value,chosen=item.value;return x=>(!selected||rfRollCategory(x).key===selected)&&(!chosen||String(x?.id)===chosen)}
 function rfItemType(item){const x=item||{},path=String(x.categoryPath||'').split(' / ').filter(Boolean);return rfHeadSlotLabel_(String(x.slot||path.at(-1)||x.slotLabel||'Предмет'))}
 function rfItemColor(item){return item?.reference?.colorLabel||item?.colorLabel||item?.reference?.colorHex||item?.colorHex||''}
 function rfItemBase(item){return [rfItemType(item),item?.tier,rfItemColor(item)].filter(Boolean).join(' · ')}

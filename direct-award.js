@@ -17,18 +17,18 @@ const storageKey=n=>'rfnext.directAwardDraft.'+n.uid+'.'+n.gid;
 function saveDraft(x){draft=x;if(scope){if(x)putStorage(localStorage,storageKey(scope),JSON.stringify(x));else delStorage(localStorage,storageKey(scope))}}
 function readDraft(n){if(!manager(n.role))return null;try{const d=JSON.parse(getStorage(localStorage,storageKey(n))||'null');return d&&typeof d.userId==='string'&&typeof d.itemId==='string'&&typeof d.cost==='number'&&Number.isFinite(d.cost)&&d.cost>=0&&typeof d.countForMultiplier==='boolean'&&typeof d.requestId==='string'&&/^[a-zA-Z0-9_-]{8,80}$/.test(d.requestId)?d:null}catch{return null}}
 const member=()=>view?.members?.find(x=>x.userId===$('directAwardMember').value),item=()=>view?.items?.find(x=>x.id===$('directAwardItem').value);
-const itemName=i=>rfItemShort(i,null,view?.items?.length?view.items:undefined);
+const itemName=i=>rfItemFull(i,view?.items?.length?view.items:undefined);
 function status(text,error=false,all=false){for(const id of all?stateIds:['directAwardManageState']){const n=$(id);n.textContent=text;n.classList.toggle('error',error)}}
 function clear(){
  revision++;scope=null;view=null;loading=false;busy=false;lastPoll=0;draft=null;
  for(const id of panelIds)$(id).hidden=true;for(const id of listIds)$(id).replaceChildren();
- $('directAwardPendingSection').hidden=true;$('directAwardMember').replaceChildren();$('directAwardItem').replaceChildren();$('directAwardCost').value='0';$('directAwardCount').checked=false;$('directAwardSource').value='';$('directAwardSearch').value='';$('directAwardItemDetails').replaceChildren();$('directAwardSuggestion').textContent='';$('directAwardBalance').textContent='';status('',false,true);
+ $('directAwardPendingSection').hidden=true;$('directAwardMember').replaceChildren();$('directAwardCategory').replaceChildren();$('directAwardItem').replaceChildren();$('directAwardHistoryCategory').replaceChildren();$('directAwardHistoryItem').replaceChildren();$('directAwardCost').value='0';$('directAwardCount').checked=false;$('directAwardSource').value='';$('directAwardSearch').value='';$('directAwardItemDetails').replaceChildren();$('directAwardSuggestion').textContent='';$('directAwardBalance').textContent='';status('',false,true);
 }
 function sync(){const n=identity();if(!same(n,scope)){clear();scope=n;if(n){draft=readDraft(n);for(const id of panelIds)$(id).hidden=id==='directAwardManage'&&!manager(n.role)}}return scope}
 function validCost(){const raw=$('directAwardCost').value,n=raw===''?NaN:Number(raw);return Number.isFinite(n)&&n>=0&&n<=100000000&&Math.abs(n*100-Math.round(n*100))<1e-6?n:null}
 function controls(){
  const m=member(),i=item(),cost=validCost(),locked=busy||!!draft;
- for(const id of ['directAwardMember','directAwardItem','directAwardCost','directAwardCount'])$(id).disabled=locked||!view||!manager(scope?.role);
+ for(const id of ['directAwardMember','directAwardCategory','directAwardItem','directAwardCost','directAwardCount'])$(id).disabled=locked||!view||!manager(scope?.role)||(id==='directAwardItem'&&!$('directAwardCategory').value)||(id==='directAwardCategory'&&!view?.items?.length);
  for(const id of refreshIds)$(id).disabled=busy||loading;
  $('directAwardSubmit').disabled=busy||!view||!manager(scope?.role)||(!draft&&(!m||!i||cost===null||cost>m.available));
  (window.RFLocale?window.RFLocale.setText($('directAwardSubmit'),draft?'Повторить запрос без новой выдачи':'Подтвердить выдачу'):$('directAwardSubmit').textContent=draft?'Повторить запрос без новой выдачи':'Подтвердить выдачу');
@@ -51,7 +51,7 @@ function drawHistory(){
  const n=scope;if(!n||!view)return;
  const all=view.history||[],mine=all.filter(x=>x.source==='direct'&&x.userId===n.uid);
  for(const id of ['directAwardOwnList']){const list=$(id);list.replaceChildren();for(const x of mine)list.append(drawRow(x,true));if(!mine.length)list.append((window.RFLocale?.trackText||((x)=>x))(el('p','Ручных выдач пока нет.','hint')))}
- const type=$('directAwardSource').value,q=$('directAwardSearch').value.trim().toLowerCase(),rows=all.filter(x=>(!type||x.source===type)&&(!q||[x.nickname,x.item?.name,itemName(x.item),x.item?.categoryPath].some(v=>String(v||'').toLowerCase().includes(q))));
+ const type=$('directAwardSource').value,q=$('directAwardSearch').value.trim().toLowerCase(),match=rfRollHistoryFilter('directAwardHistoryCategory','directAwardHistoryItem',all.map(x=>x.item),itemName,drawHistory),rows=all.filter(x=>match(x.item)&&(!type||x.source===type)&&(!q||[x.nickname,x.item?.name,itemName(x.item),x.item?.categoryPath].some(v=>String(v||'').toLowerCase().includes(q))));
  const history=$('directAwardHistoryList');history.replaceChildren();for(const x of rows)history.append(drawRow(x));if(!rows.length)history.append((window.RFLocale?.trackText||((x)=>x))(el('p','Выдач по выбранному фильтру нет.','hint')));
 }
 function fill(id,items,field,label,selected){const s=$(id);s.replaceChildren();const blank=(window.RFLocale?.trackText||((x)=>x))(el('option','Выберите'));blank.value='';s.append(blank);for(const x of items){const o=el('option',label(x));o.value=x[field];s.append(o)}if(items.some(x=>x[field]===selected))s.value=selected;else s.value=''}
@@ -62,7 +62,7 @@ function render(x){
  if(draft&&(x.receipts||[]).some(r=>r.requestId===draft.requestId)){saveDraft(null);$('directAwardCost').value='0';$('directAwardCount').checked=false;status('Выдача уже сохранена. Повторно ничего не списано.')}
  const selectedMember=draft?.userId||$('directAwardMember').value,selectedItem=draft?.itemId||$('directAwardItem').value;
  fill('directAwardMember',x.members||[],'userId',m=>m.nickname+' · доступно '+money(m.available),selectedMember);
- fill('directAwardItem',x.items||[],'id',itemName,selectedItem);
+ rfRollCategoryOptions($('directAwardCategory'),$('directAwardItem'),x.items||[],itemName,{selected:selectedItem,onCategory:()=>{if(!draft&&!busy)render(view)}});
  if(draft){$('directAwardCost').value=String(draft.cost);$('directAwardCount').checked=draft.countForMultiplier;status('Есть запрос с неизвестным результатом. Повторите тот же запрос; предмет повторно не выдавайте.')}
  const pending=$('directAwardPending');pending.replaceChildren();$('directAwardPendingSection').hidden=!(x.pending||[]).length;
  for(const p of x.pending||[]){const c=drawRow(p),b=(window.RFLocale?.trackText||((x)=>x))(el('button','Завершить сохранение','compact'));b.type='button';b.disabled=busy;b.onclick=async()=>{if(!(await window.RFDialog.ask(window.RFDialog.t('Завершить сохранение ранее подтверждённой выдачи «')+itemName(p.item)+window.RFDialog.t('» игроку ')+p.nickname+' ('+money(p.cost)+window.RFDialog.t(')? Предмет повторно не выдавайте.'))))return;await mutate('guildDirectAwardRetry',{awardId:p.id,confirm:true},false)};c.append((window.RFLocale?.trackText||((x)=>x))(el('p',p.paid?'DKP уже списаны, осталось подтвердить запись.':'Запрос сохранён; завершаем его без повторной выдачи.','hint')),b);pending.append(c)}

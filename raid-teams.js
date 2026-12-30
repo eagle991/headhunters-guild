@@ -1,8 +1,8 @@
 (function(){
 'use strict';
 const anchor=$('guildScheduleHome');if(!anchor)return;
-const panel=el('details',undefined,'guild-card'),summary=(window.RFLocale?.trackText||((x)=>x))(el('summary','Отряды и составы рейдов')),status=el('p','','hint'),body=el('div'),refresh=(window.RFLocale?.trackText||((x)=>x))(button('Обновить',()=>load(true)));
-panel.id='rfHelpTeams';panel.hidden=true;panel.append(summary,(window.RFLocale?.trackText||((x)=>x))(el('p','Запись открывается за 24 часа и закрывается за 30 минут. DKP начисляются только после подтверждения фактического участия.','hint')),refresh,status,body);anchor.after(panel);
+const panel=el('details',undefined,'guild-card'),summary=(window.RFLocale?.trackText||((x)=>x))(el('summary','Шаблоны отрядов и история рейдов')),status=el('p','','hint'),body=el('div'),refresh=(window.RFLocale?.trackText||((x)=>x))(button('Обновить',()=>load(true)));
+panel.id='rfHelpTeams';panel.hidden=true;panel.append(summary,(window.RFLocale?.trackText||((x)=>x))(el('p','Запись открывается за 24 часа и закрывается за 30 минут. DKP начисляются только после подтверждения фактического участия.','hint')),refresh,status,body);anchor.append(panel);
 let scope=null,view=null,seq=0,busy=false,received=0,lastSync=0,windows=[],previousCount=4,historyCount=4,retryAt=0;
 const clockNow=()=>view&&Number.isFinite(view.serverTime)?view.serverTime+Math.max(0,performance.now()-received):Date.now();
 const windowState=o=>clockNow()<(o.rsvpOpenAt??o.occurrenceAt-86400000)?'early':clockNow()>=(o.rsvpCloseAt??o.occurrenceAt-1800000)?'closed':'open';
@@ -24,14 +24,13 @@ function templateEditor(t){const c=card(t?t.name:'Новый шаблон отр
  member.onchange=()=>{label.value=t.roster.find(r=>r.userId===member.value)?.label||''};
  c.append(member,label,(window.RFLocale?.trackText||((x)=>x))(button('Сохранить роль',()=>{if(!member.value){(window.RFLocale?window.RFLocale.setText(status,'Выберите участника.'):status.textContent='Выберите участника.');return}mutate('guildTeamMemberSet',{teamId:t.id,expectedRevision:t.revision,userId:member.value,expectedMemberRevision:t.memberRevisions[member.value]||null,label:label.value||null})})));
  }return c}
-function render(x){view=x;received=performance.now();lastSync=received;windows=[];body.replaceChildren();body.append((window.RFLocale?.trackText||((x)=>x))(el('h4','Ближайшие рейды')));
- for(const o of x.occurrences){const c=card(o.name),key={scheduleId:o.scheduleId,occurrenceAt:o.occurrenceAt,revision:o.revision};const dt=el('p',new Date(o.occurrenceAt).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК','hint'),answer=el('p','Мой ответ: '+(answers[o.myAnswer]||'Не записан'));window.RFLocale?.bindFormat?.(dt,'date',[o.occurrenceAt,false]);window.RFLocale?.bindFormat?.(answer,'uiParts',[['ui','Мой ответ:'],['raw',' '],['ui',answers[o.myAnswer]||'Не записан']]);c.append(dt,answer);
- const actions=el('div',undefined,'guild-actions'),note=el('p','','hint'),buttons=[];c.append(note);windows.push({o,note,buttons,state:null});for(const [v,label] of Object.entries(answers)){const b=button(label,()=>{if(windowState(o)!=='open'||['yes','reserve'].includes(v)&&window.RFFreeze?.blocked('event'))return;return mutate('guildTeamRsvp',{...key,answer:v})});if(['yes','reserve'].includes(v)){b.setAttribute('data-rf-freeze','event');b.disabled=!!window.RFFreeze?.blocked('event')}b.setAttribute('aria-pressed',String(o.myAnswer===v));buttons.push(b);actions.append((window.RFLocale?.trackText||((x)=>x))(b))}if(o.myAnswer){const b=button('Отозвать ответ',()=>{if(windowState(o)==='open')mutate('guildTeamRsvp',{...key,answer:null})});buttons.push(b);actions.append((window.RFLocale?.trackText||((x)=>x))(b))}c.append(actions);const freezeNote=el('p',window.RFFreeze?.text('event')||'','rf-freeze-control-note');freezeNote.setAttribute('data-rf-freeze-note','event');freezeNote.hidden=!freezeNote.textContent;c.append(freezeNote);
- for(const [v,label] of Object.entries(answers)){const names=o.responses.filter(r=>r.answer===v).map(r=>r.nickname);const row=el('p',label+' ('+names.length+'): '+(names.join(', ')||'—'),'hint');window.RFLocale?.bindFormat?.(row,'uiParts',[['ui',label],['raw',' ('+names.length+'): '+(names.join(', ')||'—')]]);c.append(row)}
+function render(x){view=x;received=performance.now();lastSync=received;windows=[];body.replaceChildren();const later=(x.occurrences||[]).filter(o=>x.canManage&&o.occurrenceAt>(x.serverTime||Date.now())+86400000);if(later.length)body.append((window.RFLocale?.trackText||((x)=>x))(el('h4','Будущие мероприятия вне окна записи')));
+ for(const o of later){const c=card(o.name),key={scheduleId:o.scheduleId,occurrenceAt:o.occurrenceAt,revision:o.revision};const dt=el('p',new Date(o.occurrenceAt).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК','hint'),answer=el('p','Мой ответ: '+(answers[o.myAnswer]||'Не записан'));window.RFLocale?.bindFormat?.(dt,'date',[o.occurrenceAt,false]);window.RFLocale?.bindFormat?.(answer,'uiParts',[['ui','Мой ответ:'],['raw',' '],['ui',answers[o.myAnswer]||'Не записан']]);c.append(dt,answer);
+ c.append((window.RFLocale?.trackText||((x)=>x))(el('p','Запись откроется за 24 часа до рейда.','hint'))); for(const [v,label] of Object.entries(answers)){const names=o.responses.filter(r=>r.answer===v).map(r=>r.nickname);const row=el('p',label+' ('+names.length+'): '+(names.join(', ')||'—'),'hint');window.RFLocale?.bindFormat?.(row,'uiParts',[['ui',label],['raw',' ('+names.length+'): '+(names.join(', ')||'—')]]);c.append(row)}
  const planLabel=el('strong',o.plan?'Назначенный отряд: '+o.plan.teamName:'Отряд не назначен');window.RFLocale?.bindFormat?.(planLabel,'uiParts',o.plan?[['ui','Назначенный отряд:'],['raw',' '+o.plan.teamName]]:[['ui','Отряд не назначен']]);c.append(planLabel);if(o.plan)listRoster(c,o.plan.roster);
  if(x.canManage){const teams=select(x.templates.map(t=>[t.id,t.name]),'Без отряда');(window.RFLocale?window.RFLocale.setAttr(teams,'aria-label','Отряд для рейда'):teams.setAttribute('aria-label','Отряд для рейда'));teams.value=x.templates.some(t=>t.id===o.plan?.teamId)?o.plan.teamId:'';c.append(teams,(window.RFLocale?.trackText||((x)=>x))(button('Назначить текущий состав',()=>{const t=x.templates.find(t=>t.id===teams.value);mutate('guildTeamOccurrenceSet',{...key,teamId:t?.id||null,expectedRevision:t?.revision,expectedRosterRevision:t?.rosterRevision,expectedPlanRevision:o.planRevision})})))}
  body.append(c)}
- if(!x.occurrences.length)body.append((window.RFLocale?.trackText||((x)=>x))(el('p','Нет ближайших мероприятий, связанных с шаблоном рейда.','hint')));
+ 
  body.append((window.RFLocale?.trackText||((x)=>x))(el('h4','Шаблоны отрядов')));
  if(x.canManage){body.append(templateEditor(null));for(const t of x.templates)body.append(templateEditor(t))}
  else for(const t of x.templates){const c=card(t.name);listRoster(c,t.roster);body.append(c)}
@@ -47,11 +46,12 @@ async function request(action,payload){const n=scope;if(!n||busy)return;busy=tru
  finally{if(r===seq){busy=false;refresh.disabled=false;paintWindows()}}}
 function load(force=false){if(sync()&&panel.open&&!busy&&(force||!view||performance.now()-lastSync>180000)){retryAt=performance.now()+30000;request('guildTeamList',{})}}
 function mutate(a,p){if(!same(scope,identity())||!view)return;request(a,{...p,confirm:true})}
-panel.ontoggle=()=>{if(panel.open)load()};setInterval(()=>{if(panel.open&&!document.hidden&&!panel.hidden&&!$('homePanel').hidden){paintWindows();const n=clockNow();if(view&&!busy&&performance.now()>=retryAt&&(Number.isFinite(view.nextWindowAt)&&view.nextWindowAt<=n||view.occurrences.some(o=>o.occurrenceAt<=n)))load(true)}},1000);
+panel.ontoggle=()=>{if(panel.open)load()};
 const auth=showAuth;showAuth=function(...a){clear();return auth(...a)};
 const guilds=renderGuilds;renderGuilds=function(...a){const r=guilds(...a);sync();return r};
 const tab=switchDashboardTab;switchDashboardTab=function(...a){const r=tab(...a);sync();return r};
 const oldApi=api;api=async function(action,payload={}){const who=current,x=await oldApi(action,payload);if(who===current&&['guildScheduleSave','guildScheduleCancel','raidTypeSave','raidTypeStatus','raidTypeDelete','raidSubmit','raidDecide','raidWithdraw','raidCorrectionApply'].includes(action)){lastSync=-Infinity;if(panel.open&&!$('homePanel').hidden)load(true)}return x};
 const oldTab=switchDashboardTab;switchDashboardTab=function(...a){const ret=oldTab(...a);if(a[0]==='home'&&panel.open)load();return ret};
+window.RFTeamCardChanged=()=>{lastSync=-Infinity};
 sync();
 })();
