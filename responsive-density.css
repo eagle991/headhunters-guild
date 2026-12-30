@@ -1,0 +1,81 @@
+/* Smaller desktop displays: fit actual navigation/actions without zoom or reduced body type.
+   Mobile touch-scrolling and wide desktop artwork are unchanged. */
+@media (min-width:780px) and (max-width:1366px) {
+  :root[data-rf-portal-layout="portal"] body>.topbar:has(#rfPortalHeaderStats:not([hidden])) {
+    grid-template-columns:max-content minmax(0,1fr)!important;
+    padding:5px 12px!important;
+    gap:6px 12px!important;
+  }
+  :root[data-rf-portal-layout="portal"] .rf-portal-nav-dock>.task-tabs {
+    flex-wrap:wrap!important;
+    overflow-x:visible!important;
+    padding-inline:8px;
+  }
+  :root[data-rf-portal-layout="portal"] .rf-portal-nav-dock>.task-tabs>button:not([hidden]) {
+    flex:1 1 110px!important;
+    min-width:0!important;
+    max-width:none!important;
+    min-height:40px!important;
+    padding:5px 7px!important;
+    gap:5px!important;
+    font-size:13px!important;
+    overflow-wrap:normal;
+  }
+  :root[data-rf-portal-layout="portal"] .rf-portal-nav-dock>.task-tabs>button::before {font-size:1.15rem}
+  :root[data-rf-portal-layout="portal"][data-rf-portal-page="home"] .hero-crest {
+    min-height:126px!important;
+    padding-block:8px!important;
+  }
+  :root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcut:not([hidden]) {
+    min-height:82px!important;
+    padding:7px 9px!important;
+  }
+  :root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcut strong {
+    font-size:clamp(12px,1.1vw,15px)!important;
+  }
+  :root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcut small {
+    font-size:11px!important;
+  }
+  /* The previous one-third rail at tablet-sized desktop widths made text and controls wrap excessively. */
+  :root[data-rf-portal-layout="portal"] #rfPortalHomeRail :is(.home-auction-row,.home-active-auction-row)>button {
+    max-width:110px;
+    word-break:normal;
+    overflow-wrap:normal;
+    min-height:34px;
+  }
+}
+@media (min-width:1200px) and (max-width:1280px) {
+  :root[data-rf-portal-layout="portal"] body>.topbar>.top-actions:has(#rfPortalHeaderStats:not([hidden])) {
+    display:flex!important;
+    flex-wrap:wrap!important;
+    justify-content:flex-end!important;
+    gap:5px!important;
+  }
+  :root[data-rf-portal-layout="portal"] body>.topbar .rf-portal-account-dock:has(#rfPortalHeaderStats:not([hidden])) {
+    display:flex!important;
+    flex-wrap:wrap!important;
+    gap:5px!important;
+  }
+}
+@media (min-width:780px) and (max-width:1199px) {
+  :root[data-rf-portal-layout="portal"] body>.topbar>.brand {align-self:center}
+  :root[data-rf-portal-layout="portal"] body>.topbar>.top-actions:has(#rfPortalHeaderStats:not([hidden])) {width:100%!important}
+  :root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcuts:not([hidden]) {
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  }
+}
+@media (min-width:780px) and (max-width:1050px) {
+  :root[data-rf-portal-layout="portal"] #rfPortalHomeRail {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    align-items:start!important;
+  }
+}
+/* Avoid a nearly empty second row solely for the last manager tab at 1024px.
+   At still narrower desktop sizes use balanced rows instead of squeezing labels. */
+@media (min-width:1000px) and (max-width:1366px) {
+  :root[data-rf-portal-layout="portal"] .rf-portal-nav-dock>.task-tabs {flex-wrap:nowrap!important}
+  :root[data-rf-portal-layout="portal"] .rf-portal-nav-dock>.task-tabs>button:not([hidden]) {flex:1 1 auto!important;max-width:none!important}
+}
+@media (min-width:780px) and (max-width:999px) {
+  :root[data-rf-portal-layout="portal"] .rf-portal-nav-dock>.task-tabs>button:not([hidden]) {flex:1 1 18%!important}
+}

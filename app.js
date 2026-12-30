@@ -194,7 +194,7 @@ function setMode(mode){
  (window.RFLocale?window.RFLocale.setText($('panelsub'),mode==='login'?'Введите позывной и пароль для доступа к своему аккаунту.':mode==='register'?'Создайте игровой профиль. Сохраните секретную фразу.':'Введите секретную фразу, заданную при регистрации.'):$('panelsub').textContent=mode==='login'?'Введите позывной и пароль для доступа к своему аккаунту.':mode==='register'?'Создайте игровой профиль. Сохраните секретную фразу.':'Введите секретную фразу, заданную при регистрации.');
  message('');
 }
-function showAuth(){rfHeaderAvatarReset();profileDataOwner=null;window.RFImageEditor?.cancel();window.RFDialog?.cancel();window.RFRecruitmentRender?.(null);window.RFLocale?.setAccount(null);rfBulkSelection.clear();taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';characterChoice='overview';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=true;(window.RFLocale?window.RFLocale.setText($('portalTitle'),'ГИЛЬДЕЙСКИЙ ПОРТАЛ'):$('portalTitle').textContent='ГИЛЬДЕЙСКИЙ ПОРТАЛ');(window.RFLocale?window.RFLocale.setText($('portalSubtitle'),'Твоя гильдия. Твой путь.'):$('portalSubtitle').textContent='Твоя гильдия. Твой путь.');clearProfileFiles();setManagementRole(null);clearAdmin();clearRaid();current=null;$('sessionLoading').hidden=true;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
+function showAuth(){try{window.RFActionFeedback?.clear()}catch{}window.RFCharactersRender?.(null);rfHeaderAvatarReset();profileDataOwner=null;window.RFImageEditor?.cancel();window.RFDialog?.cancel();window.RFRecruitmentRender?.(null);window.RFLocale?.setAccount(null);rfBulkSelection.clear();taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';characterChoice='overview';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=true;(window.RFLocale?window.RFLocale.setText($('portalTitle'),'ГИЛЬДЕЙСКИЙ ПОРТАЛ'):$('portalTitle').textContent='ГИЛЬДЕЙСКИЙ ПОРТАЛ');(window.RFLocale?window.RFLocale.setText($('portalSubtitle'),'Твоя гильдия. Твой путь.'):$('portalSubtitle').textContent='Твоя гильдия. Твой путь.');clearProfileFiles();setManagementRole(null);clearAdmin();clearRaid();current=null;$('sessionLoading').hidden=true;$('dashboard').hidden=true;$('auth').hidden=false;setMode('login')}
 const dashboardSections={home:['homeTab','homePanel'],character:['characterTab','characterPanel'],guild:['guildTab','guildPanel'],raids:['raidsTab','raidsPanel'],dkp:['dkpTab','dkpPanel'],items:['itemsTab','itemsPanel'],loot:['lootTab','lootPanel'],contacts:['contactsTab','contactsPanel'],community:['communityTab','communityPanel'],auctions:['auctionsTab','auctionsPanel'],dice:['diceTab','dicePanel'],awards:['awardsTab','awardsPanel'],manage:['manageTab','managePanel'],admin:['adminTab','adminPanel']};
 const lootPages=new Set(['auctions','dice','awards']),guildTaskPages=new Set(['raids','dkp','items','loot','contacts',...lootPages]);
 const managementSections={people:['managePeopleTab','managePeoplePane'],raids:['manageRaidsTab','manageRaidsPane'],catalog:['manageCatalogTab','manageCatalogPane'],loot:['manageLootTab','manageLootPane'],settings:['manageSettingsTab','manageSettingsPane']};
@@ -379,18 +379,18 @@ function renderAdminUsers(resetScroll=false){
  const all=[...(adminData.users||[])].sort((a,b)=>String(a.nickname).localeCompare(String(b.nickname),undefined,{numeric:true,sensitivity:'base'})||String(a.userId).localeCompare(String(b.userId)));
  const users=adminCompactTable(host,['Позывной','Гильдия','Статус','Действия']);let userCount=0;const bulkUsers=[];
  for(const u of all){
-  if(term&&!String(u.nickname).toLowerCase().includes(term))continue;
+  if(term&&!String(u.nickname).toLowerCase().includes(term)&&!String(u.accountOwnerNickname||'').toLowerCase().includes(term))continue;
   const c=el('tr'),controls=el('div',undefined,'guild-actions admin-compact-actions'),nick=adminCompactCell(undefined,'admin-compact-name'),statusCell=(window.RFLocale?.trackText||((x)=>x))(adminCompactCell(adminLabels[u.status]||u.status,'admin-compact-status'));
-  nick.append(el('strong',u.nickname));if(u.role==='admin')nick.append((window.RFLocale?.trackText||((x)=>x))(el('small','Администратор сайта','hint')));c.append(nick,adminCompactCell(u.guild||'—'),statusCell);userCount++;
+  nick.append(el('strong',u.nickname));if(u.accountType){const relation=el('small',undefined,'hint');relation.dataset.rfAccountKind=u.accountType;relation.dataset.rfAccountOwner=String(u.accountOwnerNickname||'');relation.dataset.rfAccountOwnerStatus=String(u.accountOwnerStatus||'');relation.dataset.rfAccountCount=String(u.accountCharacterCount||0);relation.textContent=window.RFAccountAdminMeta?.(relation)|| (u.accountType==='character'?'Персонаж аккаунта: '+(u.accountOwnerNickname||'—'):'Основной аккаунт · персонажей: '+(u.accountCharacterCount||0));nick.append(relation)}if(u.role==='admin')nick.append((window.RFLocale?.trackText||((x)=>x))(el('small','Администратор сайта','hint')));c.append(nick,adminCompactCell(u.guild||'—'),statusCell);userCount++;
   if(u.role!=='admin'){
    const actions=u.status==='active'?[['Блокировать','blocked'],['Удалить в архив','deleted']]:[['Восстановить','active'],...(u.status==='blocked'?[['Удалить в архив','deleted']]:[])];
-   for(const [label,status] of actions)controls.append(adminButton(label,async ()=>{const p=(await adminConfirm(u.nickname,window.RFDialog.t(label)+window.RFDialog.t(' аккаунт ')+u.nickname+'?'));if(p)adminAction('adminUserStatus',{userId:u.userId,status,...p})},label+' · '+u.nickname));
+   for(const [label,status] of actions)controls.append(adminButton(label,async ()=>{const p=(await adminConfirm(u.nickname,window.RFDialog.t(label)+window.RFDialog.t(' аккаунт ')+u.nickname+'?'+(window.RFAccountAdminScope?.(u,status)||'')));if(p)adminAction('adminUserStatus',{userId:u.userId,status,...p})},label+' · '+u.nickname));
    if(['active','blocked'].includes(u.status))bulkUsers.push({id:u.userId,node:c,cell:nick,name:u.nickname,run:reason=>{const live=adminData?.users?.find(y=>y.userId===u.userId);return live&&live.role!=='admin'&&['active','blocked'].includes(live.status)&&live.nickname===u.nickname?adminAction('adminUserStatus',{userId:u.userId,status:'deleted',reason,confirm:u.nickname}):false}});
   }else controls.append((window.RFLocale?.trackText||((x)=>x))(el('span','Защищённый аккаунт','hint')));
   const actions=adminCompactCell(undefined,'admin-compact-actions-cell');actions.append(controls);c.append(actions);users.append(c);
  }
  if(!userCount)adminCompactEmpty(users,4,'Нет пользователей по запросу.');
- rfBulkMount($('adminUsers'),'admin-users',bulkUsers,{site:true,allowed:()=>current?.role==='admin',typed:true,reason:true,label:'Удалить выбранных в архив',warning:'Аккаунты будут перемещены в архив. Администраторы исключены из выбора; история сохраняется.',report:s=>{$('adminState').textContent=s}});
+ rfBulkMount($('adminUsers'),'admin-users',bulkUsers,{site:true,allowed:()=>current?.role==='admin',typed:true,reason:true,label:'Удалить выбранных в архив',warning:window.RFAccountAdminBulkWarning?.()||'Аккаунты будут перемещены в архив. Администраторы исключены из выбора; история сохраняется.',report:s=>{$('adminState').textContent=s}});
  const viewport=host.querySelector('.admin-compact-scroll');
  viewport.tabIndex=0;
  if(window.RFLocale?.setAttr)window.RFLocale.setAttr(viewport,'aria-label','Пользователи сайта');else viewport.setAttribute('aria-label','Пользователи сайта');
@@ -725,10 +725,10 @@ $('raidForm').onsubmit=async e=>{
  finally{raidBusy=false;if(who===current)$('raidSubmit').disabled=raidOCRBusy||!!window.RFFreeze?.blocked('raid')}
 };
 
-function showDashboard(user,restore=false){rfHeaderAvatarReset();profileDataOwner=null;window.RFRecruitmentRender?.(null);taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';characterChoice='overview';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=user.role==='guest';
+function showDashboard(user,restore=false){try{window.RFActionFeedback?.clear()}catch{}rfHeaderAvatarReset();profileDataOwner=null;window.RFRecruitmentRender?.(null);taskGuildKey=null;taskGuildReady=false;activeDashboardTab=null;lootChoice='auctions';manageChoice='people';characterChoice='overview';guildData=null;clearHome();showGuildIcon(null);catalogClear();$('auctionsTab').hidden=user.role==='guest';
  const requested=restore?getStorage(sessionStorage,DASH_TAB_KEY):null;
  const legacyCharacterSubview=['equipment','design'].includes(requested)||['#characterEquipmentPane','#characterEquipmentTab','#equipment','#characterDesignPane','#characterDesignTab','#design'].includes(location.hash);
- current=user;window.RFLocale?.setAccount(user);$('sessionLoading').hidden=true;$('auth').hidden=true;$('dashboard').hidden=false;
+ current=user;queueMicrotask(()=>window.RFCharactersRender?.(user));window.RFLocale?.setAccount(user);$('sessionLoading').hidden=true;$('auth').hidden=true;$('dashboard').hidden=false;
  const guest=user.role==='guest';(window.RFLocale?window.RFLocale.setText($('portalTitle'),'ГИЛЬДЕЙСКИЙ ПОРТАЛ'):$('portalTitle').textContent='ГИЛЬДЕЙСКИЙ ПОРТАЛ');(window.RFLocale?window.RFLocale.setText($('portalSubtitle'),'Твоя гильдия. Твой путь.'):$('portalSubtitle').textContent='Твоя гильдия. Твой путь.');setManagementRole(null);clearAdmin();clearRaid();$('adminTab').hidden=user.role!=='admin';
  (window.RFLocale?window.RFLocale.setText($('roleLabel'),guest?'ГОСТЬ':user.role==='admin'?'АДМИНИСТРАТОР':'ИГРОК'):$('roleLabel').textContent=guest?'ГОСТЬ':user.role==='admin'?'АДМИНИСТРАТОР':'ИГРОК');
  if(window.RFLocale){if(guest)window.RFLocale.setText($('welcome'),'Гостевой просмотр');else window.RFLocale.setParts($('welcome'),'Добро пожаловать',', '+user.nickname)}else $('welcome').textContent=guest?'Гостевой просмотр':'Добро пожаловать, '+user.nickname;
@@ -747,11 +747,11 @@ function failure(e){return errors[e&&e.code]||errors.NETWORK}
 function err(code){const e=new Error(code);e.code=code;return e}
 // Only share concurrent, identical read requests. No completed response or token is persisted.
 const RF_READ_INFLIGHT=new Map();let rfReadEpoch=0;
-const RF_READ_ACTIONS=new Set(['socialGet','socialSearch','siteAdsGet','guildCardArtGet','guildBrandingGet','allianceList','guildDmInbox','guildDmThread','guildTeamList','guildWarehouseList','guildInventoryLayoutGet','guildRecruitmentGet','guildRecruitmentManage','guildToolList','guildGameConfigGet','health','guildList','guildCatalog','memberDirectory','memberHistory','personalThemeGet','siteThemeGet','guildRanking','guildAbsenceList','guildDirectAwardList','guildContactList','guildScheduleList','profileGet','profileReviewList','profileReviewImage','kickList','raidList','raidCompletedPage','raidCompletedDetail','raidAttendanceHistory','raidImage','raidLootList','guildDkpSummary','auctionList','diceList','guildElectionList','guildNotificationList','adminList','adminLogList','gameReferenceList','characterStatCatalog','characterStatHistory']);
+const RF_READ_ACTIONS=new Set(['accountCharactersList','socialGet','socialSearch','siteAdsGet','guildCardArtGet','guildBrandingGet','allianceList','guildDmInbox','guildDmThread','guildTeamList','guildWarehouseList','guildInventoryLayoutGet','guildRecruitmentGet','guildRecruitmentManage','guildToolList','guildGameConfigGet','health','guildList','guildCatalog','memberDirectory','memberHistory','personalThemeGet','siteThemeGet','guildRanking','guildAbsenceList','guildDirectAwardList','guildContactList','guildScheduleList','profileGet','profileReviewList','profileReviewImage','kickList','raidList','raidCompletedPage','raidCompletedDetail','raidAttendanceHistory','raidImage','raidLootList','guildDkpSummary','auctionList','diceList','guildElectionList','guildNotificationList','adminList','adminLogList','gameReferenceList','characterStatCatalog','characterStatHistory']);
 // Apps Script serializes requests by a shared lock. Keep one authenticated request in flight per tab;
 // writes and interactive lists jump ahead of queued background reads. Never replay a mutation.
 const rfTransportQueue=[];let rfTransportActive=false;
-const RF_FOREGROUND_READS=new Set(['adminList','socialGet','socialSearch','guildList','guildCatalog','guildContactList','profileGet','profileReviewList','profileReviewImage','kickList','guildDkpSummary','raidImage','raidList','raidCompletedPage','raidCompletedDetail','raidAttendanceHistory','raidLootList','characterStatCatalog','characterStatHistory']);
+const RF_FOREGROUND_READS=new Set(['accountCharactersList','adminList','socialGet','socialSearch','guildList','guildCatalog','guildContactList','profileGet','profileReviewList','profileReviewImage','kickList','guildDkpSummary','raidImage','raidList','raidCompletedPage','raidCompletedDetail','raidAttendanceHistory','raidLootList','characterStatCatalog','characterStatHistory']);
 const RF_PAUSED_READS=new Set(['profileReviewList','kickList','guildAbsenceList','guildNotificationList','auctionList','diceList','guildElectionList','guildDkpSummary']);
 let rfPauseIdentity=null;const rfReadPause=new Map();
 function rfResetReadPause(){if(rfPauseIdentity!==current){rfPauseIdentity=current;rfReadPause.clear()}}
@@ -789,7 +789,9 @@ function rfPumpTransport(){
 }
 
 async function api(action,payload={}){
- if(!RF_READ_ACTIONS.has(action)){rfReadEpoch++;const who=current,result=await rfTransport(action,payload,false);if(who===current&&(['raidDecide','raidCorrectionApply','profileDecide','profileSubmit'].includes(action)))window.RFWeeklyChanged?.();if(who===current&&(['auctionBid','auctionConfirm','auctionCancel','auctionCorrectionApply','diceThrow','diceDeliver','diceCancel','diceCorrectionApply','raidCorrectionApply','guildDirectAwardCreate','guildDirectAwardRetry','guildDirectAward','raidLootDistribute'].includes(action)||action==='raidDecide'&&payload.decision==='approve')){invalidateRaidDkp(false);window.RFHomeDkpChanged?.()}catalogAfterWrite(action,who);if(who===current)window.RFMemberDirectoryChanged?.(action);return result}
+ if(!RF_READ_ACTIONS.has(action)){rfReadEpoch++;const who=current;let result,feedback;try{feedback=window.RFActionFeedback?.begin(action,payload,who)}catch{}
+  try{result=await rfTransport(action,payload,false)}catch(e){try{window.RFActionFeedback?.reject(feedback,e)}catch{}throw e}
+  try{window.RFActionFeedback?.complete(feedback,result)}catch{}if(who===current&&(['raidDecide','raidCorrectionApply','profileDecide','profileSubmit'].includes(action)))window.RFWeeklyChanged?.();if(who===current&&(['auctionBid','auctionConfirm','auctionCancel','auctionCorrectionApply','diceThrow','diceDeliver','diceCancel','diceCorrectionApply','raidCorrectionApply','guildDirectAwardCreate','guildDirectAwardRetry','guildDirectAward','raidLootDistribute'].includes(action)||action==='raidDecide'&&payload.decision==='approve')){invalidateRaidDkp(false);window.RFHomeDkpChanged?.()}catalogAfterWrite(action,who);if(who===current)window.RFMemberDirectoryChanged?.(action);return result}
  const key=JSON.stringify([rfReadEpoch,action,payload]);let pending=RF_READ_INFLIGHT.get(key);
  if(!pending){pending=rfTransport(action,payload,true);RF_READ_INFLIGHT.set(key,pending);const clear=()=>{if(RF_READ_INFLIGHT.get(key)===pending)RF_READ_INFLIGHT.delete(key)};pending.then(clear,clear)}
  // Independent copies preserve existing callers' object ownership.
@@ -801,7 +803,7 @@ async function apiRaw(action,payload={}){
  try{response=await fetch(config.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,...payload}),credentials:'omit',cache:'no-store',redirect:'follow',signal:AbortSignal.timeout(action.startsWith('raid')?180000:action.startsWith('profile')||action==='guildItemDelete'?60000:RF_READ_ACTIONS.has(action)?45000:20000)})}catch{throw err('NETWORK')}
  if(!response.ok)throw err('NETWORK');
  let json;try{json=await response.json()}catch{throw err('NETWORK')}
- if(!json||json.ok!==true){if(json?.code==='SITE_CLOSED'&&current&&current.role!=='admin')siteAccessApplyPublic({siteClosed:true,registrationEnabled:false});throw err(json?.code||'SERVER');}
+ if(!json||json.ok!==true){if(json?.code==='EXPIRED'&&action!=='session'&&current&&hasEffectiveCharacterContext()&&payload.token===rfEffectiveContextToken)requestCharacterContextReload(true);if(json?.code==='SITE_CLOSED'&&current&&current.role!=='admin')siteAccessApplyPublic({siteClosed:true,registrationEnabled:false});throw err(json?.code||'SERVER');}
  return json;
 }
 function normalized(s){return String(s).trim().normalize('NFKC').toLowerCase()}
@@ -814,11 +816,19 @@ async function derive(secret,salt){
  const value=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:raw,iterations:config.iterations},key,256);
  return [...new Uint8Array(value)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
-function token(){return getStorage(sessionStorage,SESSION_KEY)||getStorage(localStorage,SESSION_KEY)}
-function clearLocal(){delStorage(localStorage,SESSION_KEY);delStorage(sessionStorage,SESSION_KEY);delStorage(sessionStorage,GUEST_KEY);delStorage(sessionStorage,DASH_TAB_KEY)}
+const RF_CHARACTER_CTX_KEY="rfnext.character.v1.session",RF_CHARACTER_PARENT_KEY="rfnext.character.v1.parent";
+let rfNativeAccountToken=null,rfEffectiveContextToken=null,rfContextReloadPending=false;
+function storedAccountToken(){return getStorage(sessionStorage,SESSION_KEY)||getStorage(localStorage,SESSION_KEY)}
+function clearCharacterContext(){delStorage(sessionStorage,RF_CHARACTER_CTX_KEY);delStorage(sessionStorage,RF_CHARACTER_PARENT_KEY)}
+function hasEffectiveCharacterContext(){return !!rfNativeAccountToken&&!!rfEffectiveContextToken&&rfEffectiveContextToken!==rfNativeAccountToken}
+// Once navigation starts, another stale request must not reload again or clear the newly chosen context.
+function requestCharacterContextReload(clear=false){if(rfContextReloadPending)return false;rfContextReloadPending=true;if(clear)clearCharacterContext();location.reload();return true}
+function accountToken(){return rfNativeAccountToken||storedAccountToken()}
+function token(){return rfEffectiveContextToken||accountToken()}
+function clearLocal(){rfNativeAccountToken=null;rfEffectiveContextToken=null;clearCharacterContext();delStorage(localStorage,SESSION_KEY);delStorage(sessionStorage,SESSION_KEY);delStorage(sessionStorage,GUEST_KEY);delStorage(sessionStorage,DASH_TAB_KEY)}
 function storeSession(result,remember){
  clearLocal();if(!/^[a-f0-9]{64}$/.test(result.sessionToken)||!result.user)throw err('SERVER');
- if(!putStorage(remember?localStorage:sessionStorage,SESSION_KEY,result.sessionToken))throw err('SERVER');
+ if(!putStorage(remember?localStorage:sessionStorage,SESSION_KEY,result.sessionToken))throw err('SERVER');rfNativeAccountToken=result.sessionToken;rfEffectiveContextToken=result.sessionToken;
  if(remember)putStorage(localStorage,NICK_KEY,result.user.nickname);else delStorage(localStorage,NICK_KEY);
  showDashboard(result.user);
 }
@@ -829,7 +839,7 @@ for(const b of document.querySelectorAll('[data-eye]'))b.onclick=()=>{const inpu
 $('saveLogin').onclick=()=>{if(busy)return;try{const name=$('loginName').value.trim();checkName(name);if(!putStorage(localStorage,NICK_KEY,name))throw err('SERVER');$('remember').checked=true;message('Позывной сохранён. Чтобы сохранить пароль, разрешите браузеру запомнить его после входа.')}catch(e){message(failure(e),true)}};
 $('clearSaved').onclick=()=>{if(busy)return;clearLocal();delStorage(localStorage,NICK_KEY);$('loginName').value='';$('loginPassword').value='';$('remember').checked=false;message('Сохранённая сессия и позывной очищены. Если пароль сохранён браузером, удалите его в менеджере паролей Chrome.')};
 $('guestBtn').onclick=async()=>{if(busy)return;try{if(endpoint()&&!config.demo)await siteAccessRefresh();if(siteAccessPublic.siteClosed){message(errors.SITE_CLOSED,true);return}putStorage(sessionStorage,GUEST_KEY,'1');showDashboard({nickname:'Гость',role:'guest'})}catch{message('Не удалось проверить доступ к сайту. Повторите позже.',true)}};
-$('logout').onclick=async()=>{if(busy)return;if(current?.role==='guest'){clearLocal();showAuth();return}const t=token();if(t){try{await api('logout',{token:t})}catch(e){if(!['EXPIRED','SITE_CLOSED'].includes(e.code)){message('Не удалось завершить серверную сессию. Проверьте связь.',true,'dashboardMessage');return}}}clearLocal();showAuth()};
+$('logout').onclick=async()=>{if(busy)return;if(current?.role==='guest'){clearLocal();showAuth();return}const t=accountToken();if(t){try{await api('logout',{token:t})}catch(e){if(!['EXPIRED','SITE_CLOSED'].includes(e.code)){message('Не удалось завершить серверную сессию. Проверьте связь.',true,'dashboardMessage');return}}}clearLocal();showAuth()};
 $('loginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;const f=e.currentTarget;setBusy(f,true);try{const name=$('loginName').value.trim();checkName(name);message('Проверяем доступ…');const c=await api('challenge',{nickname:name});const passwordVerifier=await derive($('loginPassword').value,c.passwordSalt);const result=await api('login',{nickname:name,passwordVerifier,remember:$('remember').checked});storeSession(result,$('remember').checked);$('loginPassword').value=''}catch(e){message(failure(e),true)}finally{setBusy(f,false)}};
 $('registerForm').onsubmit=async e=>{e.preventDefault();if(busy)return;const f=e.currentTarget;setBusy(f,true);try{const name=$('regName').value.trim(),pass=$('regPassword').value,recovery=$('regRecovery').value;checkName(name);checkSecret(pass,10);checkSecret(recovery,16);if(pass!==$('regConfirm').value){message('Пароли не совпадают.',true);return}if(pass===recovery){message('Пароль и секретная фраза должны различаться.',true);return}message('Создаём аккаунт…');const c=await api('challenge',{nickname:name});const [passwordVerifier,recoveryVerifier]=await Promise.all([derive(pass,c.passwordSalt),derive(recovery,c.recoverySalt)]);const result=await api('register',{nickname:name,passwordVerifier,recoveryVerifier,remember:$('regRemember').checked});storeSession(result,$('regRemember').checked);f.reset()}catch(e){message(failure(e),true)}finally{setBusy(f,false)}};
 $('recoverForm').onsubmit=async e=>{e.preventDefault();if(busy)return;const f=e.currentTarget;setBusy(f,true);try{const name=$('recName').value.trim(),pass=$('recPassword').value,word=$('recWord').value;checkName(name);checkSecret(pass,10);checkSecret(word,16);if(pass!==$('recConfirm').value){message('Пароли не совпадают.',true);return}if(pass===word){message('Новый пароль не должен совпадать с секретной фразой.',true);return}message('Проверяем секретную фразу…');const c=await api('challenge',{nickname:name});const [passwordVerifier,recoveryVerifier]=await Promise.all([derive(pass,c.passwordSalt),derive(word,c.recoverySalt)]);await api('recover',{nickname:name,passwordVerifier,recoveryVerifier});clearLocal();f.reset();$('loginName').value=name;setMode('login');message('Пароль изменён. Войдите с новым паролем.')}catch(e){message(failure(e),true)}finally{setBusy(f,false)}};
@@ -838,6 +848,8 @@ function setOnline(on){(window.RFLocale?window.RFLocale.setText($('connection'),
 async function init(){
  if(checkingSession)return;checkingSession=true;
  const saved=getStorage(localStorage,NICK_KEY);if(saved)$('loginName').value=saved;
+ rfNativeAccountToken=storedAccountToken();if(getStorage(sessionStorage,RF_CHARACTER_CTX_KEY)&&getStorage(sessionStorage,RF_CHARACTER_PARENT_KEY)!==rfNativeAccountToken)clearCharacterContext();
+ rfEffectiveContextToken=rfNativeAccountToken&&(getStorage(sessionStorage,RF_CHARACTER_CTX_KEY)||rfNativeAccountToken);
  const t=token(),isGuest=getStorage(sessionStorage,GUEST_KEY);
  $('sessionRetry').hidden=true;$('sessionBack').hidden=true;(window.RFLocale?window.RFLocale.setText($('sessionStatus'),'Подключаем личный кабинет…'):$('sessionStatus').textContent='Подключаем личный кабинет…');
  if(!endpoint()){showAuth();(window.RFLocale?window.RFLocale.setText($('connection'),'● ПРЕДПРОСМОТР'):$('connection').textContent='● ПРЕДПРОСМОТР');$('connection').classList.add('offline');message('Гостевой режим доступен. Регистрация и вход заработают после подключения Apps Script.');if(isGuest)showDashboard({role:'guest',nickname:'Гость'},true);checkingSession=false;return}
@@ -845,10 +857,11 @@ async function init(){
   if(t){
    $('auth').hidden=true;$('sessionLoading').hidden=false;
    try{const r=await api('session',{token:t});setOnline(true);showDashboard(r.user,true);return}
-   catch(e){if(['EXPIRED','SITE_CLOSED'].includes(e.code)){clearLocal();showAuth();message(errors[e.code],true);if(e.code==='SITE_CLOSED')siteAccessApplyPublic({siteClosed:true,registrationEnabled:false})}else{setOnline(false);(window.RFLocale?window.RFLocale.setText($('sessionStatus'),'Не удалось проверить сохранённую сессию. Она сохранена; повторите проверку, когда связь восстановится.'):$('sessionStatus').textContent='Не удалось проверить сохранённую сессию. Она сохранена; повторите проверку, когда связь восстановится.');$('sessionRetry').hidden=false;$('sessionBack').hidden=false;return}}
+   catch(e){if(['EXPIRED','SITE_CLOSED'].includes(e.code)){if(hasEffectiveCharacterContext()){requestCharacterContextReload(true);return}clearLocal();showAuth();message(errors[e.code],true);if(e.code==='SITE_CLOSED')siteAccessApplyPublic({siteClosed:true,registrationEnabled:false})}else{setOnline(false);(window.RFLocale?window.RFLocale.setText($('sessionStatus'),'Не удалось проверить сохранённую сессию. Она сохранена; повторите проверку, когда связь восстановится.'):$('sessionStatus').textContent='Не удалось проверить сохранённую сессию. Она сохранена; повторите проверку, когда связь восстановится.');$('sessionRetry').hidden=false;$('sessionBack').hidden=false;return}}
   }else{showAuth();try{await siteAccessRefresh();setOnline(true);if(isGuest&&!siteAccessPublic.siteClosed)showDashboard({role:'guest',nickname:'Гость'},true);else if(siteAccessPublic.siteClosed)message(errors.SITE_CLOSED,true)}catch{setOnline(false)}}
  }finally{checkingSession=false}
 }
+window.addEventListener('storage',e=>{if(e.key===SESSION_KEY&&rfNativeAccountToken&&storedAccountToken()!==rfNativeAccountToken)requestCharacterContextReload(true)});
 $('sessionRetry').onclick=init;
 $('sessionBack').onclick=()=>{clearLocal();showAuth()};
 // The previous implementation may have installed a PWA service worker on this exact scope.
@@ -859,7 +872,7 @@ const guildErrors={INVALID_TRANSFER:'Передача не выполнена: �
 let guildBusy=false,guildRevision=0,guildData=null,guildGrant=null,guildGrantFlight=null;
 const el=(tag,txt,cls)=>{const x=document.createElement(tag);if(txt!==undefined)x.textContent=txt;if(cls)x.className=cls;return x};
 function guildBtn(label,handler){const b=el('button',label,'compact');b.type='button';b.disabled=guildBusy;b.onclick=handler;return b}
-function guildError(e){if(e?.code==='RECRUIT_CHANGED')return 'Анкета набора обновилась. Откройте её снова.';if(e?.code==='RECRUIT_REQUIRED'||e?.code==='RECRUIT_INVALID')return 'Проверьте поля анкеты набора.';return guildErrors[e?.code]||failure(e)}
+function guildError(e){if(e?.code==='CHARACTER_GUILD_CONFLICT')return 'Другой ваш персонаж уже состоит, записан или был исключён из этой гильдии.';if(e?.code==='RECRUIT_CHANGED')return 'Анкета набора обновилась. Откройте её снова.';if(e?.code==='RECRUIT_REQUIRED'||e?.code==='RECRUIT_INVALID')return 'Проверьте поля анкеты набора.';return guildErrors[e?.code]||failure(e)}
 function guildDisable(on){guildBusy=on;for(const id of ['guildPanel','guildRoster','guildApplications','guildIconPanel'])for(const b of $(id).querySelectorAll('button'))b.disabled=on}
 // The initial guild list already verifies the role. Re-use it on navigation, recheck only on an explicit
 // refresh or after five minutes when actually entering management. Every write is still server-authorized.
@@ -1751,7 +1764,7 @@ function siteAccessApplyPublic(x){
  const closed=x.siteClosed===true,enabled=typeof x.registrationEnabled==='boolean'?x.registrationEnabled:true;
  siteAccessPublic={siteClosed:closed,registrationEnabled:enabled&&!closed};
  $('guestBtn').disabled=closed;$('registerTab').disabled=closed||!enabled;
- if(closed&&current&&current.role!=='admin'){clearLocal();showAuth();message(errors.SITE_CLOSED,true)}
+ if(closed&&current&&current.role!=='admin'){if(hasEffectiveCharacterContext()){requestCharacterContextReload(true);return}clearLocal();showAuth();message(errors.SITE_CLOSED,true)}
  else if((closed||!enabled)&&!$('registerForm').hidden){setMode('login');message(closed?errors.SITE_CLOSED:errors.REGISTRATION_CLOSED,true)}
 }
 function siteAccessRefresh(){

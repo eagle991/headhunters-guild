@@ -3524,6 +3524,35 @@ html[data-rf-home-loot-ready] #rfPortalHomeRail #notifyWins{display:none!importa
 @media(max-width:680px){.rf-feed-layout{grid-template-columns:minmax(0,1fr);gap:8px}.rf-feed-layout>.rf-feed-side:last-child{grid-column:auto;grid-template-columns:minmax(0,1fr)}.rf-feed-profile{grid-template-columns:auto minmax(0,1fr);align-items:center}.rf-feed-profile .eyebrow{grid-column:1/-1;margin:0}.rf-feed-profile-name{grid-column:2}.rf-feed-profile .hint{grid-column:2}.rf-feed-profile button{grid-column:1/-1}.rf-feed-avatar-big{grid-row:2/4;width:56px;height:56px}.rf-feed-side-links{grid-template-columns:repeat(2,minmax(0,1fr))}.rf-feed-side-links h4{grid-column:1/-1}.rf-feed-friends{display:none}.rf-feed-event-head time{max-width:70px;font-size:.7rem}.rf-feed-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rf-feed-scopes button{flex:1 1 43%}}
 
 
+/* Source: character-social-links.css */
+.rf-char-links{min-width:0;margin-top:.35rem}.rf-char-links-body{display:grid;gap:.45rem;margin-top:.35rem}.rf-char-links-body[hidden]{display:none}.rf-char-link-row,.rf-char-link-check{display:flex;align-items:center;gap:.5rem;min-width:0}.rf-char-link-row>div,.rf-char-link-check>span{display:grid;gap:.15rem;min-width:0;overflow-wrap:anywhere}.rf-char-link-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:.3rem;display:grid;place-items:center;background:rgba(255,255,255,.08);overflow:hidden}.rf-char-link-avatar img{width:100%;height:100%;object-fit:cover}.rf-char-link-row p{margin:0}.rf-char-link-form{display:grid;gap:.4rem}.rf-char-link-check input{flex:0 0 auto;width:auto}.rf-char-link-settings{margin-top:.65rem}
+
+
+/* Source: action-feedback.css */
+/* A single non-blocking action result, separate from incoming guild notifications. */
+.rf-action-feedback[hidden]{display:none!important}
+.rf-action-feedback:not([hidden]){position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1100;display:flex;align-items:flex-start;gap:8px;max-width:min(430px,calc(100vw - 20px));width:max-content;padding:11px 12px;border:1px solid #65ba93;border-left:4px solid #86e6ad;border-radius:9px;background:#102e27;color:#eefbf5;box-shadow:0 12px 30px #0009;box-sizing:border-box;pointer-events:none}
+.rf-action-feedback-content{display:flex;align-items:flex-start;gap:9px;min-width:0}
+.rf-action-feedback-icon{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:#265840;color:#affecc;font-size:17px;font-weight:800;line-height:1}
+.rf-action-feedback-text{min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.rf-action-feedback-text>strong{display:block;color:#a8f3c7;font-weight:800;font-size:14px}
+.rf-action-feedback-text>p{margin:2px 0 0;color:#e5f4ed;font-size:13px;font-weight:600;line-height:1.35}
+.rf-action-feedback-close{pointer-events:auto!important;flex:none;display:inline-grid;place-items:center;width:30px;min-width:30px;height:30px;min-height:30px;margin:0!important;padding:0!important;box-shadow:none!important;border:1px solid #54766b!important;border-radius:5px!important;background:#193b33!important;color:#eefbf5!important;font-size:20px!important;line-height:1!important;cursor:pointer}
+.rf-action-feedback[data-state="error"],.rf-action-feedback[data-state="rejected"]{background:#391c28;color:#fff0f2;border-color:#b66b78;border-left-color:#ff9eae}
+.rf-action-feedback:is([data-state="error"],[data-state="rejected"]) .rf-action-feedback-icon{background:#633342;color:#ffd2da}
+.rf-action-feedback:is([data-state="error"],[data-state="rejected"]) strong{color:#ffb4c0}
+.rf-action-feedback:is([data-state="error"],[data-state="rejected"]) p{color:#fff0f2}
+.rf-action-feedback:is([data-state="error"],[data-state="rejected"]) .rf-action-feedback-close{background:#532d3c!important;border-color:#986373!important;color:#fff0f2!important}
+.rf-action-feedback[data-state="result"]{background:#162e45;border-color:#6b95b6;border-left-color:#91caff}
+.rf-action-feedback[data-state="result"] .rf-action-feedback-icon{background:#254864;color:#b9dcff}
+.rf-action-feedback[data-state="result"] strong{color:#b9dcff}
+.rf-action-feedback[data-state="result"] p{color:#edf5ff}
+.rf-action-feedback[data-state="result"] .rf-action-feedback-close{background:#203c54!important;border-color:#6d93b3!important;color:#edf5ff!important}
+@media(max-width:480px){.rf-action-feedback:not([hidden]){bottom:max(10px,env(safe-area-inset-bottom));max-width:calc(100vw - 16px);padding:9px 10px}.rf-action-feedback-close{width:36px;min-width:36px;height:36px;min-height:36px}}
+.rf-action-feedback-live{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
+@media(max-width:480px){.rf-action-feedback-close{width:44px;min-width:44px;height:44px;min-height:44px}}
+
+
 /* Source: progress-charts.css */
 /* Local confirmed progression charts: responsive, compact, exact value detail. */
 .rf-chart-mode{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 9px}
@@ -3546,4 +3575,164 @@ html[data-rf-home-loot-ready] #rfPortalHomeRail #notifyWins{display:none!importa
 @media(max-width:1050px){.rf-metric-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.rf-metric-chart-grid{grid-template-columns:minmax(0,1fr)}}
 
 #guildProgressChart .rf-metric-series{max-height:160px;overflow:auto}
+
+
+/* Source: auction-card-overlap.css */
+/* Active auction lot title: image OR placeholder occupies its own real column.
+   Keep the full title and tier metadata visible at all widths, without fixed-height clipping. */
+#dashboard #aucLots>.auc-lot>.auc-title,
+:root[data-rf-portal-layout="portal"] #dashboard #aucLots>.auc-lot>.auc-title {
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr) auto;
+ grid-template-rows:minmax(50px,auto) minmax(32px,auto)!important;
+ gap:5px 7px!important;
+ align-items:center;
+}
+#dashboard #aucLots>.auc-lot>.auc-title>.auc-item-title,
+:root[data-rf-portal-layout="portal"] #dashboard #aucLots>.auc-lot>.auc-title>.auc-item-title {
+ display:grid!important;grid-column:1/-1;
+ grid-template-columns:50px minmax(0,1fr)!important;
+ grid-template-rows:auto auto;
+ column-gap:8px;row-gap:3px;
+ align-items:center;align-content:center;
+ min-width:0;max-width:100%;width:100%;
+ height:auto;min-height:50px;max-height:none;
+ margin:0!important;
+}
+#dashboard #aucLots>.auc-lot>.auc-title>.auc-item-title:not(:has(>.catalog-icon)),
+:root[data-rf-portal-layout="portal"] #dashboard #aucLots>.auc-lot>.auc-title>.auc-item-title:not(:has(>.catalog-icon)) {
+ grid-template-columns:0 minmax(0,1fr)!important;column-gap:0;
+}
+#dashboard #aucLots>.auc-lot>.auc-title>.auc-item-title>.catalog-icon,
+:root[data-rf-portal-layout="portal"] #dashboard #aucLots>.auc-lot>.auc-title>.auc-item-title>.catalog-icon {
+ grid-column:1;grid-row:1/3;
+ box-sizing:border-box;width:50px;height:50px;min-width:50px;max-width:50px;min-height:50px;max-height:50px;
+ align-self:center;justify-self:start;object-fit:contain;object-position:center;
+}
+#dashboard #aucLots>.auc-lot>.auc-title>.auc-item-title>.auc-item-name,
+:root[data-rf-portal-layout="portal"] #dashboard #aucLots>.auc-lot>.auc-title>.auc-item-title>.auc-item-name {
+ grid-column:2;grid-row:1;display:block;
+ min-width:0;max-width:100%;max-height:none;
+ white-space:normal!important;overflow-wrap:anywhere;word-break:normal;overflow:visible;
+ -webkit-line-clamp:unset;line-height:1.3!important;
+}
+#dashboard #aucLots>.auc-lot>.auc-title>.auc-item-title>.tier-color-badge,
+:root[data-rf-portal-layout="portal"] #dashboard #aucLots>.auc-lot>.auc-title>.auc-item-title>.tier-color-badge {
+ grid-column:2;grid-row:2;justify-self:start;
+ max-width:100%;min-width:0;display:block;
+ white-space:normal;overflow-wrap:anywhere;text-overflow:clip;overflow:visible;
+}
+#dashboard #aucLots>.auc-lot>.auc-title>.auc-status {
+ grid-column:1;grid-row:2;justify-self:start;align-self:center;max-width:100%;white-space:normal;
+}
+#dashboard #aucLots>.auc-lot>.auc-title>button {
+ grid-column:2;grid-row:2;justify-self:end;align-self:center;min-height:32px;margin:0;
+}
+/* Separate leader and latest accepted action. Text labels supplement colour for accessible status. */
+#dashboard .rf-roll-live-summary{display:grid;gap:5px;margin:6px 0;min-width:0}
+#dashboard .rf-roll-live-row{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;padding:7px 8px;border:1px solid #45617b;border-radius:4px;background:#102234;min-width:0;max-width:100%}
+#dashboard .rf-roll-live-leader{border-color:#42d99a;background:#10352e;box-shadow:inset 3px 0 #42d99a}
+#dashboard .rf-roll-live-latest{border-color:#f0b968;background:#342c22;box-shadow:inset 3px 0 #f0b968}
+#dashboard .rf-roll-live-label{font-size:11px;font-weight:800;letter-spacing:.025em;line-height:1.3}
+#dashboard .rf-roll-live-leader .rf-roll-live-label{color:#75efb7}
+#dashboard .rf-roll-live-latest .rf-roll-live-label{color:#ffd18d}
+#dashboard .rf-roll-live-values,.rf-roll-live-details{display:grid;gap:3px;min-width:0}
+#dashboard .rf-roll-live-person{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;min-width:0;flex-wrap:wrap}
+#dashboard .rf-roll-live-nick{font-size:14px;min-width:0;overflow-wrap:anywhere;white-space:normal;color:var(--ink,#f7fbff)}
+#dashboard .rf-roll-live-value{font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;color:var(--ink,#f7fbff)}
+#dashboard .rf-roll-live-detail,.rf-roll-live-empty,.rf-roll-live-own{font-size:12px;line-height:1.35;overflow-wrap:anywhere;white-space:normal}
+#dashboard .rf-roll-live-detail{color:#f4d6aa}
+#dashboard .rf-roll-live-own{color:#ffd18d;font-weight:700}
+/* Explicit values read at a glance, without changing price/deadline semantics. */
+#dashboard .rf-roll-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));gap:5px;margin:3px 0;min-width:0}
+#dashboard .rf-roll-meta-datum{display:grid;align-content:start;gap:3px;padding:5px 7px;background:#102234;border:1px solid #45617b;border-radius:4px;min-width:0;overflow-wrap:anywhere}
+#dashboard .rf-roll-meta-label{font-size:11px;color:#b5c8da;line-height:1.3}
+#dashboard .rf-roll-meta-value{font-size:13px;font-weight:800;color:#ffd18d;font-variant-numeric:tabular-nums;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+#dashboard .rf-roll-quote-label{color:#b5c8da;overflow-wrap:anywhere;white-space:normal}
+#dashboard .rf-roll-quote-value{color:#ffd18d;font-weight:850;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
+#dashboard .auc-invalid .rf-roll-quote-value{color:#ffaaa8}
+
+
+/* Source: responsive-density.css */
+/* Smaller desktop displays: fit actual navigation/actions without zoom or reduced body type.
+   Mobile touch-scrolling and wide desktop artwork are unchanged. */
+@media (min-width:780px) and (max-width:1366px) {
+  :root[data-rf-portal-layout="portal"] body>.topbar:has(#rfPortalHeaderStats:not([hidden])) {
+    grid-template-columns:max-content minmax(0,1fr)!important;
+    padding:5px 12px!important;
+    gap:6px 12px!important;
+  }
+  :root[data-rf-portal-layout="portal"] .rf-portal-nav-dock>.task-tabs {
+    flex-wrap:wrap!important;
+    overflow-x:visible!important;
+    padding-inline:8px;
+  }
+  :root[data-rf-portal-layout="portal"] .rf-portal-nav-dock>.task-tabs>button:not([hidden]) {
+    flex:1 1 110px!important;
+    min-width:0!important;
+    max-width:none!important;
+    min-height:40px!important;
+    padding:5px 7px!important;
+    gap:5px!important;
+    font-size:13px!important;
+    overflow-wrap:normal;
+  }
+  :root[data-rf-portal-layout="portal"] .rf-portal-nav-dock>.task-tabs>button::before {font-size:1.15rem}
+  :root[data-rf-portal-layout="portal"][data-rf-portal-page="home"] .hero-crest {
+    min-height:126px!important;
+    padding-block:8px!important;
+  }
+  :root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcut:not([hidden]) {
+    min-height:82px!important;
+    padding:7px 9px!important;
+  }
+  :root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcut strong {
+    font-size:clamp(12px,1.1vw,15px)!important;
+  }
+  :root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcut small {
+    font-size:11px!important;
+  }
+  /* The previous one-third rail at tablet-sized desktop widths made text and controls wrap excessively. */
+  :root[data-rf-portal-layout="portal"] #rfPortalHomeRail :is(.home-auction-row,.home-active-auction-row)>button {
+    max-width:110px;
+    word-break:normal;
+    overflow-wrap:normal;
+    min-height:34px;
+  }
+}
+@media (min-width:1200px) and (max-width:1280px) {
+  :root[data-rf-portal-layout="portal"] body>.topbar>.top-actions:has(#rfPortalHeaderStats:not([hidden])) {
+    display:flex!important;
+    flex-wrap:wrap!important;
+    justify-content:flex-end!important;
+    gap:5px!important;
+  }
+  :root[data-rf-portal-layout="portal"] body>.topbar .rf-portal-account-dock:has(#rfPortalHeaderStats:not([hidden])) {
+    display:flex!important;
+    flex-wrap:wrap!important;
+    gap:5px!important;
+  }
+}
+@media (min-width:780px) and (max-width:1199px) {
+  :root[data-rf-portal-layout="portal"] body>.topbar>.brand {align-self:center}
+  :root[data-rf-portal-layout="portal"] body>.topbar>.top-actions:has(#rfPortalHeaderStats:not([hidden])) {width:100%!important}
+  :root[data-rf-portal-layout="portal"] #rfPortalHomeFeatures .rf-portal-shortcuts:not([hidden]) {
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  }
+}
+@media (min-width:780px) and (max-width:1050px) {
+  :root[data-rf-portal-layout="portal"] #rfPortalHomeRail {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    align-items:start!important;
+  }
+}
+/* Avoid a nearly empty second row solely for the last manager tab at 1024px.
+   At still narrower desktop sizes use balanced rows instead of squeezing labels. */
+@media (min-width:1000px) and (max-width:1366px) {
+  :root[data-rf-portal-layout="portal"] .rf-portal-nav-dock>.task-tabs {flex-wrap:nowrap!important}
+  :root[data-rf-portal-layout="portal"] .rf-portal-nav-dock>.task-tabs>button:not([hidden]) {flex:1 1 auto!important;max-width:none!important}
+}
+@media (min-width:780px) and (max-width:999px) {
+  :root[data-rf-portal-layout="portal"] .rf-portal-nav-dock>.task-tabs>button:not([hidden]) {flex:1 1 18%!important}
+}
 

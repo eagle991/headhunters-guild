@@ -74,7 +74,7 @@ function adopt(ctx){if(!ctx?.owner||!identity())return false;if(!owner||owner.wh
 function navigate(k,d){if(context?.navigate)context.navigate(k,d)}
 function setScope(k){if(!scopes.includes(k)||scope===k)return;scope=k;storeScope();invalidate();paint();wantsInitial=true;pump()}
 function refresh(){if(!owner||!active)return;invalidate();paint();wantsInitial=true;pump()}
-function deactivate(){if(active){active=false;wantsInitial=false;generation++;events=[];ids=new Set();cursor=null;loaded=false;error=null;scrollArmed=false;cards.replaceChildren()}privacyOpen=false}
+function deactivate(){window.RFCharacterLinks?.clearOpen();if(active){active=false;wantsInitial=false;generation++;events=[];ids=new Set();cursor=null;loaded=false;error=null;scrollArmed=false;cards.replaceChildren()}privacyOpen=false}
 function paintSide(){
  const v=context?.view,self=v?.self,g=myGuild()?.name||myGuild()?.guildName||guildData?.guilds?.find(g=>g.id===owner?.gid)?.name;left.replaceChildren();right.replaceChildren();
  const profile=make('section','guild-card rf-feed-profile');profile.append(make('p','eyebrow',tr('mine')),picture(self?.avatar,self?.nickname,'rf-feed-avatar rf-feed-avatar-big'),make('strong','rf-feed-profile-name',self?.nickname||''),make('span','hint',g||tr('noGuild')),button('profile',()=>navigate('mine')));left.append(profile);
@@ -92,6 +92,7 @@ function renderEvent(e){
  header.append(picture(e.avatar,e.nickname,'rf-feed-avatar'),text,time);art.append(header,make('h4','rf-feed-kind',tr(e.kind)));
  if(e.item){const tile=make('div','rf-feed-item'),desc=make('div','rf-feed-description'),name=make('strong','',e.item.name),info=make('span','hint',[[e.item.tier],e.item.upgrade!==undefined?['+'+String(e.item.upgrade)]:[]].flat().filter(Boolean).join(' · '));desc.append(name,info);tile.append(picture(e.item.icon,'◆','rf-feed-item-icon'),desc);art.append(tile)}
  if(e.kind==='progress'&&Array.isArray(e.changes)){const changes=make('div','rf-feed-stat-grid');for(const c of e.changes){if(!stats.has(c.stat)||!Number.isFinite(c.delta)||c.delta<=0)continue;const cell=make('div','rf-feed-stat');cell.append(make('span','hint',tr(c.stat)),make('strong','rf-feed-delta','+'+c.delta.toLocaleString(language())));changes.append(cell)}art.append(changes)}
+ if(e.userId&&window.RFCharacterLinks)art.append(window.RFCharacterLinks.lookup(e.userId));
  return art
 }
 function renderStatus(){status.replaceChildren();sentinel.hidden=true;sentinel.tabIndex=-1;sentinel.textContent='';
