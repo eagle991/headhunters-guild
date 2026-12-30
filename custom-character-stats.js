@@ -95,7 +95,7 @@ function render(x,n){
  if(manager()){for(const r of x.pending)root.append(reviewBlock(r));if(!x.pending.length)root.append((window.RFLocale?.trackText||((x)=>x))(el('p','Нет заявок.','hint')))}refreshOverview();window.RFCharacterStatsRefreshMembers?.();renderRanking();return true
 }
 async function load(force=false){
- const n=sync();if(!n||busy||loading||(!force&&view&&Date.now()-lastLoad<180000))return;
+ const n=sync();if(!n||busy||loading||(!force&&view&&(activeDashboardTab==='manage'||Date.now()-lastLoad<180000)))return;
  loading=true;const r=++seq;if(!view)status('Загрузка характеристик гильдии…');
  try{const x=await api('characterStatCatalog',{token:token(),guildId:n.gid});if(r===seq&&same(n,identity())){if(!render(x,n))throw Error('response');status('')}}
  catch(e){if(r===seq&&same(n,identity())){if(['FORBIDDEN','NO_GUILD','EXPIRED'].includes(e?.code)){clear();return}status('Не удалось загрузить характеристики. Обновите список.',true)}}
@@ -154,8 +154,10 @@ function applyBaseVisibility(){
  else if(profileData)$('profileEditToggle').hidden=profileData.latest?.status==='pending';
 }
 
-const oldGuild=renderGuilds;renderGuilds=function(...a){const ret=oldGuild(...a);sync();if(['character','guild','manage'].includes(activeDashboardTab))load();return ret};
-const oldSwitch=switchDashboardTab;switchDashboardTab=function(...a){const ret=oldSwitch(...a);if(['character','guild','manage'].includes(activeDashboardTab))load();return ret};
+const needsStats=()=>['character','guild'].includes(activeDashboardTab)||activeDashboardTab==='manage'&&manageChoice==='settings';
+const oldGuild=renderGuilds;renderGuilds=function(...a){const ret=oldGuild(...a);sync();if(needsStats())load();return ret};
+const oldSwitch=switchDashboardTab;switchDashboardTab=function(...a){const ret=oldSwitch(...a);if(needsStats())load();return ret};
+const oldManage=selectManagementSection;selectManagementSection=function(...a){const ret=oldManage(...a);if(needsStats())load();return ret};
 const oldClear=clearHome;clearHome=function(...a){clear();return oldClear(...a)};
-if(identity()){sync();if(['character','guild','manage'].includes(activeDashboardTab))load()}
+if(identity()){sync();if(needsStats())load()}
 })();

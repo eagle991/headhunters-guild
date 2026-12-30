@@ -224,7 +224,7 @@ for(const [name,[button]] of Object.entries(dashboardSections))$(button).onclick
  if(name==='auctions'){switchDashboardTab(name);if(activeDashboardTab===name)loadCatalog(false,true);return}
  if(name!=='manage'){switchDashboardTab(name);return}
  const who=current;if(!managementRole||!who||who.role==='guest')return;
- switchDashboardTab(name);const visit=navRevision;try{const x=await api('guildList',{token:token()});if(who!==current)return;renderGuilds(x);if(managementRole&&visit===navRevision)loadKicks()}catch(e){if(who===current&&['FORBIDDEN','EXPIRED','NO_GUILD'].includes(e?.code))setManagementRole(null);else if(who===current&&visit===navRevision)message('Не удалось обновить полномочия. Повторите проверку позже.',true,'guildManagementMessage')}
+ switchDashboardTab(name);if(activeDashboardTab===name)refreshManagementGrant(false);
 };
 let rankingRows=[],rankingRevision=0,rankingSort='combatPower',rankingDirection=-1,rankingGuildId=null,rankingOwner=null;
 const rankFields=[['combatPower','sortPower','БМ'],['level','sortLevel','Уровень'],['attack','sortAttack','Атака'],['defense','sortDefense','Защита'],['accuracy','sortAccuracy','Меткость'],['evasion','sortEvasion','Уклонение'],['equipment','sortEquipment','Экипировка']];
@@ -802,12 +802,28 @@ $('sessionBack').onclick=()=>{clearLocal();showAuth()};
 if(!config.demo&&'serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>{const scope=new URL('./',location.href).href;for(const r of rs)if(r.scope===scope&&[r.active,r.waiting,r.installing].some(w=>w&&new URL(w.scriptURL).pathname.endsWith('/sw.js')))r.update().catch(()=>{})}).catch(()=>{})}
 // Stage 2: authenticated guild actions. All authorization stays on the server.
 const guildErrors={INVALID_TRANSFER:'Передача не выполнена: проверьте точный позывной и принадлежность игрока к гильдии.',INVALID_GUILD:'Проверьте название (2–40 символов) и описание (до 500 символов).',GUILD_TAKEN:'Гильдия с таким названием уже существует.',IN_GUILD:'Игрок уже состоит в гильдии.',PENDING_GUILD:'Сначала отзовите текущую заявку.',GUILD_NOT_FOUND:'Гильдия больше недоступна.',NO_APPLICATION:'Заявка уже обработана. Обновите список.',FORBIDDEN:'Только глава этой гильдии может рассматривать заявки.'};
-let guildBusy=false,guildRevision=0,guildData=null;
+let guildBusy=false,guildRevision=0,guildData=null,guildGrant=null,guildGrantFlight=null;
 const el=(tag,txt,cls)=>{const x=document.createElement(tag);if(txt!==undefined)x.textContent=txt;if(cls)x.className=cls;return x};
 function guildBtn(label,handler){const b=el('button',label,'compact');b.type='button';b.disabled=guildBusy;b.onclick=handler;return b}
 function guildError(e){if(e?.code==='RECRUIT_CHANGED')return 'Анкета набора обновилась. Откройте её снова.';if(e?.code==='RECRUIT_REQUIRED'||e?.code==='RECRUIT_INVALID')return 'Проверьте поля анкеты набора.';return guildErrors[e?.code]||failure(e)}
 function guildDisable(on){guildBusy=on;for(const id of ['guildPanel','guildRoster','guildApplications','guildIconPanel'])for(const b of $(id).querySelectorAll('button'))b.disabled=on}
-function renderGuilds(data){catalogGuildSync(data);
+// The initial guild list already verifies the role. Re-use it on navigation, recheck only on an explicit
+// refresh or after five minutes when actually entering management. Every write is still server-authorized.
+function rememberGuildGrant(data){const m=data?.membership;guildGrant=current&&m?{who:current,gid:m.guildId,role:m.role,at:Date.now()}:null}
+const guildSnapshot=x=>JSON.stringify([x?.membership,x?.pending,x?.roster,x?.applications,x?.guilds]);
+async function refreshManagementGrant(force=false){
+ const who=current,m=myGuild();if(!who||!m||!managementRole||guildBusy)return;
+ if(guildGrantFlight?.who===who&&guildGrantFlight.gid===m.guildId)return guildGrantFlight.promise;
+ if(!force&&guildGrant?.who===who&&guildGrant.gid===m.guildId&&guildGrant.role===m.role&&Date.now()-guildGrant.at<300000)return;
+ const entry={who,gid:m.guildId,revision:guildRevision,promise:null};guildGrantFlight=entry;
+ const b=$('guildManagementRefresh');if(b)b.disabled=true;
+ entry.promise=(async()=>{try{const x=await api('guildList',{token:token()});if(who!==current||entry.revision!==guildRevision||myGuild()?.guildId!==entry.gid)return;
+ if(guildSnapshot(x)!==guildSnapshot(guildData))renderGuilds(x);else rememberGuildGrant(x);
+ if(force&&activeDashboardTab==='manage')message('Данные гильдии обновлены.',false,'guildManagementMessage')
+ }catch(e){if(who!==current||entry.revision!==guildRevision)return;if(['FORBIDDEN','EXPIRED','NO_GUILD'].includes(e?.code)){guildGrant=null;guildData=null;catalogClear();clearHome();setManagementRole(null);syncTaskNavigation(null)}else if(activeDashboardTab==='manage')message('Не удалось обновить полномочия. Повторите проверку позже.',true,'guildManagementMessage')}
+ finally{if(guildGrantFlight===entry){guildGrantFlight=null;if(b)b.disabled=false}}})();return entry.promise
+}
+function renderGuilds(data){rememberGuildGrant(data);catalogGuildSync(data);
  guildData=data;
  const guest=current?.role==='guest',m=data.membership,p=data.pending,mine=data.guilds.find(g=>g.id===m?.guildId);showGuildIcon(!guest&&m?(m.icon||mine?.icon):null);$('guildIconPanel').hidden=!(m?.role==='leader'&&m.status!=='suspended');if(!$('guildIconPanel').hidden)iconReset('guildIcon',m.icon||mine?.icon);else iconReset('guildIcon',null,false);
  rfResidualParts($('portalTitle'),!guest&&m?[['raw',m.name]]:[['ui','ГИЛЬДЕЙСКИЙ ПОРТАЛ']]);(window.RFLocale?window.RFLocale.setText($('portalSubtitle'),!guest&&m?'Личный кабинет гильдии · DKP MMORPG':'Твоя гильдия. Твой путь.'):$('portalSubtitle').textContent=!guest&&m?'Личный кабинет гильдии · DKP MMORPG':'Твоя гильдия. Твой путь.');
@@ -846,11 +862,12 @@ function renderGuilds(data){catalogGuildSync(data);
  window.RFRecruitmentRender?.(data);
 }
 async function loadGuilds(){
- const revision=++guildRevision,who=current;window.RFRecruitmentRender?.(null);guildData=null;guildBusy=false;clearHome();window.RFHomeDkpLoading?.();
+ const revision=++guildRevision,who=current,hadData=!!guildData;guildBusy=false;
+ if(!hadData){window.RFRecruitmentRender?.(null);guildData=null;guildGrant=null;clearHome();window.RFHomeDkpLoading?.();
  $('guildCreateForm').hidden=true;$('guildCreateBox').hidden=true;$('guildApplications').hidden=true;$('guildRoster').hidden=true;$('guildIconPanel').hidden=true;
- (window.RFLocale?window.RFLocale.setText($('guildState'),'Загрузка каталога…'):$('guildState').textContent='Загрузка каталога…');$('guildList').replaceChildren();message('',false,'guildMessage');
+ (window.RFLocale?window.RFLocale.setText($('guildState'),'Загрузка каталога…'):$('guildState').textContent='Загрузка каталога…');$('guildList').replaceChildren()}message('',false,'guildMessage');
  try{const data=await api('guildList',who?.role==='guest'?{}:{token:token(),withDkpSummary:true});if(revision===guildRevision&&current===who)renderGuilds(data)}
- catch(e){if(revision===guildRevision&&current===who){if(['NO_GUILD','FORBIDDEN','EXPIRED'].includes(e?.code))catalogClear();setManagementRole(null);syncTaskNavigation(null);(window.RFLocale?window.RFLocale.setText($('homeGuildName'),'Не удалось загрузить гильдию'):$('homeGuildName').textContent='Не удалось загрузить гильдию');window.RFHomeDkpGuildFailed?.();(window.RFLocale?window.RFLocale.setText($('guildState'),'Не удалось загрузить каталог.'):$('guildState').textContent='Не удалось загрузить каталог.');message(guildError(e),true,'guildMessage')}}
+ catch(e){if(revision===guildRevision&&current===who){const denied=['NO_GUILD','FORBIDDEN','EXPIRED'].includes(e?.code);if(denied||!hadData){guildData=null;guildGrant=null;catalogClear();clearHome();setManagementRole(null);syncTaskNavigation(null);(window.RFLocale?window.RFLocale.setText($('homeGuildName'),'Не удалось загрузить гильдию'):$('homeGuildName').textContent='Не удалось загрузить гильдию');window.RFHomeDkpGuildFailed?.();(window.RFLocale?window.RFLocale.setText($('guildState'),'Не удалось загрузить каталог.'):$('guildState').textContent='Не удалось загрузить каталог.')}message(guildError(e),true,'guildMessage')}}
 }
 function guildActionMessage(text,error,action){message(text,error,'guildMessage');if(['guildOfficer','guildTransferLeadership','guildDecide','guildIconSave'].includes(action))message(text,error,'guildManagementMessage')}
 async function guildAction(action,payload,success){
@@ -860,7 +877,7 @@ async function guildAction(action,payload,success){
  catch(e){if(revision===guildRevision&&current===who)guildActionMessage(guildError(e),true,action)}
  finally{if(revision===guildRevision&&current===who)guildDisable(false)}
 }
-$('guildRefresh').onclick=()=>{if(!guildBusy)loadGuilds()};
+$('guildRefresh').onclick=()=>{if(!guildBusy)loadGuilds()};if($('guildManagementRefresh'))$('guildManagementRefresh').onclick=()=>refreshManagementGrant(true);
 $('guildCreateToggle').onclick=()=>{$('guildCreateForm').hidden=!$('guildCreateForm').hidden;if(!$('guildCreateForm').hidden)$('guildName').focus()};
 $('guildCreateForm').onsubmit=e=>{e.preventDefault();guildAction('guildCreate',{name:$('guildName').value,description:$('guildDescription').value},'Гильдия создана. Вы её глава.')};
 
