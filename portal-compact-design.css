@@ -362,3 +362,14 @@
 :root[data-rf-portal-layout="portal"] #rfFreezeSelf:not([hidden]){margin:0 0 9px!important;max-width:100%;width:100%;padding:10px!important}
 :root[data-rf-portal-layout="portal"] .rf-freeze-option{min-width:0}
 :root[data-rf-portal-layout="portal"] .rf-freeze-option input{max-width:100%}
+
+/* Exact selected raid template art, without a second copy of the title. */
+#guildScheduleForm .rf-schedule-raid-picker{display:flex;align-items:center;gap:6px;min-width:0;width:100%}
+#guildScheduleForm .rf-schedule-raid-picker>select{flex:1 1 auto;min-width:0}
+#guildScheduleForm .rf-schedule-raid-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid var(--border,#536e88);border-radius:5px;overflow:hidden}
+#guildScheduleForm .rf-schedule-raid-icon[hidden]{display:none!important}
+#guildScheduleForm .rf-schedule-picker-image{width:100%;height:100%;object-fit:contain}
+#guildScheduleForm #guildScheduleNameLabel[hidden]{display:none!important}
+#guildScheduleMoreActions{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:6px 0;min-width:0}
+#guildScheduleMoreActions[hidden]{display:none!important}
+#guildScheduleMoreActions #guildScheduleMore{margin:0;width:auto;min-height:40px;padding:7px 12px}
