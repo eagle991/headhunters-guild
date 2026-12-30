@@ -41,7 +41,8 @@ const sources=[
   "guild-loot-mode.css",
   "guild-terminology.css",
   "universal-events.css",
-  "event-attendance.css"
+  "event-attendance.css" ,
+  "email-auth.css"
 ];
 const out='/* Generated main game portal stylesheet. Rebuild with node build-portal-css.mjs. */\n:root {color-scheme: dark; background: #081522;}\n'+sources.map(name=>'\n/* Source: '+name+' */\n'+fs.readFileSync(path.join(root,name),'utf8')+'\n').join('');
 fs.writeFileSync(path.join(root,'portal-main.css'),out);

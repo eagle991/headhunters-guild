@@ -1,0 +1,10 @@
+/* Account email verification, scoped only to auth and native account modal. */
+.rf-email-draft:not([hidden]){display:contents}
+.rf-email-stage:not([hidden]){display:grid;gap:7px;min-width:0}
+.rf-email-stage label{display:grid;gap:4px;min-width:0}
+.rf-email-stage input{max-width:100%;min-width:0;width:100%;box-sizing:border-box}
+#rfEmailSecurityToggle{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#rfEmailSecurityDialog{width:min(510px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;box-sizing:border-box;overflow-wrap:anywhere}
+#rfEmailSecurityDialog:not([hidden]) .rf-email-settings{display:grid;gap:9px;min-width:0}
+#rfEmailSecurityDialog input{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+#rfEmailSecurityDialog .rf-email-stage[hidden],.rf-email-draft[hidden],.rf-email-stage[hidden],#rfEmailSecurityToggle[hidden]{display:none!important}
