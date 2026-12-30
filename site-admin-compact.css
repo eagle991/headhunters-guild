@@ -91,3 +91,13 @@
 :root[lang="en"] #dashboard #adminPanel{--rfa-guild:"Guild";--rfa-status:"Status";--rfa-leader:"Leader";--rfa-members:"Members";--rfa-description:"Description"}
 :root[lang="de"] #dashboard #adminPanel{--rfa-guild:"Gilde";--rfa-status:"Status";--rfa-leader:"Gildenleitung";--rfa-members:"Mitglieder";--rfa-description:"Beschreibung"}
 :root[lang="fr"] #dashboard #adminPanel{--rfa-guild:"Guilde";--rfa-status:"Statut";--rfa-leader:"Chef";--rfa-members:"Membres";--rfa-description:"Description"}
+
+/* The entire authorized snapshot is browsable; the filter is optional. */
+#dashboard #adminPanel #adminUsers .admin-compact-scroll{max-height:min(65vh,680px);overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable;outline-offset:3px}
+#dashboard #adminPanel #adminUsers .admin-compact-scroll:focus-visible{outline:2px solid var(--rf-portal-gold,var(--accent,#dcb874))}
+#dashboard #adminPanel .rf-admin-user-count:not(:empty){display:inline-block;margin-inline-start:6px;padding:2px 7px;border:1px solid var(--border,#7777);border-radius:8px;font-size:.8rem;font-weight:600;white-space:nowrap;vertical-align:middle}
+@media(min-width:601px){#dashboard #adminPanel #adminUsers .admin-compact-table thead th{position:sticky;top:0;z-index:1;background:var(--panel,#18212e)}}
+@media(max-width:600px){
+ #dashboard #adminPanel #adminUsers .admin-compact-table{width:100%!important;min-width:0!important;max-width:100%!important}
+ #dashboard #adminPanel #adminUsers .admin-compact-scroll{scrollbar-gutter:auto}
+}

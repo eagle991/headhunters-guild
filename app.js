@@ -285,7 +285,7 @@ async function loadRanking(){
 }
 for(const [key,button] of rankFields)$(button).onclick=()=>{rankingDirection=rankingSort===key?-rankingDirection:-1;rankingSort=key;renderRanking()};
 $('rankingRefresh').onclick=()=>{if(window.RFRefreshMemberDirectory)window.RFRefreshMemberDirectory();else loadRanking();loadCatalog()};
-let kickRevision=0,kickBusy=false,adminRevision=0,adminData=null,adminBusy=false;
+let kickRevision=0,kickBusy=false,adminRevision=0,adminData=null,adminBusy=false,adminReadPromise=null;
 const managerListReads={review:null,kick:null};
 function managerListScope(){const m=myGuild();if(!current||!m||m.role!==managementRole||!['leader','officer'].includes(m.role))return null;return {who:current,gid:m.guildId,role:m.role}}
 function resetManagerReads(kind){for(const k of kind?[kind]:['review','kick']){managerListReads[k]=null;$(k==='review'?'reviewsRefresh':'kickRefresh').disabled=false}}
@@ -336,7 +336,7 @@ async function kickAction(action,payload,success){
 $('kickRefresh').onclick=()=>loadKicks(true);
 $('kickForm').onsubmit=async e=>{e.preventDefault();const targetId=$('kickTarget').value,reason=$('kickReason').value;if(!targetId||!reason.trim())return;if(managementRole==='leader'&&!(await window.RFDialog.ask(window.RFDialog.t('Исключить участника из гильдии? Его аккаунт и история сохранятся.'))))return;kickAction('kickRequest',{targetId,reason},managementRole==='leader'?'Участник исключён.':'Заявка создана; ваш голос за учтён.')};
 const adminLabels={active:'Активен',blocked:'Заблокирован',deleted:'Удалён в архив',suspended:'Приостановлена'};
-function clearAdmin(){siteAccessAdmin=null;siteAccessBusy=false;$('adminSiteMode').disabled=true;$('adminRegistrationEnabled').disabled=true;$('adminSiteAccessSave').disabled=true;$('adminSiteAccessStatus').textContent='';adminRevision++;adminData=null;adminBusy=false;$('adminTab').hidden=true;$('adminUsers').replaceChildren();$('adminGuilds').replaceChildren();$('adminAudit').replaceChildren();$('adminSearch').value=''}
+function clearAdmin(){siteAccessAdmin=null;siteAccessBusy=false;$('adminSiteMode').disabled=true;$('adminRegistrationEnabled').disabled=true;$('adminSiteAccessSave').disabled=true;$('adminSiteAccessStatus').textContent='';adminRevision++;adminData=null;adminBusy=false;adminReadPromise=null;$('adminRefresh').disabled=false;$('adminState').textContent='';$('adminUserCount').textContent='';$('adminTab').hidden=true;$('adminUsers').replaceChildren();$('adminGuilds').replaceChildren();$('adminAudit').replaceChildren();$('adminSearch').value=''}
 function adminButton(label,fn,aria=label){const b=el('button',label,'compact');b.type='button';b.disabled=adminBusy;b.onclick=fn;return rfCatalogActionIcon(b,label,aria)}
 async function adminConfirm(target,description){
  const reason=(await window.RFDialog.input(description+window.RFDialog.t('\nПричина (обязательно):')));if(!reason||reason.trim().length<2)return null;
@@ -347,11 +347,13 @@ function adminCompactTable(host,headers){
 }
 function adminCompactCell(value,cls=''){return el('td',value,cls)}
 function adminCompactEmpty(body,columns,text){const row=el('tr'),cell=(window.RFLocale?.trackText||((x)=>x))(adminCompactCell(text,'muted'));cell.setAttribute('colspan',String(columns));row.append(cell);body.append(row)}
-function renderAdmin(){
+function renderAdminUsers(resetScroll=false){
  if(!adminData||current?.role!=='admin')return;
- if(adminData.access)siteAccessRenderAdmin(adminData.access);
- const term=String($('adminSearch').value||'').trim().toLowerCase(),users=adminCompactTable($('adminUsers'),['Позывной','Гильдия','Статус','Действия']);let userCount=0;const bulkUsers=[];
- for(const u of adminData.users||[]){
+ const host=$('adminUsers'),oldScroll=resetScroll?0:host.querySelector('.admin-compact-scroll')?.scrollTop||0;
+ const term=String($('adminSearch').value||'').trim().toLowerCase();
+ const all=[...(adminData.users||[])].sort((a,b)=>String(a.nickname).localeCompare(String(b.nickname),undefined,{numeric:true,sensitivity:'base'})||String(a.userId).localeCompare(String(b.userId)));
+ const users=adminCompactTable(host,['Позывной','Гильдия','Статус','Действия']);let userCount=0;const bulkUsers=[];
+ for(const u of all){
   if(term&&!String(u.nickname).toLowerCase().includes(term))continue;
   const c=el('tr'),controls=el('div',undefined,'guild-actions admin-compact-actions'),nick=adminCompactCell(undefined,'admin-compact-name'),statusCell=(window.RFLocale?.trackText||((x)=>x))(adminCompactCell(adminLabels[u.status]||u.status,'admin-compact-status'));
   nick.append(el('strong',u.nickname));if(u.role==='admin')nick.append((window.RFLocale?.trackText||((x)=>x))(el('small','Администратор сайта','hint')));c.append(nick,adminCompactCell(u.guild||'—'),statusCell);userCount++;
@@ -364,6 +366,16 @@ function renderAdmin(){
  }
  if(!userCount)adminCompactEmpty(users,4,'Нет пользователей по запросу.');
  rfBulkMount($('adminUsers'),'admin-users',bulkUsers,{site:true,allowed:()=>current?.role==='admin',typed:true,reason:true,label:'Удалить выбранных в архив',warning:'Аккаунты будут перемещены в архив. Администраторы исключены из выбора; история сохраняется.',report:s=>{$('adminState').textContent=s}});
+ const viewport=host.querySelector('.admin-compact-scroll');
+ viewport.tabIndex=0;
+ if(window.RFLocale?.setAttr)window.RFLocale.setAttr(viewport,'aria-label','Пользователи сайта');else viewport.setAttribute('aria-label','Пользователи сайта');
+ viewport.scrollTop=oldScroll;
+ $('adminUserCount').textContent=term?userCount+' / '+all.length:String(all.length);
+}
+function renderAdmin(){
+ if(!adminData||current?.role!=='admin')return;
+ if(adminData.access)siteAccessRenderAdmin(adminData.access);
+ renderAdminUsers();
  const guilds=adminCompactTable($('adminGuilds'),['Гильдия','Глава','Состав','Статус','Описание','Действия']);let guildCount=0;
  for(const g of adminData.guilds||[]){
   const c=el('tr'),controls=el('div',undefined,'guild-actions admin-compact-actions'),name=adminCompactCell(undefined,'admin-compact-name');name.append(el('strong',g.name));c.append(name,adminCompactCell(g.leader||'—'),adminCompactCell(String(g.members.length),'admin-compact-number'),(window.RFLocale?.trackText||((x)=>x))(adminCompactCell(g.status==='active'?'Активна':adminLabels[g.status]||g.status,'admin-compact-status')),adminCompactCell(g.description||'—','admin-compact-description'));guildCount++;
@@ -386,18 +398,30 @@ function renderAdmin(){
  for(const a of adminData.audit||[]){let d={};try{d=JSON.parse(a.result)}catch{}const c=el('article',undefined,'guild-card');c.append(el('strong',d.nickname||d.name||'Изменение'),el('p',a.at+' · '+a.action+' · '+(d.status||''),'muted'),el('p',d.reason||'','guild-description'));history.append(c)}
  if(!(adminData.audit||[]).length)history.append((window.RFLocale?.trackText||((x)=>x))(el('p','Действий пока нет.','muted')));
 }
-async function loadAdmin(){
- if(current?.role!=='admin')return;const who=current,rev=++adminRevision;(window.RFLocale?window.RFLocale.setText($('adminState'),'Загрузка…'):$('adminState').textContent='Загрузка…');
- try{const x=await api('adminList',{token:token()});if(who!==current||rev!==adminRevision)return;adminData=x;renderAdmin();$('adminState').textContent='';return true}
- catch(e){if(who===current&&rev===adminRevision){$('adminState').textContent=modError(e);if(['FORBIDDEN','EXPIRED'].includes(e?.code)){clearAdmin();switchDashboardTab('character')}}return false}
+// Session-only snapshot. Opening the admin panel again and filtering do not read the server.
+// A deliberate Refresh or a successful admin mutation supplies the new authoritative snapshot.
+function loadAdmin(force=false){
+ if(current?.role!=='admin'||adminBusy)return Promise.resolve(false);
+ if(adminReadPromise)return adminReadPromise;
+ if(adminData&&force!==true)return Promise.resolve(true);
+ const who=current,rev=++adminRevision;
+ $('adminRefresh').disabled=true;
+ (window.RFLocale?window.RFLocale.setText($('adminState'),'Загрузка…'):$('adminState').textContent='Загрузка…');
+ const pending=(async()=>{
+  try{const x=await api('adminList',{token:token()});if(who!==current||rev!==adminRevision)return false;adminData=x;renderAdmin();$('adminState').textContent='';return true}
+  catch(e){if(who===current&&rev===adminRevision){$('adminState').textContent=modError(e);if(['FORBIDDEN','EXPIRED'].includes(e?.code)){clearAdmin();switchDashboardTab('character')}}return false}
+ })();
+ adminReadPromise=pending;
+ pending.finally(()=>{if(adminReadPromise===pending){adminReadPromise=null;if(who===current)$('adminRefresh').disabled=false}});
+ return pending;
 }
 async function adminAction(action,payload){
- if(adminBusy||current?.role!=='admin')return;const who=current,rev=++adminRevision;adminBusy=true;(window.RFLocale?window.RFLocale.setText($('adminState'),'Сохраняем…'):$('adminState').textContent='Сохраняем…');
+ if(adminBusy||current?.role!=='admin')return;const who=current,rev=++adminRevision;adminReadPromise=null;$('adminRefresh').disabled=true;adminBusy=true;(window.RFLocale?window.RFLocale.setText($('adminState'),'Сохраняем…'):$('adminState').textContent='Сохраняем…');
  try{const x=await api(action,{...payload,token:token()});if(who!==current||rev!==adminRevision)return;adminData=x;adminBusy=false;renderAdmin();(window.RFLocale?window.RFLocale.setText($('adminState'),'Изменение сохранено в журнале.'):$('adminState').textContent='Изменение сохранено в журнале.');loadGuilds();return true}
  catch(e){if(who===current&&rev===adminRevision){$('adminState').textContent=modError(e);if(['FORBIDDEN','EXPIRED'].includes(e?.code)){clearAdmin();switchDashboardTab('character')}}return false}
- finally{adminBusy=false}
+ finally{if(who===current&&rev===adminRevision){adminBusy=false;$('adminRefresh').disabled=false}}
 }
-$('adminRefresh').onclick=loadAdmin;$('adminSearch').oninput=renderAdmin;
+$('adminRefresh').onclick=()=>loadAdmin(true);$('adminSearch').oninput=()=>renderAdminUsers(true);
 let raidCacheAt=0,raidReadActive=0,raidReadPromise=null,raidDkpEpoch=0;
 const raidReadVisible=()=>!document.hidden&&!$('dashboard').hidden&&(['raids','dkp'].includes(activeDashboardTab)||activeDashboardTab==='manage'&&manageChoice==='raids');
 function invalidateRaidDkp(external=false){raidCacheAt=0;raidDkpEpoch++;if(external&&raidReadVisible()&&!raidReadActive&&!raidBusy)setTimeout(()=>{if(raidReadVisible())loadRaids(false)},0)}
@@ -674,7 +698,7 @@ const RF_READ_ACTIONS=new Set(['socialGet','socialSearch','siteAdsGet','guildCar
 // Apps Script serializes requests by a shared lock. Keep one authenticated request in flight per tab;
 // writes and interactive lists jump ahead of queued background reads. Never replay a mutation.
 const rfTransportQueue=[];let rfTransportActive=false;
-const RF_FOREGROUND_READS=new Set(['socialGet','socialSearch','guildList','guildCatalog','guildContactList','profileGet','profileReviewList','profileReviewImage','kickList','guildDkpSummary','raidImage','raidList','raidAttendanceHistory','raidLootList','characterStatCatalog','characterStatHistory']);
+const RF_FOREGROUND_READS=new Set(['adminList','socialGet','socialSearch','guildList','guildCatalog','guildContactList','profileGet','profileReviewList','profileReviewImage','kickList','guildDkpSummary','raidImage','raidList','raidAttendanceHistory','raidLootList','characterStatCatalog','characterStatHistory']);
 const RF_PAUSED_READS=new Set(['profileReviewList','kickList','guildAbsenceList','guildNotificationList','auctionList','diceList','guildElectionList','guildDkpSummary']);
 let rfPauseIdentity=null;const rfReadPause=new Map();
 function rfResetReadPause(){if(rfPauseIdentity!==current){rfPauseIdentity=current;rfReadPause.clear()}}

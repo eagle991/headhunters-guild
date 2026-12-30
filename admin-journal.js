@@ -26,7 +26,7 @@ for(const id of ['adminJournalFrom','adminJournalTo','adminJournalAction'])$(id)
 $('adminJournalSource').onchange=()=>{drawModes();load(true)};$('adminJournalMode').onchange=()=>{invalidate();controls()};$('adminJournalEntire').onchange=()=>{invalidate();drawRows()};$('adminJournalRefresh').onclick=()=>load(false);$('adminJournalPrev').onclick=()=>{offset=Math.max(0,offset-limit);load()};$('adminJournalNext').onclick=()=>{offset+=limit;load()};$('adminJournalSelectPage').onclick=()=>{for(const r of rows){if(selected.size>=50)break;selected.set(r.id,r.at)}invalidate();drawRows()};$('adminJournalClear').onclick=()=>{selected.clear();invalidate();drawRows()};$('adminJournalPreview').onclick=preview;$('adminJournalApply').onclick=apply;
 const oldClear=clearAdmin;clearAdmin=function(...a){clear();return oldClear(...a)};
 const oldLoad=loadAdmin;loadAdmin=async function(...a){const result=await oldLoad(...a);if(result===true&&ok())maybeLoad();else if(!ok())clear();return result};
-$('adminRefresh').onclick=()=>loadAdmin();
+$('adminRefresh').onclick=()=>loadAdmin(true);
 const oldAction=adminAction;adminAction=async function(...a){const result=await oldAction(...a);if(result===true&&ok())refreshAfterMutation();return result};
 const oldApi=api;api=async function(action,payload){const who=current,result=await oldApi(action,payload);if(action==='siteThemeSet'&&who===current&&ok())refreshAfterMutation();return result};
 if(ok()&&!$('adminPanel').hidden)maybeLoad();else if(!ok())clear();
